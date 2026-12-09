@@ -1,18 +1,10 @@
 """Needs Postgres at DATABASE_URL. Run with `pytest -m db`; CI runs them on every PR."""
 
-import asyncio
-
 import pytest
 
 from app.shared.db import connect, create_schema
 
 pytestmark = [pytest.mark.db, pytest.mark.anyio]
-
-
-@pytest.fixture
-def anyio_backend() -> tuple[str, dict[str, object]]:
-    """psycopg's async mode cannot use the Windows default event loop."""
-    return "asyncio", {"loop_factory": asyncio.SelectorEventLoop}
 
 
 async def test_schema_creates_every_table_and_is_safe_to_rerun() -> None:
