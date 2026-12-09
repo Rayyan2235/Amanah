@@ -1,4 +1,4 @@
-"""Run the 30 labelled appeals through the pipeline and fail on any wrong VERIFIED or missed copy.
+"""Run the labelled appeals through the pipeline and fail on any wrong VERIFIED or missed copy.
 
 Until app.pipeline.check_appeal exists, every case is reported as pending and the run passes,
 so other pull requests can merge. Once it exists, the eval always runs it.
