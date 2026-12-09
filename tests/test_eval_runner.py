@@ -1,0 +1,120 @@
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+import app.pipeline
+from app.verdict.codes import VerdictCode
+from eval import run_eval
+from eval.cases import TEST_SET_DIR, Bucket, EvalCase, load_cases
+
+
+async def perfect(case: EvalCase, image_paths: tuple[str, ...]) -> run_eval.Got:
+    return run_eval.Got(code=case.expected_code, entry_id=case.expected_entry_id)
+
+
+def first_case(bucket: Bucket) -> EvalCase:
+    return next(case for case in load_cases() if case.bucket is bucket)
+
+
+def runner_that_changes(target: EvalCase, got: run_eval.Got) -> run_eval.Runner:
+    async def run(case: EvalCase, image_paths: tuple[str, ...]) -> run_eval.Got:
+        if case.id == target.id:
+            return got
+        return await perfect(case, image_paths)
+
+    return run
+
+
+async def fake_check_appeal(appeal: object, deps: object) -> SimpleNamespace:
+    return SimpleNamespace(code=VerdictCode.NO_MATCH, entry=None)
+
+
+def test_eval_reports_pending_and_passes_while_the_entry_point_is_missing(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delattr(app.pipeline, "check_appeal", raising=False)
+
+    assert run_eval.main() == 0
+    assert "30 cases pending" in capsys.readouterr().out
+
+
+def test_pending_mode_cannot_happen_once_the_entry_point_exists(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(app.pipeline, "check_appeal", fake_check_appeal, raising=False)
+
+    assert run_eval.pipeline_is_pending() is False
+    try:
+        exit_code = run_eval.main()
+    except RuntimeError:
+        exit_code = None
+    assert exit_code != 0
+    assert "pending" not in capsys.readouterr().out
+
+
+def test_all_cases_right_passes_and_prints_the_confusion_table(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert run_eval.main(perfect) == 0
+
+    out = capsys.readouterr().out
+    assert "expected / got" in out
+    assert "30 of 30 right" in out
+    assert "ms per case" in out
+
+
+def test_a_verified_result_on_an_unknown_appeal_fails_the_eval(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    unknown = first_case(Bucket.UNKNOWN)
+    wrong = run_eval.Got(code=VerdictCode.VERIFIED_MATCH, entry_id="sample-eye-surgery")
+
+    assert run_eval.main(runner_that_changes(unknown, wrong)) == 1
+    assert f"wrong VERIFIED: {unknown.id}" in capsys.readouterr().out
+
+
+def test_a_verified_result_for_the_wrong_entry_fails_the_eval() -> None:
+    real = first_case(Bucket.REAL)
+    wrong = run_eval.Got(code=real.expected_code, entry_id="sample-not-this-one")
+
+    assert run_eval.main(runner_that_changes(real, wrong)) == 1
+
+
+def test_a_copy_returned_as_no_match_fails_the_eval(capsys: pytest.CaptureFixture[str]) -> None:
+    copy = first_case(Bucket.ALTERED_COPY)
+    missed = run_eval.Got(code=VerdictCode.NO_MATCH, entry_id=None)
+
+    assert run_eval.main(runner_that_changes(copy, missed)) == 1
+    assert f"missed copy: {copy.id}" in capsys.readouterr().out
+
+
+def test_a_case_that_raises_stops_the_eval() -> None:
+    copy = first_case(Bucket.EXACT_COPY)
+
+    async def run(case: EvalCase, image_paths: tuple[str, ...]) -> run_eval.Got:
+        if case.id == copy.id:
+            raise RuntimeError("check broke")
+        return await perfect(case, image_paths)
+
+    with pytest.raises(RuntimeError, match="check broke"):
+        run_eval.main(run)
+
+
+def test_images_reach_the_pipeline_as_temp_copies_it_may_delete() -> None:
+    seen: list[Path] = []
+
+    async def deleting(case: EvalCase, image_paths: tuple[str, ...]) -> run_eval.Got:
+        for raw in image_paths:
+            path = Path(raw)
+            assert path.is_file()
+            assert TEST_SET_DIR not in path.parents
+            seen.append(path)
+            path.unlink()
+        return await perfect(case, image_paths)
+
+    assert run_eval.main(deleting) == 0
+    assert seen
+    for case in load_cases():
+        for path in case.image_paths:
+            assert (TEST_SET_DIR / path).is_file()

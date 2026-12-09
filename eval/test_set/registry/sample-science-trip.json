@@ -1,0 +1,18 @@
+{
+  "id": "sample-science-trip",
+  "name": "Science trip for the girls of Al Noor school in Taiz",
+  "cause": "yemen",
+  "story_text": "Thirty girls at Al Noor school in Taiz built a model rocket club from scrap parts during the war. Their teacher wants to take them to the science fair in Aden, the first trip of their lives outside the city. The bus, two nights in a guest house and food for the group cost 2,500 dollars.",
+  "official_url": "https://example.org/fundraisers/science-trip",
+  "payees": [
+    "https://example.org/fundraisers/science-trip"
+  ],
+  "verified_by": "It is a made up sample fundraiser for the eval, not a real appeal.",
+  "verified_source_url": "https://example.org/fundraisers/science-trip",
+  "images": [
+    {
+      "path": "images/registry/science-trip-rocket.jpg"
+    }
+  ],
+  "sample": true
+}
