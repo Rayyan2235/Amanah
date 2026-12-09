@@ -14,11 +14,11 @@ from eval.cases import (
 COPY_BUCKETS = {Bucket.EXACT_COPY, Bucket.ALTERED_COPY}
 
 
-def test_test_set_has_thirty_cases_in_the_fd_buckets() -> None:
+def test_test_set_has_the_fd_buckets_plus_two_planner_a_copies() -> None:
     counts = Counter(case.bucket for case in load_cases())
 
     assert counts == {
-        Bucket.EXACT_COPY: 8,
+        Bucket.EXACT_COPY: 10,
         Bucket.ALTERED_COPY: 6,
         Bucket.REAL: 6,
         Bucket.REGISTERED_CHARITY: 4,
@@ -32,7 +32,7 @@ def test_case_ids_are_unique() -> None:
     assert len(ids) == len(set(ids))
 
 
-def test_sample_registry_entries_are_marked_sample_with_one_or_two_images() -> None:
+def test_sample_registry_entries_are_marked_sample_with_one_or_two_image_files() -> None:
     entries = load_sample_registry()
 
     assert 8 <= len(entries) <= 10
@@ -40,6 +40,7 @@ def test_sample_registry_entries_are_marked_sample_with_one_or_two_images() -> N
         assert entry.sample, entry.id
         assert 1 <= len(entry.images) <= 2, entry.id
         for image in entry.images:
+            assert image.path is not None, entry.id
             assert (TEST_SET_DIR / image.path).is_file(), image.path
 
 
@@ -110,6 +111,12 @@ def test_unknown_image_fixtures_have_no_entry() -> None:
     for fixture in fixtures:
         assert fixture.path.is_file()
         assert fixture.entry is None
+
+
+def test_most_cases_label_a_payee_written_in_the_text() -> None:
+    labelled = [case for case in load_cases() if case.expected_payees]
+
+    assert len(labelled) >= 25
 
 
 def test_recorded_http_holds_a_missing_page_for_the_eval() -> None:

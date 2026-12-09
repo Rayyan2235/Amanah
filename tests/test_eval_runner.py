@@ -36,7 +36,7 @@ def test_eval_reports_pending_and_passes_while_the_entry_point_is_missing(
     monkeypatch.delattr(app.pipeline, "check_appeal", raising=False)
 
     assert run_eval.main() == 0
-    assert "30 cases pending" in capsys.readouterr().out
+    assert f"{len(load_cases())} cases pending" in capsys.readouterr().out
 
 
 def test_pending_mode_cannot_happen_once_the_entry_point_exists(
@@ -60,7 +60,7 @@ def test_all_cases_right_passes_and_prints_the_confusion_table(
 
     out = capsys.readouterr().out
     assert "expected / got" in out
-    assert "30 of 30 right" in out
+    assert f"{len(load_cases())} of {len(load_cases())} right" in out
     assert "ms per case" in out
 
 

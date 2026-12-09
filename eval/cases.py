@@ -1,4 +1,4 @@
-"""The labelled eval set (E13): sample registry, 30 appeal cases, recorded http answers."""
+"""The labelled eval set (E13): sample registry, 32 appeal cases, recorded http answers."""
 
 import json
 from dataclasses import dataclass
@@ -7,6 +7,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter, model_validator
 
+from app.extract.schema import Payee
 from app.registry.models import RegistryEntry
 from app.verdict.codes import VerdictCode
 
@@ -45,6 +46,9 @@ class EvalCase(BaseModel):
         description="What an LLM reading the images reports (E30). None runs regex only.",
     )
     alteration: Alteration | None = None
+    expected_payees: tuple[Payee, ...] = Field(
+        default=(), description="Every payee written in the text, as written. Not image text."
+    )
     expected_code: VerdictCode
     expected_entry_id: str | None
     note: str
@@ -55,6 +59,9 @@ class EvalCase(BaseModel):
             raise ValueError(f"{self.id}: only altered copies carry an alteration")
         if self.image_text is not None and not self.image_paths:
             raise ValueError(f"{self.id}: image_text needs images")
+        for payee in self.expected_payees:
+            if payee.raw not in self.text:
+                raise ValueError(f"{self.id}: expected payee {payee.raw!r} is not in the text")
         return self
 
 
