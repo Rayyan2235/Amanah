@@ -4,7 +4,14 @@ from collections.abc import Callable
 import httpx2
 import pytest
 
-from app.shared.http import BlockedAddress, FetchError, IPAddress, PublicHttp, new_client
+from app.shared.http import (
+    BlockedAddress,
+    FetchError,
+    HttpClient,
+    IPAddress,
+    PublicHttp,
+    new_client,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -12,7 +19,7 @@ PUBLIC_IP = "93.184.216.34"
 Handler = Callable[[httpx2.Request], httpx2.Response]
 
 
-def make_http(handler: Handler, dns: dict[str, list[str]], max_bytes: int = 256_000) -> PublicHttp:
+def make_http(handler: Handler, dns: dict[str, list[str]], max_bytes: int = 256_000) -> HttpClient:
     async def resolve(host: str, port: int) -> list[IPAddress]:
         return [ipaddress.ip_address(ip) for ip in dns[host]]
 

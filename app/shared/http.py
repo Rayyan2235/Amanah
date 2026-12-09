@@ -3,6 +3,7 @@ import ipaddress
 import socket
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from typing import Protocol
 
 import httpx2
 
@@ -29,6 +30,12 @@ class FetchResult:
     url: str
     hops: tuple[str, ...]
     body: bytes
+
+
+class HttpClient(Protocol):
+    """What checks depend on. PublicHttp is the real one; tests and the eval pass stubs."""
+
+    async def fetch_public(self, url: str) -> FetchResult: ...
 
 
 def new_client(timeout_s: float = 5.0) -> httpx2.AsyncClient:
