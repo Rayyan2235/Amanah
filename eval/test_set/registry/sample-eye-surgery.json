@@ -1,0 +1,22 @@
+{
+  "id": "sample-eye-surgery",
+  "name": "Eye surgery for Amina in Kassala",
+  "cause": "sudan",
+  "story_text": "Amina is nine years old and lives in Kassala, Sudan. A detached retina is taking the sight from her left eye, and the surgeon at the eye hospital says the operation must happen within six weeks. Her father drives a delivery truck and cannot cover the 4,200 dollar cost. Every gift goes straight to the hospital's billing office, and we will post the receipt here.",
+  "official_url": "https://example.org/fundraisers/eye-surgery",
+  "payees": [
+    "https://example.org/fundraisers/eye-surgery",
+    "paypal.me/AmanahEvalEyeSurgery"
+  ],
+  "verified_by": "It is a made up sample fundraiser for the eval, not a real appeal.",
+  "verified_source_url": "https://example.org/fundraisers/eye-surgery",
+  "images": [
+    {
+      "path": "images/registry/eye-surgery-retina.jpg"
+    },
+    {
+      "path": "images/registry/eye-surgery-ward.jpg"
+    }
+  ],
+  "sample": true
+}

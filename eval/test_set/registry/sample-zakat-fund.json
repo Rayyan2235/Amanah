@@ -1,0 +1,19 @@
+{
+  "id": "sample-zakat-fund",
+  "name": "Zakat fund for widows in Mogadishu",
+  "cause": "other",
+  "story_text": "Our mosque committee in the Hodan district of Mogadishu runs a zakat fund for widows raising children alone. Each month the fund pays school fees and a food basket for 25 families. This Ramadan we want to add 15 more families. A family is supported for a year with 600 dollars.",
+  "official_url": "https://example.org/fundraisers/zakat-fund",
+  "payees": [
+    "https://example.org/fundraisers/zakat-fund",
+    "venmo.com/u/AmanahEval-Zakat"
+  ],
+  "verified_by": "It is a made up sample fundraiser for the eval, not a real appeal.",
+  "verified_source_url": "https://example.org/fundraisers/zakat-fund",
+  "images": [
+    {
+      "path": "images/registry/zakat-fund-coins.jpg"
+    }
+  ],
+  "sample": true
+}

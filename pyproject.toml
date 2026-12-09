@@ -13,10 +13,12 @@ dependencies = [
 dev = [
     "httpx",
     "import-linter",
+    "pillow>=13.0.0",
     "pre-commit",
     "pyright",
     "pytest",
     "ruff",
+    "scikit-image>=0.26.0",
 ]
 
 [build-system]
