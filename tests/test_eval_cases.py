@@ -32,7 +32,7 @@ def test_case_ids_are_unique() -> None:
     assert len(ids) == len(set(ids))
 
 
-def test_sample_registry_entries_are_marked_sample_with_one_or_two_images() -> None:
+def test_sample_registry_entries_are_marked_sample_with_one_or_two_image_files() -> None:
     entries = load_sample_registry()
 
     assert 8 <= len(entries) <= 10
@@ -40,6 +40,7 @@ def test_sample_registry_entries_are_marked_sample_with_one_or_two_images() -> N
         assert entry.sample, entry.id
         assert 1 <= len(entry.images) <= 2, entry.id
         for image in entry.images:
+            assert image.path is not None, entry.id
             assert (TEST_SET_DIR / image.path).is_file(), image.path
 
 
