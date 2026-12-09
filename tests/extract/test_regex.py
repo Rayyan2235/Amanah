@@ -4,9 +4,9 @@ from app.extract.regex import extract_regex
 from app.extract.schema import Payee, PayeeKind
 
 ETH = "0xAbCdEf0123456789aBcDeF0123456789AbCdEf01"
-BTC_LEGACY = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
-BTC_BECH32 = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"
-TRON = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+BTC_LEGACY = "1ExampLeAddressDemoZZZZZZZZZZ"
+BTC_BECH32 = "bc1qexamplexaddressxdemxqqqqqqqqqqqq"
+TRON = "TExampLeTronAddressDemoZZZZZZZZZZZ"
 
 
 def payees(text: str) -> list[tuple[PayeeKind, str]]:
@@ -34,57 +34,59 @@ def test_empty_text() -> None:
 def test_paypal_link_in_whatsapp_text() -> None:
     text = (
         "🚨 URGENT 🚨\nAhmed's family in Gaza needs food 🇵🇸\n\n"
-        "💳 PayPal: paypal.me/AhmedHelp/25USD\nJazakAllah khair 🤲"
+        "💳 PayPal: paypal.me/example-ahmed/25USD\nJazakAllah khair 🤲"
     )
     result = extract_regex(text)
-    assert result.payees == (Payee(kind=PayeeKind.PAYPAL, raw="paypal.me/AhmedHelp/25USD"),)
-    assert result.links == ("paypal.me/AhmedHelp/25USD",)
+    assert result.payees == (Payee(kind=PayeeKind.PAYPAL, raw="paypal.me/example-ahmed/25USD"),)
+    assert result.links == ("paypal.me/example-ahmed/25USD",)
 
 
 def test_paypal_com_paypalme_link() -> None:
-    assert payees("Send here https://www.paypal.com/paypalme/AhmedHelp thanks") == [
-        (PayeeKind.PAYPAL, "https://www.paypal.com/paypalme/AhmedHelp")
+    assert payees("Send here https://www.paypal.com/paypalme/example-ahmed thanks") == [
+        (PayeeKind.PAYPAL, "https://www.paypal.com/paypalme/example-ahmed")
     ]
 
 
 def test_paypal_email_after_label() -> None:
-    result = extract_regex("PayPal: Ahmed.Help@Gmail.com\nAny amount helps")
-    assert payees(result.text) == [(PayeeKind.PAYPAL, "Ahmed.Help@Gmail.com")]
+    result = extract_regex("PayPal: Example.Ahmed@Example.com\nAny amount helps")
+    assert payees(result.text) == [(PayeeKind.PAYPAL, "Example.Ahmed@Example.com")]
     assert result.links == ()
 
 
 def test_contact_email_is_not_a_payee_or_link() -> None:
-    result = extract_regex("Questions? Email sister.amina@example.org")
+    result = extract_regex("Questions? Email example.amina@example.org")
     assert result.payees == ()
     assert result.links == ()
 
 
 def test_cashtag_is_cash_app_and_dollar_amount_is_not() -> None:
-    result = extract_regex("Even $10 helps!! Cash App $AhmedRelief 💚")
-    assert payees(result.text) == [(PayeeKind.CASHAPP, "$AhmedRelief")]
+    result = extract_regex("Even $10 helps!! Cash App $ExampleRelief 💚")
+    assert payees(result.text) == [(PayeeKind.CASHAPP, "$ExampleRelief")]
     assert result.amounts == ("$10",)
 
 
 def test_cash_app_link_gives_one_payee() -> None:
-    assert payees("https://cash.app/$ahmedhelp/20") == [
-        (PayeeKind.CASHAPP, "https://cash.app/$ahmedhelp/20")
+    assert payees("https://cash.app/$examplehelp/20") == [
+        (PayeeKind.CASHAPP, "https://cash.app/$examplehelp/20")
     ]
 
 
 def test_cash_app_label_without_dollar_sign() -> None:
-    assert payees("Cash App: AhmedHelp\nVenmo too") == [(PayeeKind.CASHAPP, "Cash App: AhmedHelp")]
+    assert payees("Cash App: ExampleHelp\nVenmo too") == [
+        (PayeeKind.CASHAPP, "Cash App: ExampleHelp")
+    ]
 
 
 def test_venmo_handle_after_label() -> None:
-    assert payees("Venmo: @Ahmed-Help 🙏") == [(PayeeKind.VENMO, "@Ahmed-Help")]
+    assert payees("Venmo: @example-ahmed 🙏") == [(PayeeKind.VENMO, "@example-ahmed")]
 
 
 def test_venmo_link() -> None:
-    assert payees("venmo.com/u/Ahmed_Help") == [(PayeeKind.VENMO, "venmo.com/u/Ahmed_Help")]
+    assert payees("venmo.com/u/example_ahmed") == [(PayeeKind.VENMO, "venmo.com/u/example_ahmed")]
 
 
 def test_bare_at_handle_is_not_a_payee() -> None:
-    assert payees("Follow @gaza_updates on Instagram for news") == []
+    assert payees("Follow @example_updates on Instagram for news") == []
 
 
 def test_venmo_label_needs_a_handle() -> None:
@@ -109,8 +111,9 @@ def test_bitcoin_uri_gives_the_address() -> None:
 
 
 def test_shortened_wallet_is_still_a_payee() -> None:
-    assert payees("USDT wallet 0x12ab...9f3c (full one in DM)") == [
-        (PayeeKind.CRYPTO_WALLET, "0x12ab...9f3c")
+    assert payees("USDT wallet 0x12ab...9f3c or bc1q…x7k (full ones in DM)") == [
+        (PayeeKind.CRYPTO_WALLET, "0x12ab...9f3c"),
+        (PayeeKind.CRYPTO_WALLET, "bc1q…x7k"),
     ]
 
 
@@ -152,9 +155,9 @@ def test_labelled_account_number() -> None:
 
 
 def test_mobile_wallet_numbers_are_other() -> None:
-    assert payees("JazzCash: 0300-1234567\nZelle: help.ahmed@example.com") == [
+    assert payees("JazzCash: 0300-1234567\nZelle: example.ahmed@example.com") == [
         (PayeeKind.OTHER, "0300-1234567"),
-        (PayeeKind.OTHER, "help.ahmed@example.com"),
+        (PayeeKind.OTHER, "example.ahmed@example.com"),
     ]
 
 
@@ -165,12 +168,12 @@ def test_phone_numbers_and_dates_are_not_payees() -> None:
 @pytest.mark.parametrize(
     "link",
     [
-        "https://www.gofundme.com/f/Help-Ahmed?utm_source=whatsapp&attribution_id=sl:9",
-        "m.launchgood.com/campaign/water_wells#updates",
-        "https://www.justgiving.com/crowdfunding/help-ahmed",
-        "chuffed.org/project/gaza-family",
-        "gofund.me/abc123",
-        "bit.ly/3abcd",
+        "https://www.gofundme.com/f/Example-Help-Ahmed?utm_source=whatsapp&attribution_id=sl:9",
+        "m.launchgood.com/campaign/example_water_wells#updates",
+        "https://www.justgiving.com/crowdfunding/example-help-ahmed",
+        "chuffed.org/project/example-family",
+        "gofund.me/example123",
+        "bit.ly/example1",
         "https://example-charity.org/donate",
     ],
 )
@@ -181,46 +184,48 @@ def test_campaign_links(link: str) -> None:
 
 
 def test_trailing_punctuation_and_brackets_are_not_part_of_the_link() -> None:
-    text = "(see https://www.gofundme.com/f/help-ahmed). Or gofundme.com/f/help-amina!"
+    text = (
+        "(see https://www.gofundme.com/f/example-help-ahmed). Or gofundme.com/f/example-help-amina!"
+    )
     assert extract_regex(text).links == (
-        "https://www.gofundme.com/f/help-ahmed",
-        "gofundme.com/f/help-amina",
+        "https://www.gofundme.com/f/example-help-ahmed",
+        "gofundme.com/f/example-help-amina",
     )
 
 
 def test_whatsapp_bold_around_a_link() -> None:
-    assert extract_regex("*paypal.me/AhmedHelp*").links == ("paypal.me/AhmedHelp",)
+    assert extract_regex("*paypal.me/example-ahmed*").links == ("paypal.me/example-ahmed",)
 
 
 def test_link_glued_to_emoji() -> None:
-    assert extract_regex("👉paypal.me/AhmedHelp🙏").links == ("paypal.me/AhmedHelp",)
+    assert extract_regex("👉paypal.me/example-ahmed🙏").links == ("paypal.me/example-ahmed",)
 
 
 def test_invisible_characters_from_forwards_are_ignored() -> None:
-    text = "PayPal:\u00a0\u200epaypal.me/AhmedHelp\u200b"
-    assert payees(text) == [(PayeeKind.PAYPAL, "paypal.me/AhmedHelp")]
+    text = "PayPal:\u00a0\u200epaypal.me/example-ahmed\u200b"
+    assert payees(text) == [(PayeeKind.PAYPAL, "paypal.me/example-ahmed")]
 
 
 def test_other_links_are_links_but_not_payees() -> None:
-    text = "Watch: https://youtu.be/xyz123 and instagram.com/gaza_updates"
+    text = "Watch: https://youtu.be/example1 and instagram.com/example_updates"
     result = extract_regex(text)
-    assert result.links == ("https://youtu.be/xyz123", "instagram.com/gaza_updates")
+    assert result.links == ("https://youtu.be/example1", "instagram.com/example_updates")
     assert result.payees == ()
 
 
 def test_duplicate_payees_are_kept_once_in_order() -> None:
-    text = "paypal.me/AhmedHelp\n$AhmedRelief\npaypal.me/AhmedHelp again"
+    text = "paypal.me/example-ahmed\n$ExampleRelief\npaypal.me/example-ahmed again"
     assert payees(text) == [
-        (PayeeKind.PAYPAL, "paypal.me/AhmedHelp"),
-        (PayeeKind.CASHAPP, "$AhmedRelief"),
+        (PayeeKind.PAYPAL, "paypal.me/example-ahmed"),
+        (PayeeKind.CASHAPP, "$ExampleRelief"),
     ]
 
 
 def test_swapped_copy_keeps_both_payees() -> None:
-    text = "Official: gofundme.com/f/help-ahmed\nOr faster via Cash App $HelpAhmedNow"
+    text = "Official: gofundme.com/f/example-help-ahmed\nOr faster via Cash App $ExampleHelpNow"
     assert payees(text) == [
-        (PayeeKind.CAMPAIGN_URL, "gofundme.com/f/help-ahmed"),
-        (PayeeKind.CASHAPP, "$HelpAhmedNow"),
+        (PayeeKind.CAMPAIGN_URL, "gofundme.com/f/example-help-ahmed"),
+        (PayeeKind.CASHAPP, "$ExampleHelpNow"),
     ]
 
 

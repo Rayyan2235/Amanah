@@ -3,6 +3,7 @@
 import re
 from collections.abc import Iterable
 
+from app.extract.normalize import host_kind
 from app.extract.schema import Extracted, Payee, PayeeKind
 
 _INVISIBLE = {ord(c): None for c in "\u200b\u200c\u200d\u200e\u200f\u2060\ufeff"} | {
@@ -18,38 +19,6 @@ _LINK = re.compile(
 )
 _TRAILING = ".,;:!?'_~"
 
-CAMPAIGN_HOSTS = (
-    "gofundme.com",
-    "gofund.me",
-    "launchgood.com",
-    "justgiving.com",
-    "chuffed.org",
-    "givebutter.com",
-    "donorbox.org",
-    "globalgiving.org",
-    "ketto.org",
-    "milaap.org",
-    "crowdfunder.co.uk",
-    "gogetfunding.com",
-)
-SHORTENER_HOSTS = (
-    "bit.ly",
-    "tinyurl.com",
-    "t.ly",
-    "cutt.ly",
-    "rb.gy",
-    "is.gd",
-    "ow.ly",
-    "shorturl.at",
-    "goo.gl",
-)
-_HOST_KINDS: dict[str, PayeeKind] = {
-    "paypal.me": PayeeKind.PAYPAL,
-    "paypal.com": PayeeKind.PAYPAL,
-    "cash.app": PayeeKind.CASHAPP,
-    "cash.me": PayeeKind.CASHAPP,
-    "venmo.com": PayeeKind.VENMO,
-} | {host: PayeeKind.CAMPAIGN_URL for host in CAMPAIGN_HOSTS + SHORTENER_HOSTS}
 _DONATION_PATH = re.compile(r"donat|zakat|sadaq|fundrais", re.IGNORECASE)
 
 _EMAIL = r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
@@ -76,7 +45,7 @@ _PAYEE_PATTERNS: tuple[tuple[PayeeKind, re.Pattern[str]], ...] = (
     (PayeeKind.CRYPTO_WALLET, re.compile(r"(?<!\w)0x[a-fA-F0-9]{40}(?!\w)")),
     (
         PayeeKind.CRYPTO_WALLET,
-        re.compile(r"(?<!\w)(?:0x[a-fA-F0-9]{2,}|bc1[a-zA-Z0-9]{2,})(?:\.{2,}|…)[a-zA-Z0-9]{2,}"),
+        re.compile(r"(?<!\w)(?:0x[a-fA-F0-9]{2,}|bc1[a-zA-Z0-9]+)(?:\.{2,}|…)[a-zA-Z0-9]{2,}"),
     ),
     (
         PayeeKind.CRYPTO_WALLET,
@@ -169,11 +138,9 @@ def _unbalanced_close(link: str) -> bool:
 def _link_kind(link: str) -> PayeeKind | None:
     rest = re.sub(r"^https?://", "", link, flags=re.IGNORECASE)
     host = re.split(r"[/?#:]", rest, maxsplit=1)[0].lower()
-    labels = host.split(".")
-    for i in range(len(labels) - 1):
-        kind = _HOST_KINDS.get(".".join(labels[i:]))
-        if kind is not None:
-            return kind
+    kind = host_kind(host)
+    if kind is not None:
+        return kind
     if _DONATION_PATH.search(rest[len(host) :]):
         return PayeeKind.CAMPAIGN_URL
     return None
