@@ -5,6 +5,8 @@ description = "Donation appeal checker: matches an appeal against verified fundr
 requires-python = ">=3.12"
 dependencies = [
     "fastapi",
+    "imagehash>=4.3.2",
+    "pillow>=13.0.0",
     "pydantic>=2.14.4",
     "uvicorn[standard]",
 ]
