@@ -1,0 +1,35 @@
+[importlinter]
+root_package = app
+include_external_packages = True
+
+[importlinter:contract:verdict-code-only]
+name = The verdict is decided by code only. Pass signals in; do not call the LLM.
+type = forbidden
+source_modules = app.verdict
+forbidden_modules =
+    app.extract
+    app.intake
+    openai
+    anthropic
+
+[importlinter:contract:checks-no-channels]
+name = Checks take an extracted appeal and return signals. They do not know about channels.
+type = forbidden
+source_modules = app.checks
+forbidden_modules =
+    app.intake
+    app.jobs
+    app.give
+
+[importlinter:contract:layers]
+name = Higher layers may import lower ones, never the other way
+type = layers
+layers =
+    app.main
+    app.intake | app.jobs | app.stats
+    app.pipeline
+    app.verdict | app.give
+    app.checks
+    app.extract
+    app.registry
+    app.shared
