@@ -5,10 +5,27 @@
 Run this before calling anything done. The pre commit hook runs the same command.
 
 ```
-uv run bash -c "ruff check . && ruff format --check . && lint-imports && pyright && pytest -q && python eval/run_eval.py"
+uv run bash -c "ruff check --ignore-noqa . && ruff format --check . && lint-imports && pyright && pytest -q && python eval/run_eval.py"
 ```
 
-Never weaken a rule. A disabled lint rule, a skipped test, a `# type: ignore` or a loosened threshold means the task is not done.
+Never weaken a rule. A disabled lint rule, a skipped test, a `# type: ignore` or a loosened threshold means the task is not done. The gate enforces this: `# noqa` is ignored, `# type: ignore` is ignored, and a skipped or xfail test fails.
+
+## Skills
+
+Follow `.claude/skills/ai-slop-prevention` on every change. `.claude/skills/create-verification-skill` builds `verify-amanah` (task T3.4).
+
+## Shared contracts
+
+Every feature codes against these. Change one only with the orchestrator's OK, in its own small PR.
+
+* `app/extract/schema.py`: `Extracted`, `Payee`
+* `app/checks/signals.py`: `Signal`, `Outcome`, `CheckName`
+* `app/registry/models.py`: `RegistryEntry` (also the JSON seed format)
+* `app/verdict/codes.py`: `VerdictCode`
+
+## Branches
+
+One branch per task, named after it (`t1-6-shared`). Open a PR to `main`; CI runs the gate. Commits carry no co-author or attribution lines.
 
 ## Folder map
 
@@ -21,7 +38,7 @@ app/
   intake/        web.py, whatsapp.py, ratelimit.py
   extract/       schema.py, llm.py, regex.py
   checks/        image.py, story.py, payee.py, link.py, charity.py, signals.py
-  verdict/       rules.py, templates.py
+  verdict/       codes.py, rules.py, templates.py
   give/          router.py
   registry/      models.py, seed.py, vetter.py, data/*.json
   jobs/          worker.py

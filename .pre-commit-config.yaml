@@ -3,6 +3,6 @@ repos:
     hooks:
       - id: gate
         name: lint, imports, types, tests, eval
-        entry: uv run bash -c "ruff check . && ruff format --check . && lint-imports && pyright && pytest -q && python eval/run_eval.py"
+        entry: uv run bash -c "ruff check --ignore-noqa . && ruff format --check . && lint-imports && pyright && pytest -q && python eval/run_eval.py"
         language: system
         pass_filenames: false
