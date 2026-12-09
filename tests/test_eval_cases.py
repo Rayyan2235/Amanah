@@ -14,11 +14,11 @@ from eval.cases import (
 COPY_BUCKETS = {Bucket.EXACT_COPY, Bucket.ALTERED_COPY}
 
 
-def test_test_set_has_thirty_cases_in_the_fd_buckets() -> None:
+def test_test_set_has_the_fd_buckets_plus_two_planner_a_copies() -> None:
     counts = Counter(case.bucket for case in load_cases())
 
     assert counts == {
-        Bucket.EXACT_COPY: 8,
+        Bucket.EXACT_COPY: 10,
         Bucket.ALTERED_COPY: 6,
         Bucket.REAL: 6,
         Bucket.REGISTERED_CHARITY: 4,
@@ -110,6 +110,12 @@ def test_unknown_image_fixtures_have_no_entry() -> None:
     for fixture in fixtures:
         assert fixture.path.is_file()
         assert fixture.entry is None
+
+
+def test_most_cases_label_a_payee_written_in_the_text() -> None:
+    labelled = [case for case in load_cases() if case.expected_payees]
+
+    assert len(labelled) >= 25
 
 
 def test_recorded_http_holds_a_missing_page_for_the_eval() -> None:
