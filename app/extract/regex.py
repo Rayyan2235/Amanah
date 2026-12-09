@@ -14,7 +14,8 @@ _URL_CHAR = r"[A-Za-z0-9\-._~:/?#\[\]@!$&'()+,;=%]"
 _TLDS = "com|org|net|me|app|co|uk|io|info|ngo|charity|ly|gl|gd|at|be|us|ca|au|pk|ps|link|fund"
 _LINK = re.compile(
     rf"https?://{_URL_CHAR}+"
-    rf"|(?<![\w@.\-/$])(?:[a-z0-9-]+\.)+(?:{_TLDS})(?![\w@-])(?:[/?#]{_URL_CHAR}*)?",
+    rf"|(?<![\w@.\-/$])(?:[a-z0-9-]+\.)+"
+    rf"(?:[a-z]{{2,24}}/{_URL_CHAR}*|(?:{_TLDS})(?![\w@-])(?:[/?#]{_URL_CHAR}*)?)",
     re.IGNORECASE,
 )
 _TRAILING = ".,;:!?'_~"
@@ -33,7 +34,12 @@ _IBAN = re.compile(
 # Order matters: each pattern blanks what it matched, so later ones cannot reread it.
 # A pattern with a capture group yields that group; otherwise the whole match.
 _PAYEE_PATTERNS: tuple[tuple[PayeeKind, re.Pattern[str]], ...] = (
-    (PayeeKind.PAYPAL, re.compile(rf"paypal\W{{0,3}}({_EMAIL})", re.IGNORECASE)),
+    (
+        PayeeKind.PAYPAL,
+        re.compile(
+            rf"paypal(?:[^\w\n]{{1,3}}[a-z]+){{0,3}}?[^\w\n]{{1,3}}({_EMAIL})", re.IGNORECASE
+        ),
+    ),
     (
         PayeeKind.OTHER,
         re.compile(

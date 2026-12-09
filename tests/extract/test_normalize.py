@@ -17,21 +17,21 @@ def key(raw: str, hint: PayeeKind | None = None) -> str:
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
-        ("paypal.me/Example-Ahmed", "paypal:example-ahmed"),
-        ("https://www.paypal.me/example-ahmed/25USD", "paypal:example-ahmed"),
-        ("PayPal.Me/Example-Ahmed?locale.x=en_US", "paypal:example-ahmed"),
-        ("paypal.com/paypalme/Example-Ahmed", "paypal:example-ahmed"),
+        ("paypal.me/Example-Appeal1", "paypal:example-appeal1"),
+        ("https://www.paypal.me/example-appeal1/25USD", "paypal:example-appeal1"),
+        ("PayPal.Me/Example-Appeal1?locale.x=en_US", "paypal:example-appeal1"),
+        ("paypal.com/paypalme/Example-Appeal1", "paypal:example-appeal1"),
         ("paypal.com/donate/?hosted_button_id=EX12CD", "paypal-button:EX12CD"),
         ("paypal.com/pools/c/8xExample", "paypal-pool:8xExample"),
         ("$ExampleHelp", "cashapp:examplehelp"),
         ("cash.app/$ExampleHelp", "cashapp:examplehelp"),
         ("https://cash.app/$examplehelp/20", "cashapp:examplehelp"),
         ("Cash App: ExampleHelp", "cashapp:examplehelp"),
-        ("venmo.com/Example-Ahmed", "venmo:example-ahmed"),
-        ("venmo.com/u/Example-Ahmed", "venmo:example-ahmed"),
-        ("account.venmo.com/u/Example-Ahmed", "venmo:example-ahmed"),
-        ("Venmo: Example-Ahmed", "venmo:example-ahmed"),
-        ("venmo:example-ahmed", "venmo:example-ahmed"),
+        ("venmo.com/Example-Appeal1", "venmo:example-appeal1"),
+        ("venmo.com/u/Example-Appeal1", "venmo:example-appeal1"),
+        ("account.venmo.com/u/Example-Appeal1", "venmo:example-appeal1"),
+        ("Venmo: Example-Appeal1", "venmo:example-appeal1"),
+        ("venmo:example-appeal1", "venmo:example-appeal1"),
         (BTC_BECH32.upper(), f"crypto:{BTC_BECH32}"),
         (f"bitcoin:{BTC_BECH32}?amount=0.01", f"crypto:{BTC_BECH32}"),
         (BTC_LEGACY, f"crypto:{BTC_LEGACY}"),
@@ -43,8 +43,8 @@ def key(raw: str, hint: PayeeKind | None = None) -> str:
         ("Sort 200000 Acc 12345678", "ukacct:200000-12345678"),
         ("20-00-00 Acc: 12345678", "ukacct:200000-12345678"),
         (
-            "https://www.gofundme.com/f/Example-Help-Ahmed?utm_source=whatsapp&attribution_id=sl:9",
-            "gofundme:example-help-ahmed",
+            "https://www.gofundme.com/f/Example-Appeal-2?utm_source=whatsapp&attribution_id=sl:9",
+            "gofundme:example-appeal-2",
         ),
         ("m.launchgood.com/campaign/example_wells#updates", "launchgood:example_wells"),
         ("launchgood.com/v4/campaign/example_wells?src=wa", "launchgood:example_wells"),
@@ -71,16 +71,16 @@ def test_detected_kind_wins_over_the_hint() -> None:
 
 
 def test_email_is_paypal_only_when_the_hint_says_so() -> None:
-    assert key("Example.Ahmed+gaza@Example.com", PayeeKind.PAYPAL) == (
-        "paypal-email:example.ahmed+gaza@example.com"
+    assert key("Example.Appeal1+gaza@Example.com", PayeeKind.PAYPAL) == (
+        "paypal-email:example.appeal1+gaza@example.com"
     )
-    assert key("paypal:Example.Ahmed@Example.com") == "paypal-email:example.ahmed@example.com"
-    assert key("Example.Ahmed@Example.com") == "other:example.ahmed@example.com"
+    assert key("paypal:Example.Appeal1@Example.com") == "paypal-email:example.appeal1@example.com"
+    assert key("Example.Appeal1@Example.com") == "other:example.appeal1@example.com"
 
 
 def test_bare_at_handle_is_venmo_only_when_the_hint_says_so() -> None:
-    assert key("@Example-Ahmed", PayeeKind.VENMO) == "venmo:example-ahmed"
-    assert key("@Example-Ahmed") == "other:@Example-Ahmed"
+    assert key("@Example-Appeal1", PayeeKind.VENMO) == "venmo:example-appeal1"
+    assert key("@Example-Appeal1") == "other:@Example-Appeal1"
 
 
 def test_phone_for_a_mobile_wallet() -> None:
@@ -129,10 +129,10 @@ def test_base58_wallets_keep_their_case() -> None:
 @pytest.mark.parametrize(
     ("first", "second"),
     [
-        ("paypal.me/example-ahmed", "paypal.me/exampleahmed"),
-        ("paypal.me/example-ahmed", "paypal.me/example-ahmed-2"),
-        ("venmo.com/u/Example_Ahmed", "venmo:example-ahmed"),
-        ("venmo.com/u/example.ahmed", "venmo.com/u/exampleahmed"),
+        ("paypal.me/example-appeal1", "paypal.me/exampleappeal1"),
+        ("paypal.me/example-appeal1", "paypal.me/example-appeal1-2"),
+        ("venmo.com/u/Example_Appeal1", "venmo:example-appeal1"),
+        ("venmo.com/u/example.appeal1", "venmo.com/u/exampleappeal1"),
         ("$Example_Help", "$ExampleHelp"),
         ("gofundme.com/f/example-help", "gofundme.com/f/examplehelp"),
     ],
@@ -148,9 +148,9 @@ def test_odd_input_never_raises(raw: str) -> None:
 
 def test_every_payee_the_regex_extractor_finds_keeps_its_kind() -> None:
     text = (
-        "PayPal: Example.Ahmed@Example.com or paypal.me/example-ahmed\n"
+        "PayPal: Example.Appeal1@Example.com or paypal.me/example-appeal1\n"
         "Cash App: ExampleHelp, $ExampleRelief, cash.app/$examplehelp\n"
-        "Venmo: @example-ahmed\n"
+        "Venmo: @example-appeal1\n"
         f"BTC {BTC_LEGACY} {BTC_BECH32} ETH {ETH} USDT {TRON} or 0x12ab...9f3c\n"
         "IBAN GB82 WEST 1234 5698 7654 32\nSort code: 20-00-00\nAcc: 12345678\n"
         "Account No: 0123 4567 8901\nJazzCash: 0300-1234567\n"
