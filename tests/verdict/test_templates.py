@@ -32,7 +32,7 @@ NO_MATCH_HEADLINE = "We could not verify this appeal. That does not mean anythin
 TIPS = (
     "Ask the person who shared it how they know the family or group.",
     "Look for the same appeal on a platform such as LaunchGood, and give there if you find it.",
-    "Not sure? Use the give safely button below.",
+    "Not sure? Use the give safely link in this result.",
 )
 
 SNAPSHOTS: dict[int, Wording] = {
@@ -171,7 +171,8 @@ def test_reason_wording(case: int) -> None:
 
 def test_copy_with_a_lookalike_link_uses_the_link_ending() -> None:
     assert render_case(17).headline == (
-        "These photos match a verified fundraiser, but a link in it goes to a different website."
+        "These photos match a verified fundraiser,"
+        " but a link in this appeal goes to a different website."
         " Give through the original instead."
     )
 
