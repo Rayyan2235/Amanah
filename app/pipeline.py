@@ -20,6 +20,7 @@ from numpy.typing import NDArray
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.checks.charity import REGISTER_MAX_BYTES, RegisterHttp, check_charity
 from app.checks.image import build_image_index, check_image
 from app.checks.link import check_link
 from app.checks.payee import check_payee
@@ -139,13 +140,15 @@ def build_deps(
 ) -> PipelineDeps:
     """Run once at start up. image_dir is where the registry's image paths are relative to.
 
-    The LLM extractor is bound when settings has a key; the charity register waits on C5.
+    The LLM extractor is bound when settings has a key. C5 reads the register through its own
+    host scoped client with the larger read cap.
     T1.4 binds its CLIP embedder to the image check here and puts it in image_embedder.
     """
     entries = tuple(registry)
     image_index = build_image_index(entries, image_dir)
     story_index = build_story_index(entries)
     client = http or PublicHttp()
+    register = RegisterHttp(http or PublicHttp(max_bytes=REGISTER_MAX_BYTES))
 
     async def image(extracted: Extracted) -> Signal:
         return await asyncio.to_thread(check_image, extracted, image_index)
@@ -159,7 +162,10 @@ def build_deps(
     async def payee(extracted: Extracted, entry: RegistryEntry | None) -> Signal:
         return await asyncio.to_thread(check_payee, extracted, entry)
 
-    checks = CheckSet(image=image, story=story, link=link, charity=charity_not_built, payee=payee)
+    async def charity(extracted: Extracted) -> Signal:
+        return await check_charity(extracted, register)
+
+    checks = CheckSet(image=image, story=story, link=link, charity=charity, payee=payee)
     extract_llm = build_llm_extractor(settings, timeout_s=PipelineDeps.extract_budget_s)
     return PipelineDeps(registry=registry, extract_llm=extract_llm, checks=checks)
 
