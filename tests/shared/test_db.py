@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.shared.db import connect, create_schema
+from app.shared.db import connect, create_schema, new_public_id
 
 pytestmark = [pytest.mark.db, pytest.mark.anyio]
 
@@ -35,9 +35,9 @@ async def test_check_result_starts_with_zero_give_taps() -> None:
         appeal = await cursor.fetchone()
         assert appeal is not None
         cursor = await conn.execute(
-            "insert into check_result (appeal_id, signals, verdict, give_url, ms_taken)"
-            " values (%s, '[]', 'NO_MATCH', 'https://example.org', 10) returning give_taps",
-            (appeal["id"],),
+            "insert into check_result (public_id, appeal_id, signals, verdict, give_url, ms_taken)"
+            " values (%s, %s, '[]', 'NO_MATCH', 'https://example.org', 10) returning give_taps",
+            (new_public_id(), appeal["id"]),
         )
         result = await cursor.fetchone()
         await conn.rollback()
