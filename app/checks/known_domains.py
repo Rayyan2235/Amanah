@@ -87,6 +87,7 @@ def known_domains(entries: Sequence[RegistryEntry]) -> KnownDomains:
     registry = (host_parts(entry.official_url.host or "").domain for entry in entries)
     domains = frozenset((*PLATFORM_DOMAINS, *CHARITY_DOMAINS, *registry))
     by_label: dict[str, str] = {}
-    for domain in sorted(domains):
+    # A lookalike names the main site: msf.org before msf.fr.
+    for domain in sorted(domains, key=lambda d: (host_parts(d).suffix not in ("com", "org"), d)):
         by_label.setdefault(host_parts(domain).label, domain)
     return KnownDomains(domains=domains, by_label=by_label)

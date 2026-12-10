@@ -4,7 +4,7 @@ import sys
 import pytest
 
 from app.checks import link
-from app.checks.known_domains import CHARITY_DOMAINS, PLATFORM_DOMAINS, known_domains
+from app.checks.known_domains import CHARITY_DOMAINS, PLATFORM_DOMAINS, host_parts, known_domains
 from app.checks.signals import CheckName, LinkFinding, Outcome, Signal
 from app.extract.regex import extract_regex
 from app.extract.schema import Extracted, Payee, PayeeKind
@@ -136,6 +136,12 @@ async def run(*links: str, http: StubHttp | None = None) -> Signal:
         ),
         ("gofundme-usa.example", LinkFinding.LOOKALIKE_DOMAIN, "extra_words", "gofundme.com"),
         (
+            "www.gofundme.com.verify-pay.example",
+            LinkFinding.LOOKALIKE_DOMAIN,
+            "subdomain",
+            "gofundme.com",
+        ),
+        (
             "islamic-relief-gaza.example",
             LinkFinding.LOOKALIKE_DOMAIN,
             "extra_words",
@@ -156,6 +162,11 @@ def test_classify_domain(
     assert (result.finding, result.rule) == (finding, rule)
     if lookalike_of is not None:
         assert result.lookalike_of == lookalike_of
+
+
+def test_a_label_names_its_com_or_org_site_before_a_country_site() -> None:
+    main = {d for d in KNOWN.domains if host_parts(d).suffix in ("com", "org")}
+    assert all(KNOWN.by_label[host_parts(domain).label] in main for domain in main)
 
 
 @pytest.mark.parametrize("domain", [*CHARITY_DOMAINS, *PLATFORM_DOMAINS])
