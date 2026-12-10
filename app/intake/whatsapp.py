@@ -17,6 +17,7 @@ from twilio.request_validator import RequestValidator
 
 from app.extract.regex import extract_regex
 from app.give.router import GENERAL_FALLBACK
+from app.intake.ratelimit import LIMIT, JobCounter, job_counter
 from app.pipeline import MAX_IMAGES
 from app.shared.config import Settings, get_settings
 from app.shared.db import DatabaseError, connect
@@ -61,6 +62,7 @@ async def whatsapp(
     request: Request,
     settings: Annotated[Settings, Depends(get_settings)],
     insert: Annotated[JobInsert, Depends(job_inserter)],
+    count_recent: Annotated[JobCounter, Depends(job_counter)],
 ) -> Response:
     token = settings.twilio_auth_token.get_secret_value()
     salt = settings.sender_hash_salt.get_secret_value()
@@ -77,7 +79,10 @@ async def whatsapp(
         _LOG.warning("signature refused")
         return Response(status_code=403)
 
-    # T4.4's per number rate limit is called here with sender_hash(form, salt), before any job.
+    sender = sender_hash(form, salt)
+    if await _over_limit(sender, count_recent):
+        _LOG.warning("rate limited (whatsapp)")
+        return _twiml(WHATSAPP_REPLIES["rate_limited"])
     media = _media(form)
     body = form.get("Body", "")
     quick = _quick_reply(body, media, settings)
@@ -87,7 +92,7 @@ async def whatsapp(
     message_sid = form.get("MessageSid", "")
     payload = {"reply_to": form.get("From", ""), "text": body[:MAX_TEXT], "media": media}
     try:
-        job_id = await insert(message_sid, sender_hash(form, salt), payload)
+        job_id = await insert(message_sid, sender, payload)
     except DatabaseError as error:
         _LOG.error("job not saved for %s after %s", message_sid, type(error).__name__)
         return _twiml(WHATSAPP_REPLIES["failure"].format(give=GENERAL_FALLBACK.url))
@@ -98,6 +103,16 @@ async def whatsapp(
     if wake is not None:
         wake()
     return _twiml(WHATSAPP_REPLIES["checking"])
+
+
+async def _over_limit(sender: str, count_recent: JobCounter) -> bool:
+    """Per number, before any quick reply or job (T4.4). If the count cannot be read the limit
+    is skipped: it protects cost, and a donor should not be turned away by our outage."""
+    try:
+        return await count_recent(sender) >= LIMIT
+    except DatabaseError as error:
+        _LOG.error("rate limit skipped after %s", type(error).__name__)
+        return False
 
 
 def _media(form: dict[str, str]) -> list[dict[str, str]]:

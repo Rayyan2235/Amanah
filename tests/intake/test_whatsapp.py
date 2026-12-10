@@ -1,4 +1,5 @@
-"""Plan section 6.7 tests 1 to 8 and 17: the webhook, with no database and no network."""
+"""Plan section 6.7 tests 1 to 8 and 17, and section 8.7 tests 10 to 12: the webhook, with no
+database and no network."""
 
 import base64
 import hashlib
@@ -14,6 +15,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from app.give.router import GENERAL_FALLBACK
+from app.intake.ratelimit import job_counter
 from app.intake.whatsapp import job_inserter, sender_hash
 from app.main import app
 from app.shared.config import TWILIO_API, Settings, get_settings
@@ -41,6 +43,13 @@ def twilio_signature(url: str, form: dict[str, str], token: str = TOKEN) -> str:
 @dataclass
 class Jobs:
     saved: dict[str, tuple[str, dict[str, Any]]] = field(default_factory=dict[str, Any])
+    earlier: int = 0
+    counted: list[str] = field(default_factory=list[str])
+
+    async def count(self, sender: str) -> int:
+        """Jobs in the last minute: `earlier` stands for ones saved before the test began."""
+        self.counted.append(sender)
+        return self.earlier + sum(1 for who, _ in self.saved.values() if who == sender)
 
     async def insert(self, sid: str, sender: str, payload: dict[str, Any]) -> int | None:
         if sid in self.saved:
@@ -70,6 +79,7 @@ def jobs() -> Iterator[Jobs]:
     store = Jobs()
     app.dependency_overrides[get_settings] = lambda: settings()
     app.dependency_overrides[job_inserter] = lambda: store.insert
+    app.dependency_overrides[job_counter] = lambda: store.count
     yield store
     app.dependency_overrides.clear()
 
@@ -226,3 +236,59 @@ def test_a_database_that_is_down_still_gets_a_reply_with_the_give_link(jobs: Job
     assert response.status_code == 200
     failure = WHATSAPP_REPLIES["failure"].format(give=GENERAL_FALLBACK.url)
     assert message(failure) in response.text
+
+
+def test_10_a_number_at_the_limit_gets_rate_limited_and_saves_no_job(jobs: Jobs) -> None:
+    jobs.earlier = 20
+
+    response = post(form(APPEAL))
+
+    assert response.status_code == 200
+    assert message(WHATSAPP_REPLIES["rate_limited"]) in response.text
+    assert jobs.saved == {}
+    assert jobs.counted == [sender_hash(form(APPEAL), "salt")]
+
+
+def test_10b_one_under_the_limit_is_still_checked(jobs: Jobs) -> None:
+    jobs.earlier = 19
+
+    post(form(APPEAL))
+
+    assert len(jobs.saved) == 1
+
+
+def test_11_a_count_that_fails_skips_the_limit(
+    jobs: Jobs, caplog: pytest.LogCaptureFixture
+) -> None:
+    async def down(sender: str) -> int:
+        raise DatabaseError("connection refused")
+
+    app.dependency_overrides[job_counter] = lambda: down
+    with caplog.at_level(logging.INFO):
+        response = post(form(APPEAL))
+
+    assert response.status_code == 200
+    assert len(jobs.saved) == 1
+    assert "rate limit skipped after" in caplog.text
+    assert NUMBER not in caplog.text
+
+
+def test_12_the_limit_comes_before_the_quick_replies(jobs: Jobs) -> None:
+    jobs.earlier = 20
+    limited = post(form("hi"))
+    jobs.earlier = 0
+    welcomed = post(form("hi", sid="SM0002"))
+
+    assert message(WHATSAPP_REPLIES["rate_limited"]) in limited.text
+    assert message(WHATSAPP_REPLIES["welcome"]) in welcomed.text
+    assert jobs.saved == {}
+
+
+def test_a_refusal_logs_no_number(jobs: Jobs, caplog: pytest.LogCaptureFixture) -> None:
+    jobs.earlier = 20
+    with caplog.at_level(logging.INFO):
+        post(form(APPEAL))
+
+    assert "rate limited (whatsapp)" in caplog.text
+    assert NUMBER not in caplog.text
+    assert NUMBER.lstrip("+") not in caplog.text
