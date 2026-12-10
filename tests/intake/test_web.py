@@ -3,6 +3,7 @@
 import base64
 import io
 import json
+import logging
 import re
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
@@ -17,6 +18,7 @@ from app import pipeline
 from app.checks.signals import CheckName, EvidenceValue, Outcome, Signal
 from app.give.router import GENERAL_FALLBACK
 from app.intake import web
+from app.intake.ratelimit import LIMIT, WebLimiter, web_limiter
 from app.intake.web import EXAMPLES_DIR, MAX_TEXT, STATIC_DIR, Card, LivePipeline, saved_card
 from app.main import app
 from app.registry.loader import load_registry
@@ -134,9 +136,13 @@ def started() -> Iterator[TestClient]:
 
 @pytest.fixture
 def client(started: TestClient) -> Iterator[TestClient]:
+    """Each test gets its own rate limiter, so the module's many checks never reach the limit."""
+    limiter = WebLimiter()
+    app.dependency_overrides[web_limiter] = lambda: limiter
     app.state.pipeline = None
     yield started
     app.state.pipeline = None
+    app.dependency_overrides.pop(web_limiter, None)
 
 
 def use(result: Card) -> FakePipeline:
@@ -495,3 +501,80 @@ def test_a_result_page_with_no_database_set_up_is_the_not_found_page(
 
     assert response.status_code == 404 and "text/html" in response.headers["content-type"]
     assert "We could not find that result." in response.text
+
+
+VISITOR = "203.0.113.9"
+
+
+def test_8_the_21st_example_check_from_one_address_is_refused(client: TestClient) -> None:
+    """Plan 8.7 test 8: the example buttons post to /check, so they count too. The left entry of
+    X-Forwarded-For is the client's own and is ignored, so changing it gets no fresh limit."""
+    fake = use(card(VerdictCode.NO_MATCH))
+
+    responses = [
+        client.post(
+            "/check",
+            data={"example": "copy"},
+            headers={**HX, "X-Forwarded-For": f"192.0.2.{i}, {VISITOR}"},
+        )
+        for i in range(LIMIT + 1)
+    ]
+
+    assert [r.status_code for r in responses] == [200] * LIMIT + [429]
+    assert fake.examples == [True] * LIMIT
+    assert int(responses[-1].headers["retry-after"]) >= 1
+
+
+def test_9_a_refusal_logs_no_address(client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
+    use(card(VerdictCode.NO_MATCH))
+    with caplog.at_level(logging.DEBUG):
+        for _ in range(LIMIT + 1):
+            client.post(
+                "/check", data={"text": "Please help"}, headers={"X-Forwarded-For": VISITOR}
+            )
+
+    assert "rate limited (web)" in caplog.text
+    assert VISITOR not in caplog.text
+
+
+@pytest.mark.parametrize("headers", [HX, {}], ids=["htmx", "plain-post"])
+def test_the_refusal_sits_under_the_textarea_like_other_errors(
+    client: TestClient, headers: dict[str, str]
+) -> None:
+    fake = use(card(VerdictCode.NO_MATCH))
+    for _ in range(LIMIT):
+        client.post("/check", data={"text": "Please help"}, headers=HX)
+
+    response = client.post("/check", data={"text": "Please help"}, headers=headers)
+    html = response.text
+
+    assert response.status_code == 429
+    assert "Too many checks from here in a minute. Please try again shortly." in html
+    assert re.search(r'<textarea[^>]*aria-invalid="true"[^>]*aria-describedby="appeal-error"', html)
+    assert 'id="appeal-error"' in html and 'role="alert"' in html
+    assert not BANNED.search(html)
+    assert len(fake.calls) == LIMIT
+
+
+def test_a_refused_check_reads_no_upload(client: TestClient) -> None:
+    """The limiter runs before the body is read: a refused upload is never saved or checked."""
+    fake = use(card(VerdictCode.NO_MATCH))
+    for _ in range(LIMIT):
+        client.post("/check", data={"text": "Please help"}, headers=HX)
+
+    response = client.post("/check", files=[("images", ("a.png", png(), "image/png"))], headers=HX)
+
+    assert response.status_code == 429
+    assert len(fake.calls) == LIMIT and fake.files_existed == []
+
+
+def test_another_address_has_its_own_limit(client: TestClient) -> None:
+    use(card(VerdictCode.NO_MATCH))
+    for _ in range(LIMIT):
+        client.post("/check", data={"text": "Please help"}, headers={"X-Forwarded-For": VISITOR})
+
+    other = client.post(
+        "/check", data={"text": "Please help"}, headers={"X-Forwarded-For": "198.51.100.7"}
+    )
+
+    assert other.status_code == 200

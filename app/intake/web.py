@@ -12,13 +12,15 @@ from pathlib import Path
 from typing import Annotated, Any, Protocol
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 from PIL import Image, ImageOps, UnidentifiedImageError
+from starlette.datastructures import UploadFile
 
 from app.checks.signals import CheckName, Signal
 from app.give.router import GENERAL_FALLBACK
+from app.intake.ratelimit import WebLimiter, web_limiter
 from app.pipeline import (
     MAX_IMAGES,
     Appeal,
@@ -41,6 +43,8 @@ EXAMPLES_DIR = HERE / "examples"
 templates = Jinja2Templates(directory=HERE / "templates")
 
 MAX_TEXT = 5_000
+# Plan section 4.8: the 429 line, under the textarea like every other intake error.
+RATE_LIMITED = "Too many checks from here in a minute. Please try again shortly."
 MAX_BYTES = 8 * 1024 * 1024
 FORMATS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
 THUMB_SIDE = 480
@@ -154,18 +158,42 @@ async def home(request: Request) -> HTMLResponse:
 
 @router.post("/check", response_class=HTMLResponse)
 async def check(
-    request: Request,
-    text: Annotated[str, Form()] = "",
-    example: Annotated[str | None, Form()] = None,
-    images: Annotated[list[UploadFile] | None, File()] = None,
+    request: Request, limiter: Annotated[WebLimiter, Depends(web_limiter)]
 ) -> HTMLResponse:
+    """The rate limit comes first, before the body is read (plan section 8.3): a refused
+    request reads no upload and calls nothing. Example buttons post here too, so they count."""
     partial = request.headers.get("HX-Request") == "true"
+    name = "flow.html" if partial else "index.html"
+    refused = limiter.hit(request)
+    if refused is not None:
+        response = _page(request, name, 429, error=RATE_LIMITED, text="")
+        response.headers["Retry-After"] = str(refused.retry_after_s)
+        return response
+    async with request.form() as form:
+        return await _check(
+            request,
+            name,
+            form.get("text"),
+            form.get("example"),
+            [item for item in form.getlist("images") if isinstance(item, UploadFile)],
+        )
+
+
+async def _check(
+    request: Request,
+    name: str,
+    text_field: object,
+    example_field: object,
+    images: list[UploadFile],
+) -> HTMLResponse:
+    text = text_field if isinstance(text_field, str) else ""
+    example = example_field if isinstance(example_field, str) and example_field else None
     folder = Path(tempfile.mkdtemp(prefix="amanah-"))
     try:
         if example:
             text, photos = _example(example, _registry(request))
         else:
-            photos = [await _read(upload) for upload in images or () if upload.filename]
+            photos = [await _read(upload) for upload in images if upload.filename]
         text = text.strip()
         if not text and not photos:
             raise InputError(422, "Paste a message, a link or a screenshot first.")
@@ -179,12 +207,11 @@ async def check(
         thumbnail = _thumbnail(photos[0]) if photos else None
         card = await pipeline.check(text[:MAX_TEXT], paths, example=bool(example))
     except InputError as error:
-        name = "flow.html" if partial else "index.html"
         return _page(request, name, error.status, error=error.message, text=text)
     finally:
         shutil.rmtree(folder, ignore_errors=True)
     view = card_view(card, thumbnail=thumbnail, stored=False, truncated=truncated)
-    return _page(request, "flow.html" if partial else "index.html", card=view)
+    return _page(request, name, card=view)
 
 
 @router.get("/result/{public_id}", response_class=HTMLResponse)
