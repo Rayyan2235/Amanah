@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Generator
 
 import pytest
@@ -17,3 +18,9 @@ def pytest_runtest_makereport(
         report.outcome = "failed"
         report.longrepr = SKIP_IS_NOT_DONE
     return report
+
+
+@pytest.fixture
+def anyio_backend() -> tuple[str, dict[str, object]]:
+    """psycopg's async mode cannot use the Windows default event loop."""
+    return "asyncio", {"loop_factory": asyncio.SelectorEventLoop}
