@@ -2,11 +2,11 @@
   <form class="check-form" action="/check" method="post" enctype="multipart/form-data"
         hx-post="/check" hx-encoding="multipart/form-data" hx-target="#flow" hx-swap="innerHTML"
         hx-indicator="#checking" hx-disabled-elt="find button" hx-request='{"timeout": 35000}'
-        hx-on::before-request="this.querySelector('[data-net-error]').hidden = true; this.querySelector('#appeal-error-slot').replaceChildren(); this.querySelector('textarea').removeAttribute('aria-invalid')"
-        hx-on::timeout="this.querySelector('[data-net-error]').hidden = false"
-        hx-on::send-error="this.querySelector('[data-net-error]').hidden = false"
-        hx-on::response-error="this.querySelector('[data-net-error]').hidden = false"
-        hx-on::after-settle="const pressed = event.detail.requestConfig?.triggeringEvent?.submitter; if (event.detail.xhr?.status === 429 && pressed) pressed.focus()">
+        hx-on::before-request="this.querySelector('#appeal-error-slot').replaceChildren(); this.querySelector('textarea').removeAttribute('aria-invalid')"
+        hx-on::timeout="this.querySelector('#appeal-error-slot').replaceChildren(this.querySelector('#net-error-line').content.cloneNode(true)); this.querySelector('textarea').setAttribute('aria-invalid', 'true')"
+        hx-on::send-error="this.querySelector('#appeal-error-slot').replaceChildren(this.querySelector('#net-error-line').content.cloneNode(true)); this.querySelector('textarea').setAttribute('aria-invalid', 'true')"
+        hx-on::response-error="this.querySelector('#appeal-error-slot').replaceChildren(this.querySelector('#net-error-line').content.cloneNode(true)); this.querySelector('textarea').setAttribute('aria-invalid', 'true')"
+        hx-on::after-settle="if (event.detail.xhr?.status !== 429) return; this.querySelector('textarea').setAttribute('aria-invalid', 'true'); event.detail.requestConfig?.triggeringEvent?.submitter?.focus()">
     <div id="checking" class="checking">
       <span class="label">Checking</span>
       <p class="small">This takes up to 30 seconds. We are comparing photos, story, payment details and links.</p>
@@ -14,7 +14,7 @@
     <label class="label" for="appeal-text">The appeal</label>
     <textarea id="appeal-text" name="text" rows="4" placeholder="Paste the message or link here" aria-describedby="appeal-error"{% if error %} aria-invalid="true" autofocus{% endif %}>{{ text or "" }}</textarea>
     <div id="appeal-error-slot">{% if error %}{% include "error_line.html" %}{% endif %}</div>
-    <p class="form-error small" role="alert" data-net-error hidden><span class="visually-hidden">Error: </span>That took too long or the connection dropped. Please try again.</p>
+    <template id="net-error-line">{% with error="That took too long or the connection dropped. Please try again." %}{% include "error_line.html" %}{% endwith %}</template>
     <div class="composer-actions">
       <div class="attach">
         <label class="file-button small">

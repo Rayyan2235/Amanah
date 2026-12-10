@@ -582,15 +582,38 @@ def test_a_plain_post_refusal_is_the_full_page_with_the_line(client: TestClient)
     assert "Too many checks from here in a minute. Please try again shortly." in html
 
 
-def test_the_slot_and_the_textarea_wiring_are_always_there(client: TestClient) -> None:
-    """The line htmx swaps in is read with the field, and a new request empties the slot."""
+def test_every_error_line_lands_in_the_one_slot_the_textarea_points_at(
+    client: TestClient,
+) -> None:
+    """Plan 8.3: every line is #appeal-error in the slot, so the textarea's fixed
+    aria-describedby is right for all of them, and a new check empties the slot."""
     html = client.get("/").text
+    handlers = dict(re.findall(r'hx-on::([a-z-]+)="([^"]*)"', html))
 
     assert re.search(r'<textarea[^>]*aria-describedby="appeal-error"', html)
     assert '<div id="appeal-error-slot"></div>' in html
-    assert "this.querySelector('#appeal-error-slot').replaceChildren()" in html
+    assert "data-net-error" not in html
+    assert html.count('id="appeal-error"') == 1  # only inside the template
+    net = re.search(r'<template id="net-error-line">(.*?)</template>', html)
+    assert net is not None
+    assert net.group(1) == (
+        '<p id="appeal-error" class="form-error small" role="alert">'
+        '<span class="visually-hidden">Error: </span>'
+        "That took too long or the connection dropped. Please try again.</p>"
+    )
+
+    clear = handlers["before-request"]
+    assert "this.querySelector('#appeal-error-slot').replaceChildren()" in clear
+    assert "removeAttribute('aria-invalid')" in clear
+    for event in ("timeout", "send-error", "response-error"):
+        shown = handlers[event]
+        assert "replaceChildren(this.querySelector('#net-error-line').content" in shown
+        assert "setAttribute('aria-invalid', 'true')" in shown
+    refused = handlers["after-settle"]
+    assert "status !== 429) return" in refused
+    assert "setAttribute('aria-invalid', 'true')" in refused
     # htmx disables the pressed button during the request, which drops focus; 8.3 keeps it there.
-    assert "event.detail.xhr?.status === 429 && pressed) pressed.focus()" in html
+    assert "triggeringEvent?.submitter?.focus()" in refused
 
 
 def test_a_refused_check_reads_no_upload(client: TestClient) -> None:
