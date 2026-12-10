@@ -37,7 +37,7 @@ h1, h2, p, ol, ul, blockquote { margin: 0; }
   gap: var(--space-4);
   max-width: var(--column);
   margin: 0 auto;
-  padding: var(--space-4) var(--space-3) var(--space-6);
+  padding: var(--space-2) var(--space-3) var(--space-6);
 }
 /* #flow holds the hero and form, or the card that replaces them. The hero sits closer than the
    column's rhythm so the field and its button fit the first screen (plan 9.11). */
