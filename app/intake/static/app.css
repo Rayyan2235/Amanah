@@ -181,13 +181,22 @@ textarea::placeholder { color: var(--ink-muted); }
 .status .tag { background: var(--accent-fill); border-color: var(--accent-fill); }
 .dot { width: var(--dot); height: var(--dot); border-radius: var(--radius-pill); background: var(--signal); }
 /* Focus moves to the headline after a check for screen readers; it is not a control. */
-.card h2:focus, .card h2:focus-visible { outline: none; }
+.card h1:focus, .card h1:focus-visible { outline: none; }
 
 /* Side by side compare: two equal columns even at 375px. */
 .compare { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .side { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-.shot { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); background: var(--paper-sunk); }
-.quote { padding-left: var(--space-2); border-left: var(--quote-mark) solid var(--hairline); color: var(--ink-soft); }
+.shot { width: 100%; aspect-ratio: 4 / 3; max-height: var(--shot-max); object-fit: cover; border-radius: var(--radius-sm); background: var(--paper-sunk); }
+.quote {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+  padding-left: var(--space-2);
+  border-left: var(--quote-mark) solid var(--hairline);
+  color: var(--ink-soft);
+}
 .payee { font-family: var(--font-mono); overflow-wrap: anywhere; }
 
 .rows { padding: 0; list-style: none; color: var(--ink-soft); }

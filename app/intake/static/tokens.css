@@ -129,6 +129,7 @@
   --lift: -2px;
   --nudge: 2px;
   --quote-mark: 3px;
+  --shot-max: 160px;
 }
 .headline { font-family: var(--font-display); font-size: 44px; line-height: 1.05; font-weight: 500; letter-spacing: -1px; font-variation-settings: "SOFT" 100; }
 @media (min-width: 640px) {

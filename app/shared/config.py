@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     admin_token: SecretStr = SecretStr("")
     database_url: SecretStr = SecretStr("")
     llm_model: str = "claude-opus-5-5"
+    amanah_dev_docs: bool = False
 
     def require(self, name: SecretName) -> str:
         """Return a secret, or fail with the variable to set. Call it where the feature starts."""

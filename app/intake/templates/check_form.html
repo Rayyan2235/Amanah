@@ -1,6 +1,6 @@
 <div id="check" class="sheet">
   <form class="check-form" action="/check" method="post" enctype="multipart/form-data"
-        hx-post="/check" hx-encoding="multipart/form-data" hx-target="#check" hx-swap="outerHTML"
+        hx-post="/check" hx-encoding="multipart/form-data" hx-target="#flow" hx-swap="innerHTML"
         hx-indicator="#checking" hx-disabled-elt="find button" hx-request='{"timeout": 35000}'
         hx-on::before-request="this.querySelector('[data-net-error]').hidden = true"
         hx-on::timeout="this.querySelector('[data-net-error]').hidden = false"

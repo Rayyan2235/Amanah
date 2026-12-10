@@ -5,7 +5,7 @@
     <span class="label">{{ w.label }}</span>
     {% if card.demo %}<span class="tag label">Demo fundraiser</span>{% endif %}
   </div>
-  <h2 id="card-headline" class="heading-2" tabindex="-1" autofocus>{{ w.headline }}</h2>
+  <h1 id="card-headline" class="heading-2" tabindex="-1" autofocus>{{ w.headline }}</h1>
   {% if card.compare %}{% set c = card.compare %}
   <div class="compare">
     <div class="side">
@@ -27,6 +27,10 @@
     </div>
   </div>
   {% endif %}
+  <div class="give">
+    <a class="pill pill-primary" href="/give/{{ card.id }}" target="_blank" rel="noopener noreferrer">{{ w.give_label }} <span class="chip">{% include "icons/arrow-up-right.svg" %}</span></a>
+    <p class="label muted">{{ w.give_subline }}</p>
+  </div>
   {% if card.demo %}<p class="small muted">This is a made up fundraiser used to show how Amanah works.</p>{% endif %}
   {% if card.truncated %}<p class="small muted">We checked the first 5,000 characters.</p>{% endif %}
   <ul class="rows body reasons">
@@ -38,10 +42,6 @@
     {% for tip in w.tips %}<li>{{ tip }}</li>{% endfor %}
   </ul>
   {% endif %}
-  <div class="give">
-    <a class="pill pill-primary" href="/give/{{ card.id }}" target="_blank" rel="noopener noreferrer">{{ w.give_label }} <span class="chip">{% include "icons/arrow-up-right.svg" %}</span></a>
-    <p class="label muted">{{ w.give_subline }}</p>
-  </div>
   <p class="small muted">{{ w.footer }}</p>
   <p class="small ways"><a href="/">Check another appeal</a><a href="/result/{{ card.id }}">Link to this result</a></p>
 </div>

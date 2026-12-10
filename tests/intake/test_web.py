@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app.checks.signals import CheckName, EvidenceValue, Outcome, Signal
-from app.intake.web import EXAMPLES_DIR, MAX_TEXT, Card
+from app.intake.web import EXAMPLES_DIR, MAX_TEXT, STATIC_DIR, Card
 from app.main import app
 from app.registry.loader import load_registry
 from app.registry.models import RegistryEntry
@@ -258,6 +258,7 @@ def test_10_every_card_is_clean_and_has_one_give_pill(
     assert not BANNED.search(html)
     pills = PILL.findall(html)
     assert len(pills) == 1 and 'href="/give/7"' in pills[0]
+    assert html.index('href="/give/7"') < html.index('class="rows body reasons"')
 
 
 def test_11_the_copy_example_shows_the_demo_tag(client: TestClient) -> None:
@@ -269,6 +270,26 @@ def test_11_the_copy_example_shows_the_demo_tag(client: TestClient) -> None:
     assert "This is a made up fundraiser used to show how Amanah works." in html
     assert 'src="/registry-images/demo-surgery-fund/0"' in html
     assert DEMO.story_text[:60] in text and len(paths) == 1
+
+
+ASSET = re.compile(r"""(?:src=|<link[^>]*href=|url\()\s*["']?(https?:)?//""", re.IGNORECASE)
+
+
+@pytest.mark.parametrize("code", list(VerdictCode))
+def test_13_every_asset_is_served_by_the_app(client: TestClient, code: VerdictCode) -> None:
+    use(card(code))
+    pages = [client.get("/").text, client.post("/check", data={"text": "Please help"}).text]
+    styles = [path.read_text(encoding="utf-8") for path in STATIC_DIR.glob("*.css")]
+
+    for text in pages + styles:
+        assert not ASSET.search(text), ASSET.search(text)
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert client.get(path).status_code == 404
+
+
+def test_page_text_has_no_banned_word() -> None:
+    for path in (STATIC_DIR.parent / "templates").rglob("*.html"):
+        assert not BANNED.search(path.read_text(encoding="utf-8")), path.name
 
 
 def test_12_an_unknown_result_is_404(client: TestClient) -> None:

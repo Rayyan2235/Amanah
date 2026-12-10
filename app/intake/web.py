@@ -113,12 +113,12 @@ async def check(
         thumbnail = _thumbnail(photos[0]) if photos else None
         card = await pipeline.check(text[:MAX_TEXT], paths)
     except InputError as error:
-        name = "check_form.html" if partial else "index.html"
+        name = "flow.html" if partial else "index.html"
         return _page(request, name, error.status, error=error.message, text=text)
     finally:
         shutil.rmtree(folder, ignore_errors=True)
     view = card_view(card, thumbnail=thumbnail, stored=False, truncated=truncated)
-    return _page(request, "card.html" if partial else "index.html", card=view)
+    return _page(request, "flow.html" if partial else "index.html", card=view)
 
 
 @router.get("/result/{result_id}", response_class=HTMLResponse)

@@ -1,0 +1,8 @@
+{% if card %}
+{% include "card.html" %}
+{% else %}
+<div class="backdrop" aria-hidden="true"><div class="stars"></div></div>
+<h1 class="headline">Before you give, check the appeal.</h1>
+<p class="body-lg lede">Paste the message, a link or a screenshot. We compare it with {% if count %}{{ count }} {% endif %}fundraisers verified by platforms and volunteer vetters, and show you a safe place to give.</p>
+{% include "check_form.html" %}
+{% endif %}
