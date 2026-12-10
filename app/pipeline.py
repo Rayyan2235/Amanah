@@ -199,14 +199,16 @@ async def save_check_result(result: CheckResult, channel: Channel) -> int:
             raise RuntimeError("the appeal insert returned no id")
         cursor = await conn.execute(
             "insert into check_result"
-            " (appeal_id, signals, verdict, matched_entry_id, give_url, ms_taken)"
-            " values (%s, %s::jsonb, %s, %s, %s, %s) returning id",
+            " (appeal_id, signals, verdict, matched_entry_id, give_url, give_kind, give_detail,"
+            " ms_taken) values (%s, %s::jsonb, %s, %s, %s, %s, %s, %s) returning id",
             (
                 appeal_row["id"],
                 json.dumps([signal.model_dump(mode="json") for signal in result.signals]),
                 result.code.value,
                 result.entry.id if result.entry else None,
                 result.give_url,
+                result.give_kind.value,
+                result.give_detail,
                 result.ms_taken,
             ),
         )
