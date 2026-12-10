@@ -44,7 +44,30 @@ CHARITY_DOMAINS = (
     "humanappealusa.org",
     "islamicreliefcanada.org",
 )
-PLATFORM_DOMAINS = (*CAMPAIGN_HOSTS, *PAYMENT_HOSTS, "gofund.me", "gofundraise.com.au")
+# GoFundMe's country front doors, each a 301 to a gofundme.com page when checked. They are not
+# campaign hosts, so C3 keys stay as they are. Parked or unanswered ones stay lookalikes.
+GOFUNDME_COUNTRY_DOMAINS = (
+    "gofundme.co.uk",
+    "gofundme.com.au",
+    "gofundme.ie",
+    "gofundme.de",
+    "gofundme.fr",
+    "gofundme.it",
+    "gofundme.nl",
+    "gofundme.be",
+    "gofundme.at",
+    "gofundme.ch",
+    "gofundme.pt",
+    "gofundme.mx",
+    "gofundme.us",
+)
+PLATFORM_DOMAINS = (
+    *CAMPAIGN_HOSTS,
+    *PAYMENT_HOSTS,
+    *GOFUNDME_COUNTRY_DOMAINS,
+    "gofund.me",
+    "gofundraise.com.au",
+)
 
 # The bundled suffix list only: no download and no cache file at start up.
 _EXTRACT = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None)
