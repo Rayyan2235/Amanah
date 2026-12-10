@@ -3,7 +3,7 @@
 import re
 from collections.abc import Iterable
 
-from app.extract.normalize import host_kind
+from app.extract.normalize import host_kind, names_platform, normalize_payee
 from app.extract.schema import Extracted, Payee, PayeeKind
 
 _INVISIBLE = {ord(c): None for c in "\u200b\u200c\u200d\u200e\u200f\u2060\ufeff"} | {
@@ -21,6 +21,19 @@ _LINK = re.compile(
 _TRAILING = ".,;:!?'_~"
 
 _DONATION_PATH = re.compile(r"donat|zakat|sadaq|fundrais", re.IGNORECASE)
+_ARROW = r"\s*(?::|->|-|→|➡️?|👉)"
+_READING = (
+    "see|read|watch|learn|more|info|details|story|news|video|photos|update|follow|featured"
+    "|reported|covered|article|press"
+)
+_GAP_WORD = rf"\s+(?!(?:{_READING})\b)\w[\w'-]*"
+_GIVING_LABEL = re.compile(
+    r"(?:\b(?:donate|give) (?:here|at|to|via|on)|\bsponsor (?:here|at|to|via)"
+    r"|\bsend (?:to|via)|\bpay (?:here|to|via)|\bpayment link|\bdonation link"
+    r"|\bto donate,? visit|\bdonate(?=\s*:))\b"
+    rf"(?:{_ARROW}(?:{_GAP_WORD}){{0,4}}|(?:{_GAP_WORD}){{0,4}}(?:{_ARROW})?)\s*$",
+    re.IGNORECASE,
+)
 
 _EMAIL = r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
 _PHONE = r"\+?\d[\d\- ]{6,14}\d"
@@ -105,7 +118,7 @@ def extract_regex(text: str) -> Extracted:
         link = _trim_link(match.group())
         links.append((match.start(), link))
         link_spans.append((match.start(), match.end()))
-        kind = _link_kind(link)
+        kind = _link_kind(link, _text_before(clean, match.start()))
         if kind is not None:
             found.append((match.start(), Payee(kind=kind, raw=link)))
     masked = _blank(clean, link_spans)
@@ -141,13 +154,27 @@ def _unbalanced_close(link: str) -> bool:
     return last in pairs and link.count(pairs[last]) < link.count(last)
 
 
-def _link_kind(link: str) -> PayeeKind | None:
+def _text_before(text: str, start: int) -> str:
+    """The line before a link, or the line above it when the link starts its own line."""
+    line_start = text.rfind("\n", 0, start) + 1
+    if text[line_start:start].strip() or line_start == 0:
+        return text[line_start:start]
+    return text[text.rfind("\n", 0, line_start - 1) + 1 : line_start - 1]
+
+
+def _link_kind(link: str, line_before: str) -> PayeeKind | None:
+    """Planner A's four rules: a payment or campaign host, a donation word in the path,
+    a giving label just before the link, or a host dressed up as a platform."""
     rest = re.sub(r"^https?://", "", link, flags=re.IGNORECASE)
     host = re.split(r"[/?#:]", rest, maxsplit=1)[0].lower()
     kind = host_kind(host)
     if kind is not None:
-        return kind
-    if _DONATION_PATH.search(rest[len(host) :]):
+        return None if normalize_payee(link).note == "not_a_payee" else kind
+    if (
+        _DONATION_PATH.search(rest[len(host) :])
+        or _GIVING_LABEL.search(line_before)
+        or names_platform(host)
+    ):
         return PayeeKind.CAMPAIGN_URL
     return None
 
