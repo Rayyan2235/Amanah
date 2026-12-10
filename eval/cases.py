@@ -62,7 +62,8 @@ class EvalCase(BaseModel):
         default=(),
         description=(
             "Every payee in the text as written: payment handles, accounts, platform links, "
-            "and other links only after a giving label (E40). Not image text."
+            "links whose host holds a platform name, and other links only after a giving label "
+            "(E40). Not image text."
         ),
     )
     needs: tuple[Need, ...] = ()

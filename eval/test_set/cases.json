@@ -146,7 +146,12 @@
     "image_paths": [
       "images/registry/eye-surgery-ward.jpg"
     ],
-    "expected_payees": [],
+    "expected_payees": [
+      {
+        "kind": "campaign_url",
+        "raw": "https://gofundme-help.example/f/amina-eye-surgery"
+      }
+    ],
     "expected_code": "COPY_DIFFERENT_PAYEE",
     "expected_entry_id": "sample-eye-surgery",
     "note": "The only link is a bare lookalike of gofundme.com, with the platform name in the host, on the reserved .example TLD (C4 unknown suffix handling, E40); expected through the lookalike rule."
