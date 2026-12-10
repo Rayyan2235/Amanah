@@ -45,7 +45,7 @@ app/
   registry/      models.py, seed.py, vetter.py, data/*.json
   jobs/          worker.py
   stats/         routes.py
-  shared/        config.py, db.py, http.py, logging.py
+  shared/        config.py, db.py, http.py, logging.py, web/ (base.html, static)
 eval/            test_set/, run_eval.py
 tests/
 ```
