@@ -8,6 +8,8 @@ from app.shared.config import Settings, get_settings
 SCHEMA_SQL = Path(__file__).with_name("schema.sql")
 
 Connection = psycopg.AsyncConnection[DictRow]
+# What a failed query or connection raises; callers outside this module catch it by this name.
+DatabaseError = psycopg.Error
 
 
 async def connect(settings: Settings | None = None) -> Connection:
