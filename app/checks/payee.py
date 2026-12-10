@@ -12,7 +12,8 @@ from app.extract.schema import Extracted, Payee, PayeeKind
 from app.registry.models import RegistryEntry
 
 _BANK_PREFIXES = ("iban", "ukacct", "bank")
-_LONG_NUMBER = re.compile(r"\d(?:[ -]?\d){11,}")
+# A long number that starts with + is a phone, which the appeal already showed the donor.
+_LONG_NUMBER = re.compile(r"(?<![+\d])(?<!\d[ -])\d(?:[ -]?\d){11,}")
 
 
 def check_payee(extracted: Extracted, entry: RegistryEntry | None) -> Signal:
@@ -84,6 +85,9 @@ def _plain_display(payee: Payee, norm: NormalizedPayee) -> str:
     prefix, _, value = norm.key.partition(":")
     if _is_bank(norm, payee.kind):
         return f"a bank account ending {_last_four(value)}"
+    card = _LONG_NUMBER.search(payee.raw)
+    if card:
+        return f"a card or account number ending {_last_four(card.group())}"
     if prefix == "crypto":
         return f"{value[:6]}...{value[-4:]}"
     if prefix == "cashapp":

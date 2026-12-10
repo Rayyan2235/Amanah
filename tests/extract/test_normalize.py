@@ -239,3 +239,17 @@ def test_a_platform_page_without_a_campaign_or_handle_is_not_a_payee(raw: str) -
 def test_campaign_pages_stay_comparable(raw: str, expected: str) -> None:
     norm = normalize_payee(raw)
     assert (norm.key, norm.comparable) == (expected, True)
+
+
+@pytest.mark.parametrize("raw", ["GoFundMe.org", "https://www.gofundme.org/", "donorbox.org"])
+def test_a_bare_platform_domain_is_not_a_payee(raw: str) -> None:
+    assert normalize_payee(raw).note == "not_a_payee"
+
+
+def test_a_gofundme_org_fund_page_is_compared() -> None:
+    norm = normalize_payee("https://www.gofundme.org/current-funds/example-fund")
+    assert (norm.key, norm.comparable) == ("url:gofundme.org/current-funds/example-fund", True)
+
+
+def test_a_c_is_an_account_label() -> None:
+    assert normalize_payee("40-07-12 A/C: 11597698").key == "ukacct:400712-11597698"

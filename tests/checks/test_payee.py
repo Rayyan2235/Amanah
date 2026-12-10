@@ -208,3 +208,23 @@ def test_iban_keys_are_masked_in_evidence() -> None:
     signal = check([(BA, "GB82 WEST 1234 5698 7654 32")], ["GB33BUKB20201555555555"])
     for key in ("appeal_keys", "different_keys", "entry_keys"):
         assert str(signal.evidence[key]).startswith("iban:..."), key
+
+
+def test_a_card_number_reads_as_a_card_or_account_number() -> None:
+    signal = check([(PayeeKind.OTHER, "4111 1111 1111 1111")], [GOFUNDME])
+    assert signal.evidence["appeal_payee_display"] == "a card or account number ending 1111"
+    assert "a card or account number ending 1111" in signal.reason
+
+
+def test_a_long_phone_number_stays_as_written() -> None:
+    signal = check([(PayeeKind.OTHER, "+44 7700 900 123")], [GOFUNDME])
+    assert signal.evidence["appeal_payee_display"] == "+44 7700 900 123"
+    assert signal.evidence["appeal_keys"] == "other:+447700900123"
+
+
+def test_l28_bank_details_match_their_entry() -> None:
+    appeal_payees = extract_regex("Sort code: 40-07-12\nA/C: 11597698").payees
+    signal = check_payee(
+        Extracted(text="", payees=appeal_payees), entry("sort code 40-07-12, account 11597698")
+    )
+    assert signal.outcome is Outcome.MATCHED
