@@ -21,6 +21,8 @@ Before designing a screen, study at least three live references online and write
 
 Take behavior, not looks. Never copy a brand's look, name or art.
 
+Start from `references.md` in this folder. It holds the sites already studied, the numbers measured on them, what Amanah takes and leaves, and how to repeat the study with REA. Add to it when you study a new site.
+
 ## 3. Components
 
 Use Kiln components first. When one is missing, port it from a source in `Sources.md`, rebuild its styling from Kiln tokens, and say in the PR so Rayyan can add it to Kiln. Pick components that make the answer easier to read, not ones that decorate. Keep one loud moment per screen: the verdict.
