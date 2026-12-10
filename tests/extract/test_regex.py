@@ -151,6 +151,14 @@ def test_iban_followed_by_a_four_letter_word_on_the_same_line() -> None:
     assert payees(text) == [(PayeeKind.BANK_ACCOUNT, "PS92 PALS 0000 0000 0400 1234 5678 9")]
 
 
+@pytest.mark.parametrize(
+    "text",
+    ["IBAN GB29  NWBK\n6016 1331 9268 19", "IBAN GB29 NWBK 6016\n1331 9268 19 for the family"],
+)
+def test_an_iban_wrapped_across_lines_or_double_spaced_is_found_whole(text: str) -> None:
+    assert payees(text) == [(PayeeKind.BANK_ACCOUNT, "GB29 NWBK 6016 1331 9268 19")]
+
+
 def test_unspaced_and_hyphenated_iban() -> None:
     assert payees("GB82WEST12345698765432 or ps92-pals-0000-0000-0400-1234-5678-9") == [
         (PayeeKind.BANK_ACCOUNT, "GB82WEST12345698765432"),

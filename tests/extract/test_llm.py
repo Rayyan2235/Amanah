@@ -304,6 +304,7 @@ IBAN_TEXT = "Please send to IBAN GB29 NWBK 6016 1331 9268 19 for the family."
         (IBAN_TEXT, "NWBK 6016 1331 9268 19"),
         (IBAN_TEXT, "GB29 NWBK 6016 1331"),
         ("Account 12 34 56 78, sort code 12-34-56", "34 56 78"),
+        ("IBAN GB29  NWBK\n6016 1331 9268 19", "6016 1331 9268 19"),
     ],
 )
 async def test_a_fragment_of_a_spaced_bank_number_is_not_kept(text: str, fragment: str) -> None:
