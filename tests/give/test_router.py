@@ -67,7 +67,18 @@ def test_2_charity_site_gives_the_register_host(website: str) -> None:
     )
 
 
-@pytest.mark.parametrize("website", ["javascript:alert(1)", "localhost", "exa mple.example"])
+@pytest.mark.parametrize(
+    "website",
+    [
+        "javascript:alert(1)",
+        "localhost",
+        "exa mple.example",
+        "1.2.3.4",
+        "-bad-.example",
+        "bad-.example",
+        "examplerelief.-example",
+    ],
+)
 def test_2b_a_charity_website_that_is_not_a_host_falls_through(website: str) -> None:
     link = give(target="charity_site", charity_website=website, cause_text="sudan")
     assert link.kind == "cause_campaign"
