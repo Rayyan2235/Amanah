@@ -1,0 +1,70 @@
+-- Run at start up by app.shared.db.create_schema. Every statement is safe to run again.
+
+create table if not exists registry_entry (
+    id text primary key,
+    name text not null,
+    cause text not null,
+    story_text text not null,
+    official_url text not null,
+    payees text[] not null,
+    verified_by text not null,
+    verified_source_url text not null,
+    sample boolean not null default false,
+    added_at timestamptz not null default now()
+);
+
+create table if not exists registry_image (
+    id bigint generated always as identity primary key,
+    entry_id text not null references registry_entry (id) on delete cascade,
+    source_url text,
+    path text,
+    phashes jsonb not null default '{}',
+    clip_vec real[]
+);
+
+create table if not exists appeal (
+    id bigint generated always as identity primary key,
+    channel text not null check (channel in ('web', 'whatsapp', 'eval')),
+    sender_hash text,
+    created_at timestamptz not null default now()
+);
+
+create table if not exists appeal_image (
+    id bigint generated always as identity primary key,
+    appeal_id bigint not null references appeal (id) on delete cascade,
+    phash text not null,
+    clip_vec real[]
+);
+
+create table if not exists check_result (
+    id bigint generated always as identity primary key,
+    appeal_id bigint not null references appeal (id) on delete cascade,
+    signals jsonb not null,
+    verdict text not null,
+    matched_entry_id text,
+    give_url text not null,
+    ms_taken integer not null,
+    give_taps integer not null default 0,
+    created_at timestamptz not null default now()
+);
+
+create table if not exists vetter_queue (
+    id bigint generated always as identity primary key,
+    appeal_id bigint not null references appeal (id) on delete cascade,
+    evidence jsonb not null,
+    status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+    decided_by text,
+    decided_at timestamptz
+);
+
+create table if not exists job (
+    id bigint generated always as identity primary key,
+    message_sid text not null unique,
+    sender_hash text,
+    payload jsonb not null,
+    status text not null default 'queued' check (status in ('queued', 'running', 'done', 'failed')),
+    attempts integer not null default 0,
+    last_error text,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+);
