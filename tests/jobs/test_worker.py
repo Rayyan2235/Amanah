@@ -251,17 +251,47 @@ async def test_12b_a_send_that_fails_twice_or_with_a_4xx_ends_failed(
     assert jobs.ended == {1: ("failed", "TwilioError", {})}
 
 
+SCENARIOS = {
+    "card": {},
+    "unreadable": {"download_fails_at": 1},
+    "timeout": {"download_sleeps_s": 1},
+    "send fails twice": {"send_failures": [TwilioError(503), TwilioError(503)]},
+}
+
+
+def private_values(twilio: FakeTwilio) -> list[str]:
+    replies = [body[:40] for _, body in twilio.sent]
+    return ["447700900123", TEXT, "media.example", *replies]
+
+
+@pytest.mark.parametrize("scenario", SCENARIOS)
 async def test_13_no_log_line_holds_the_number_the_text_a_media_url_or_the_reply(
-    caplog: pytest.LogCaptureFixture,
+    caplog: pytest.LogCaptureFixture, scenario: str
 ) -> None:
-    twilio, jobs, check = FakeTwilio(), FakeJobs(queued=[job()]), FakePipeline()
+    """E52: every path through the worker, the card and each failure, logs no private value."""
+    twilio = FakeTwilio(**SCENARIOS[scenario])
+    jobs, check = FakeJobs(queued=[job()]), FakePipeline()
     caplog.set_level(logging.DEBUG)
 
-    await worker(twilio, jobs, check).run_one()
+    await worker(twilio, jobs, check, budget_s=0.05).run_one()
 
     logged = "\n".join(record.getMessage() for record in caplog.records)
     assert "SM0001" in logged
-    for private in ("447700900123", TEXT, "media.example", twilio.sent[0][1][:40]):
+    for private in private_values(twilio):
+        assert private not in logged
+
+
+async def test_13b_recovering_a_cut_off_job_logs_no_private_value(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    twilio = FakeTwilio()
+    caplog.set_level(logging.DEBUG)
+
+    await worker(twilio, FakeJobs(cut=[job()]), FakePipeline()).recover()
+
+    logged = "\n".join(record.getMessage() for record in caplog.records)
+    assert "SM0001" in logged
+    for private in private_values(twilio):
         assert private not in logged
 
 

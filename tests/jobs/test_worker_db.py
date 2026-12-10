@@ -18,34 +18,68 @@ async def fresh_schema() -> None:
         await conn.commit()
 
 
+async def number_or_text_rows() -> dict[str, int]:
+    found: dict[str, int] = {}
+    async with await connect() as conn:
+        for table in ("job", "appeal", "check_result"):
+            cursor = await conn.execute(
+                f"select count(*) as n from {table} t where t::text like %s or t::text like %s",
+                ("%447700900123%", f"%{TEXT}%"),
+            )
+            row = await cursor.fetchone()
+            found[table] = row["n"] if row else -1
+    return found
+
+
+async def job_row(job_id: int) -> dict[str, object] | None:
+    async with await connect() as conn:
+        cursor = await conn.execute(
+            "select status, payload, attempts, last_error from job where id = %s", (job_id,)
+        )
+        return await cursor.fetchone()
+
+
+NOWHERE = {"job": 0, "appeal": 0, "check_result": 0}
+
+
 async def test_18_a_job_ends_done_and_the_number_is_kept_nowhere() -> None:
     await fresh_schema()
     sid = "SM18" + "0" * 30
     job_id = await insert_job(sid, "hash-of-the-number", job().payload)
     assert job_id is not None
     assert await insert_job(sid, "hash-of-the-number", job().payload) is None
+    assert (await number_or_text_rows())["job"] == 1
 
     twilio = FakeTwilio()
     await Worker(PostgresJobs(), twilio, FakePipeline(), save_check_result).run_one()
 
     assert twilio.deleted == [sid]
-    async with await connect() as conn:
-        cursor = await conn.execute(
-            "select status, payload, attempts, last_error from job where id = %s", (job_id,)
-        )
-        assert await cursor.fetchone() == {
-            "status": "done",
-            "payload": {},
-            "attempts": 1,
-            "last_error": None,
-        }
-        for table in ("job", "appeal", "check_result"):
-            cursor = await conn.execute(
-                f"select count(*) as n from {table} t where t::text like %s or t::text like %s",
-                ("%447700900123%", f"%{TEXT}%"),
-            )
-            assert await cursor.fetchone() == {"n": 0}, table
-    assert NUMBER.endswith("447700900123")
+    assert twilio.sent[0][0] == NUMBER
+    assert await job_row(job_id) == {
+        "status": "done",
+        "payload": {},
+        "attempts": 1,
+        "last_error": None,
+    }
+    assert await number_or_text_rows() == NOWHERE
+
+
+async def test_18b_a_failed_job_keeps_the_number_nowhere_either() -> None:
+    """E52: the unreadable screenshot path ends failed, and wipes the payload just the same."""
+    await fresh_schema()
+    job_id = await insert_job("SM18b", "hash-of-the-number", job().payload)
+    assert job_id is not None
+
+    twilio = FakeTwilio(download_fails_at=1)
+    await Worker(PostgresJobs(), twilio, FakePipeline(), save_check_result).run_one()
+
+    assert await job_row(job_id) == {
+        "status": "failed",
+        "payload": {},
+        "attempts": 1,
+        "last_error": "UnreadableMedia",
+    }
+    assert await number_or_text_rows() == NOWHERE
 
 
 async def test_14_cut_off_takes_running_and_stale_queued_jobs_only() -> None:

@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import hmac
+import logging
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
@@ -160,3 +161,20 @@ def test_17_the_sender_hash_is_salted_and_ignores_the_number_form() -> None:
     assert by_wa_id == by_from == sender_hash({"WaId": "447700900123"}, "salt")
     assert by_wa_id != sender_hash({"WaId": "447700900123"}, "other salt")
     assert "447700900123" not in by_wa_id
+
+
+def test_the_webhook_logs_no_number_text_or_media_url(
+    jobs: Jobs, caplog: pytest.LogCaptureFixture
+) -> None:
+    """E52: neither a saved job, a refused signature nor a quick reply logs a private value."""
+    caplog.set_level(logging.DEBUG)
+
+    post(form(APPEAL, media=("image/jpeg",)))
+    post(form(APPEAL, sid="SM0002"), signature="wrong")
+    post(form("hi", sid="SM0003"))
+
+    logged = "\n".join(record.getMessage() for record in caplog.records)
+    assert "SM0001" in logged
+    assert "signature refused" in logged
+    for private in (NUMBER.lstrip("+"), APPEAL, "media.example", "Example Person"):
+        assert private not in logged
