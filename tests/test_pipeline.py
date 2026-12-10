@@ -12,13 +12,15 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 from PIL import Image
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 from app import pipeline
 from app.checks.signals import CheckName, EvidenceValue, Outcome, Signal
+from app.extract import llm
 from app.extract.schema import Extracted
 from app.give.router import GENERAL_FALLBACK
 from app.pipeline import (
+    MAX_IMAGES,
     Appeal,
     Channel,
     CheckResult,
@@ -405,3 +407,14 @@ async def test_t2_6_without_a_key_the_pipeline_reads_appeals_with_regex() -> Non
     assert no_key.extract_llm is None
     assert with_key.extract_llm is not None
     assert (await run(no_key)).extractor == "regex"
+
+
+def test_an_appeal_with_more_images_than_the_llm_reads_is_refused_at_the_caller() -> None:
+    assert MAX_IMAGES == 3
+    Appeal(image_paths=("a", "b", "c"), channel=Channel.WEB)
+    with pytest.raises(ValidationError):
+        Appeal(image_paths=("a", "b", "c", "d"), channel=Channel.WEB)
+
+
+def test_the_pipeline_cap_is_the_llm_cap() -> None:
+    assert pipeline.MAX_IMAGES is llm.MAX_IMAGES
