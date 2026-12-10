@@ -30,10 +30,15 @@ _LABEL = (
     r"(?:registered\s+charity|charity\s+regist(?:ered|ration)"
     r"|charity\s+(?:number|no|reg)\b\.?)"
 )
-# Up to 6 words may sit between the label and the number ("in England and Wales no"), but a
-# full stop ends the gap, so a number in the next sentence is never read as the charity's.
+# Up to 6 words may sit between the label and the number ("in England and Wales no"), but only
+# words that name the register: "a registered charity and have helped 1234567 people" gives no
+# number. A full stop ends the gap, so a number in the next sentence is never read either.
 _SEP = r"[\s,:;()#&'-]+"
-_GAP = rf"(?:{_SEP}(?:no\.|[^\W\d]\w*)){{0,6}}?"
+_GAP_WORDS = (
+    r"in|the|uk|england|and|wales|no\.|no|nr|number|reg|registration|registered|under|with"
+    r"|charity|commission|is|our"
+)
+_GAP = rf"(?:{_SEP}(?:{_GAP_WORDS})\b\.?){{0,6}}?"
 _NUMBER = re.compile(rf"\b{_LABEL}{_GAP}(?:{_SEP}|(?<=\.))(\d{{6,7}})(?!\w)", re.IGNORECASE)
 _ORGANISATION = re.compile(r"/charity-details/(\d+)")
 
