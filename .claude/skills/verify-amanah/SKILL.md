@@ -59,7 +59,18 @@ It runs six steps and saves `whatsapp-transcript.json`:
 * a bad signature gets 403 and no job;
 * no log line holds the sender's number.
 
-The web flow: drive it in Chrome with Claude in Chrome, at 375 by 812 first and then 1280 by 800, and save a screenshot of each screen. The steps are in `features/check-an-appeal.md`.
+The web flow, from the home page `/`, which is one sheet with the appeal box, "Add a screenshot" and "Check this appeal":
+* Drive it in a real browser at 375 by 812 first and then 1280 by 800, and save a screenshot of each screen. Use Claude in Chrome, or the built-in browser pane with its mobile viewport. The steps are in `features/check-an-appeal.md`.
+* The card reads, top to bottom: status label, headline, give pill, then the comparison.
+* Result links are `/result/<random 16 character id>`, and `/result/1` or `/result/abc` gets the 404 page.
+
+Give safely over HTTP, with no browser:
+
+```
+uv run python .claude/skills/verify-amanah/verify.py give <run-id>
+```
+
+It checks the copy example's card order and give pill, and that `/give/1`, `/result/1`, `/result/abc` and an unsaved random id never send a donor anywhere unsafe. It saves `give-safely.json`. The tap count needs a database; see `features/give-safely.md`.
 
 ## Evidence
 
@@ -67,6 +78,7 @@ Everything for one run goes into `.verify/<run-id>/` (git ignores `.verify/`):
 
 * `server.json`, `server.log`: what was started and what it printed.
 * `<name>.json` from `get`: path, status, body and time.
+* `give-safely.json` from `give`.
 * From a WhatsApp run: `whatsapp-transcript.json`, `sent.jsonl` (what would have gone to Twilio) and `jobs.jsonl` (the jobs saved and finished).
 * Screenshots from the browser, named after the feature and step (`check-an-appeal-1-paste.png`).
 
@@ -82,15 +94,16 @@ Checks `/health` on the saved port first. If nothing answers, it says "not runni
 
 ## Explore
 
-For random exploration of the web page against properties (every result has a give safely link, no result says scam, fraud or fake), use the `bombadil-ui-testing` skill once the page exists.
+For random exploration of the web page against properties (every result has a give safely link, no result says scam, fraud or fake), use the `bombadil-ui-testing` skill.
 
 ## Helpers
 
-* `verify.py`: launch, doctor, get, cleanup, launch-whatsapp and whatsapp. It uses the standard library only.
+* `verify.py`: launch, doctor, get, give, cleanup, launch-whatsapp and whatsapp. It uses the standard library only.
 * `whatsapp_app.py`: the local WhatsApp app that `launch-whatsapp` starts.
 
 ## Not verified yet
 
 * The Replit deployment and a phone browser: nothing deployed yet.
-* The web flow and give safely: see their feature files.
+* Give safely's tap count, the `/give/<id>` redirect to a saved link, and `/result/<saved id>`: these need a database, and nobody has a local Postgres (E36). CI's `db` tests cover them.
+* `launch` reads `.env`. If `DATABASE_URL` there points at production, a run writes real rows, so unset it first.
 * WhatsApp on a real phone through Twilio's sandbox: needs Rayyan's sandbox (see `features/forward-on-whatsapp.md`).
