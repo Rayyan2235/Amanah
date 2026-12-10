@@ -1,6 +1,6 @@
 # Check an appeal
 
-A donor pastes an appeal's text (and optionally its photos) and gets one result: verified match, copy with a different payment link, registered charity, or no match found. Not built yet (T3.1 pipeline, T3.2 page).
+A donor pastes an appeal's text (and optionally its photos) and gets one result: verified match, copy with different payment details, registered charity, or no match found. Not built yet (T3.1 pipeline, T3.2 page).
 
 ## Sub-features
 
@@ -19,5 +19,5 @@ To write when T3.2 lands: the exact field and button names, and one example per 
 
 ## Gotchas
 
-* Photos are deleted after hashing, so upload a copy, never the only file.
+* The server deletes its temp copy of each photo after checking, so GET /result/{id} shows 'Your photo is not stored.' instead of the photo. A browser upload never touches the donor's file.
 * The eval's sample registry is not the live registry; demo entries start with `demo-`.

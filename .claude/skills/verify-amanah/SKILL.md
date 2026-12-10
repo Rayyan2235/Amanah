@@ -55,7 +55,7 @@ Use the doors a donor uses: the web page or the WhatsApp webhook. Never a test o
 uv run python .claude/skills/verify-amanah/verify.py cleanup <run-id>
 ```
 
-Stops only the server whose pid is in this run's `server.json`, waits until its port stops answering, and leaves `.verify/<run-id>/` in place. Run it after every attempt, failed ones too.
+Checks `/health` on the saved port first. If nothing answers, it says "not running" and kills nothing, so a reused pid is never hit. Otherwise it stops only the server whose pid is in this run's `server.json`, waits until its port stops answering, and leaves `.verify/<run-id>/` in place. Run it after every attempt, failed ones too.
 
 ## Explore
 

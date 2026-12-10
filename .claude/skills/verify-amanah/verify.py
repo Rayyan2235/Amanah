@@ -83,7 +83,8 @@ def launch() -> int:
                 sys.stdout.write(f"{run_id}\n")
                 return 0
         except OSError:
-            time.sleep(0.3)
+            pass
+        time.sleep(0.3)
     sys.stderr.write(f"server not ready after {READY_TIMEOUT_S:.0f} s; run cleanup {run_id}\n")
     return 1
 
@@ -122,16 +123,18 @@ def get(run_id: str, path: str, name: str) -> int:
 
 def cleanup(run_id: str) -> int:
     info = server_info(run_id)
+    kept = run_dir(run_id).relative_to(ROOT)
     try:
-        os.kill(info["pid"], signal.SIGTERM)
+        fetch(info["port"], "/health")
     except OSError:
-        sys.stdout.write(f"server {info['pid']} was not running\n")
+        sys.stdout.write(f"server {info['pid']} not running; nothing killed; evidence in {kept}\n")
+        return 0
+    os.kill(info["pid"], signal.SIGTERM)
     deadline = time.monotonic() + 10
     while time.monotonic() < deadline:
         try:
             fetch(info["port"], "/health")
         except OSError:
-            kept = run_dir(run_id).relative_to(ROOT)
             sys.stdout.write(f"stopped server {info['pid']}; evidence kept in {kept}\n")
             return 0
         time.sleep(0.3)
