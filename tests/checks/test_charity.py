@@ -223,6 +223,13 @@ async def test_16_a_scottish_number_is_out_of_scope() -> None:
         ("charity reg: 1105056", "1105056", 1),
         ("Charity registration 1105056 and charity number 328158", "1105056", 2),
         ("Charity number 12345678", None, 0),
+        ("Registered charity in England and Wales no 1105056", "1105056", 1),
+        ("A charity registered in England and Wales (1128341)", "1128341", 1),
+        ("Registered Charity No. 1105056 (England & Wales)", "1105056", 1),
+        ("Charity No.1105056", "1105056", 1),
+        ("Registered charity in the UK. Call 07700 900123", None, 0),
+        ("Registered charity in the UK. Ref 1105056", None, 0),
+        ("Our charity, number one in Gaza, 1234567 meals", None, 0),
         ("Call 0161 225 0225 for the charity", None, 0),
         ("charity notice 123456", None, 0),
     ],
@@ -271,3 +278,16 @@ async def test_18b_a_redirect_off_the_register_fails_closed() -> None:
     )
 
     assert (signal.outcome, signal.evidence["error"]) == (Outcome.TIMED_OUT, "register_unreachable")
+
+
+async def test_a_row_that_is_not_registered_is_not_registered() -> None:
+    """Built by hand from Human Appeal's saved row: the search could one day list removed ones."""
+    register = Register()
+    removed = saved("1154288-search").replace(b">Registered<", b">Removed<")
+    register.pages[search_url(HUMAN_APPEAL.number)] = (200, removed)
+
+    signal = await check(f"Charity number {HUMAN_APPEAL.number}. {HUMAN_APPEAL.website}", register)
+
+    assert signal.outcome is Outcome.NOT_MATCHED
+    assert signal.evidence["registered"] is False
+    assert register.asked == [search_url(HUMAN_APPEAL.number)]

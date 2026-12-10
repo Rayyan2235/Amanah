@@ -24,11 +24,17 @@ _CONTACT = f"https://{REGISTER_HOST}/en/charity-search/-/charity-details/{{}}/co
 _NOT_THE_CHARITY = ("gov.uk", "nationalarchives.gov.uk", "smartsurvey.co.uk")
 _LINK_PAYEES = (PayeeKind.CAMPAIGN_URL, PayeeKind.PAYPAL)
 
+# "registered charity", "charity registered", "charity registration", or "charity" straight
+# before number, no or reg ("our charity, number one" is not a label).
 _LABEL = (
-    r"(?:registered\s+charity|charity\s+registration"
-    r"|charity(?:\W+\w+){0,2}?\W+(?:number|no|reg\w*))"
+    r"(?:registered\s+charity|charity\s+regist(?:ered|ration)"
+    r"|charity\s+(?:number|no|reg)\b\.?)"
 )
-_NUMBER = re.compile(rf"\b{_LABEL}(?:\W+[^\W\d]\w*){{0,3}}?\W+(\d{{6,7}})(?![\w])", re.IGNORECASE)
+# Up to 6 words may sit between the label and the number ("in England and Wales no"), but a
+# full stop ends the gap, so a number in the next sentence is never read as the charity's.
+_SEP = r"[\s,:;()#&'-]+"
+_GAP = rf"(?:{_SEP}(?:no\.|[^\W\d]\w*)){{0,6}}?"
+_NUMBER = re.compile(rf"\b{_LABEL}{_GAP}(?:{_SEP}|(?<=\.))(\d{{6,7}})(?!\w)", re.IGNORECASE)
 _ORGANISATION = re.compile(r"/charity-details/(\d+)")
 
 REASONS = {
@@ -119,7 +125,7 @@ async def check_charity(extracted: Extracted, http: HttpClient) -> Signal:
     }
     try:
         row = await _row(http, number)
-        if row is None:
+        if row is None or not _registered(row):
             evidence = base | {"registered": False}
             return _signal(
                 Outcome.NOT_MATCHED, REASONS["not_found"].format(number=number), evidence
@@ -161,6 +167,11 @@ async def _row(http: HttpClient, number: str) -> RegisterRow | None:
     """The row whose number cell is exactly the number: a keyword search also finds mentions."""
     rows = parse_search(await _page(http, _SEARCH.format(number)))
     return next((row for row in rows if row.number == number), None)
+
+
+def _registered(row: RegisterRow | None) -> bool:
+    """Only a row that says Registered counts: a removed charity is not on the register."""
+    return row is not None and row.status.casefold() == "registered"
 
 
 async def _page(http: HttpClient, url: str) -> str:
