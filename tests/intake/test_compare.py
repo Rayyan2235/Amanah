@@ -12,49 +12,57 @@ def joined(pieces: list[tuple[str, bool]]) -> str:
 
 
 def test_two_web_addresses_mark_only_the_part_that_differs() -> None:
-    appeal, verified, differs = payee_rows("example.net/help", "example.org/help")
+    appeal, verified = payee_rows("example.net/help", "example.org/help")
 
     assert marked(appeal) == ["net"] and marked(verified) == ["org"]
     assert joined(appeal) == "example.net/help" and joined(verified) == "example.org/help"
-    assert differs
+
+
+def test_the_appeals_own_text_is_shown_exactly_with_its_marks() -> None:
+    """Case is ignored when comparing, never when showing: path case can matter to a donor."""
+    appeal, verified = payee_rows("www.Example.net/Give/", "example.org/give")
+
+    assert joined(appeal) == "www.Example.net/Give/"
+    assert marked(appeal) == ["www.", "net", "/"] and marked(verified) == ["org"]
 
 
 def test_a_one_digit_swap_in_the_last_four_marks_that_digit() -> None:
-    appeal, verified, differs = payee_rows(
-        "a bank account ending 1234", "a bank account ending 1294"
-    )
+    appeal, verified = payee_rows("a bank account ending 1234", "a bank account ending 1294")
 
     assert marked(appeal) == ["3"] and marked(verified) == ["9"]
     assert joined(appeal) == "a bank account ending 1234"
-    assert differs
 
 
 def test_a_bank_account_against_a_web_address_is_not_marked() -> None:
-    appeal, verified, differs = payee_rows("a bank account ending 1234", "example.org/help")
+    appeal, verified = payee_rows("a bank account ending 1234", "example.org/help")
 
     assert appeal == [("a bank account ending 1234", False)]
     assert verified == [("example.org/help", False)]
-    assert differs
 
 
-def test_identical_values_give_no_marks_and_no_difference() -> None:
-    appeal, verified, differs = payee_rows("www.Example.org/help/", "example.org/help")
+def test_values_that_differ_only_in_case_get_no_marks() -> None:
+    appeal, verified = payee_rows("Example.ORG/help", "example.org/help")
 
-    assert not marked(appeal) and not marked(verified)
-    assert not differs
+    assert appeal == [("Example.ORG/help", False)] and not marked(verified)
 
 
 def test_other_kinds_are_shown_as_given_and_never_marked() -> None:
-    appeal, verified, differs = payee_rows("@example-copier on Venmo", "@example-fund on Venmo")
+    appeal, verified = payee_rows("@example-copier on Venmo", "@example-fund on Venmo")
 
     assert appeal == [("@example-copier on Venmo", False)]
     assert verified == [("@example-fund on Venmo", False)]
-    assert differs
+
+
+def test_text_that_lower_case_lengthens_is_shown_without_marks() -> None:
+    """The dotted capital I lower-cases to two characters, so indexes would no longer line up."""
+    appeal, verified = payee_rows("example.net/\u0130", "example.org/x")
+
+    assert appeal == [("example.net/\u0130", False)] and verified == [("example.org/x", False)]
 
 
 def test_a_stray_matching_letter_does_not_split_a_web_mark() -> None:
     """A lone "n" shared by "net" and "fund" is chance, not a match, so the mark stays whole."""
-    appeal, verified, _ = payee_rows("example.net", "example.org/demo/surgery-fund")
+    appeal, verified = payee_rows("example.net", "example.org/demo/surgery-fund")
 
     assert appeal == [("example.", False), ("net", True)]
     assert verified == [("example.", False), ("org/demo/surgery-fund", True)]

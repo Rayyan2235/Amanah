@@ -15,7 +15,7 @@
   <dl class="payees">
     <div><dt class="label">This appeal pays to</dt>
       <dd class="small payee">{% if c.appeal_pieces %}{% for text, differs in c.appeal_pieces %}{% if differs %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}{% else %}Not found in the message{% endif %}</dd>
-      {% if c.differs %}<dd><span class="tag label"><span class="dot" aria-hidden="true"></span>Different</span></dd>{% endif %}</div>
+      {% if c.appeal_pieces %}<dd><span class="tag label"><span class="dot" aria-hidden="true"></span>Different</span></dd>{% endif %}</div>
     <div><dt class="label">The verified fundraiser pays to</dt>
       <dd class="small payee">{% for text, differs in c.entry_pieces %}{% if differs %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}</dd></div>
   </dl>

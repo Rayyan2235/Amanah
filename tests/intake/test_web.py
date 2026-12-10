@@ -647,7 +647,18 @@ def test_a_payee_with_markup_is_escaped_inside_its_marks(client: TestClient) -> 
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in shown
 
 
-def test_the_same_payee_on_both_rows_gets_no_mark_and_no_tag(client: TestClient) -> None:
-    html = copy_paying(client, "example.org/fundraisers/example-surgery-fund")
+@pytest.mark.parametrize(
+    "display",
+    [
+        "example.org/fundraisers/example-surgery-fund",
+        "Example.ORG/fundraisers/example-surgery-fund",
+    ],
+)
+def test_the_verdict_not_the_marks_decides_the_different_tag(
+    client: TestClient, display: str
+) -> None:
+    """Plan 9.6: on a copy card the appeal's payee always carries the tag; marks only add detail."""
+    html = copy_paying(client, display)
 
-    assert "<mark>" not in html and "Different</span>" not in html
+    assert "<mark>" not in html and "Different</span>" in html
+    assert f'<dd class="small payee">{display}</dd>' in html

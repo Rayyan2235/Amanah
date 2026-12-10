@@ -312,9 +312,9 @@ def card_view(
         official = urlsplit(str(entry.official_url))
         entry_payee = f"{official.hostname}{official.path}"
         if isinstance(payee, str) and payee:
-            appeal_pieces, entry_pieces, differs = payee_rows(payee, entry_payee)
+            appeal_pieces, entry_pieces = payee_rows(payee, entry_payee)
         else:
-            appeal_pieces, entry_pieces, differs = None, [(entry_payee, False)], False
+            appeal_pieces, entry_pieces = None, [(entry_payee, False)]
         photo = entry.sample and entry.images and entry.images[0].path
         view["compare"] = {
             "thumbnail": thumbnail,
@@ -324,7 +324,6 @@ def card_view(
             "entry_quote": _quote(entry.story_text),
             "appeal_pieces": appeal_pieces,
             "entry_pieces": entry_pieces,
-            "differs": differs,
             "entry_name": entry.name,
             "verified_by": entry.verified_by,
         }
