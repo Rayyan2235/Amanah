@@ -2,7 +2,10 @@ from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
+from numpy.typing import NDArray
+from PIL import Image
 from pydantic import ValidationError
 
 import app.pipeline
@@ -218,7 +221,10 @@ def test_unbuilt_needs_come_from_the_pipeline_deps() -> None:
     async def charity(extracted: Extracted) -> Signal:
         return await charity_not_built(extracted)
 
-    built = replace(deps, clip_bound=True, checks=replace(deps.checks, charity=charity))
+    def embed(image: Image.Image) -> NDArray[np.float32]:
+        return np.zeros(4, dtype=np.float32)
+
+    built = replace(deps, image_embedder=embed, checks=replace(deps.checks, charity=charity))
     assert run_eval.unbuilt_needs(built) == frozenset()
 
 

@@ -13,8 +13,11 @@ from datetime import UTC, date, datetime
 from enum import StrEnum
 from pathlib import Path
 from time import monotonic
-from typing import Literal
+from typing import Literal, Protocol
 
+import numpy as np
+from numpy.typing import NDArray
+from PIL import Image
 from pydantic import BaseModel, ConfigDict
 
 from app.checks.image import build_image_index, check_image
@@ -34,6 +37,14 @@ from app.shared.logging import get_logger
 from app.verdict import Decision, GiveKind, VerdictCode, Wording, decide, pick_entry, render
 
 LlmExtractor = Callable[[str, tuple[str, ...]], Awaitable[Extracted]]
+
+
+class ImageEmbedder(Protocol):
+    """Turns a photo into a CLIP vector (T1.4)."""
+
+    def __call__(self, image: Image.Image, /) -> NDArray[np.float32]: ...
+
+
 TextCheck = Callable[[Extracted], Awaitable[Signal]]
 PayeeCheck = Callable[[Extracted, RegistryEntry | None], Awaitable[Signal]]
 
@@ -95,12 +106,17 @@ class PipelineDeps:
     total_budget_s: float = 25.0
     extract_budget_s: float = 8.0
     today: Callable[[], date] = utc_today
-    clip_bound: bool = False
-    """True once build_deps gives the image check a CLIP embedder (T1.4); the eval reads it."""
+    image_embedder: ImageEmbedder | None = None
+    """The CLIP embedder build_deps gives the image check (T1.4); None until it exists."""
+
+    @property
+    def clip_bound(self) -> bool:
+        """The eval enforces CLIP cases once this is true (E50)."""
+        return self.image_embedder is not None
 
     @property
     def charity_bound(self) -> bool:
-        """False while C5 is the not-built stub; the eval reads it."""
+        """The eval enforces charity cases once C5 replaces the not-built stub (E50)."""
         return self.checks.charity is not charity_not_built
 
 
@@ -121,7 +137,7 @@ def build_deps(
     """Run once at start up. image_dir is where the registry's image paths are relative to.
 
     settings will bind the LLM extractor and the charity register once T2.6 and C5 exist.
-    T1.4 passes its CLIP embedder to the image check here and sets clip_bound with it.
+    T1.4 binds its CLIP embedder to the image check here and puts it in image_embedder.
     """
     entries = tuple(registry)
     image_index = build_image_index(entries, image_dir)

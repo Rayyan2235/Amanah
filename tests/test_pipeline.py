@@ -4,10 +4,14 @@ import asyncio
 import inspect
 import time
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
+import numpy as np
 import pytest
+from numpy.typing import NDArray
+from PIL import Image
 
 from app.checks.signals import CheckName, EvidenceValue, Outcome, Signal
 from app.extract.schema import Extracted
@@ -347,3 +351,17 @@ async def test_19_a_read_screenshot_keeps_the_payee_signal(tmp_path: Path) -> No
 async def test_never_raises_and_always_gives_a_link_for_odd_input() -> None:
     result = await run(make_deps(), "\x00" * 10 + "\U0001f600" * 1000)
     assert result.give_url.startswith("https://")
+
+
+def test_clip_is_bound_exactly_when_an_embedder_is_given() -> None:
+    def embed(image: Image.Image) -> NDArray[np.float32]:
+        return np.zeros(4, dtype=np.float32)
+
+    deps = make_deps()
+    assert (deps.clip_bound, replace(deps, image_embedder=embed).clip_bound) == (False, True)
+
+
+def test_charity_is_bound_exactly_when_the_stub_is_replaced() -> None:
+    deps = make_deps()
+    bound = make_deps(charity=gives(sig(CH, NI)))
+    assert (deps.charity_bound, bound.charity_bound) == (False, True)
