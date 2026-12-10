@@ -2,9 +2,9 @@
   <form class="check-form" action="/check" method="post" enctype="multipart/form-data"
         hx-post="/check" hx-encoding="multipart/form-data" hx-target="#flow" hx-swap="innerHTML"
         hx-indicator="#checking" hx-disabled-elt="find button" hx-request='{"timeout": 35000}'
-        hx-on::before-request="this.querySelectorAll('#appeal-error, [data-net-error], [data-rate-error]').forEach((line) => { line.hidden = true })"
-        hx-on::timeout="this.querySelector('[data-net-error]').hidden = false"
-        hx-on::send-error="this.querySelector('[data-net-error]').hidden = false"
+        hx-on::before-request="this.querySelectorAll('#appeal-error, [data-net-error], [data-rate-error]').forEach((line) => { line.hidden = true }); const box = this.querySelector('textarea'); box.removeAttribute('aria-invalid'); box.removeAttribute('aria-describedby')"
+        hx-on::timeout="const line = this.querySelector('[data-net-error]'); const box = this.querySelector('textarea'); line.hidden = false; box.setAttribute('aria-invalid', 'true'); box.setAttribute('aria-describedby', line.id); box.focus()"
+        hx-on::send-error="const line = this.querySelector('[data-net-error]'); const box = this.querySelector('textarea'); line.hidden = false; box.setAttribute('aria-invalid', 'true'); box.setAttribute('aria-describedby', line.id); box.focus()"
         hx-on::response-error="const line = this.querySelector(event.detail.xhr.status === 429 ? '[data-rate-error]' : '[data-net-error]'); const box = this.querySelector('textarea'); line.hidden = false; box.setAttribute('aria-invalid', 'true'); box.setAttribute('aria-describedby', line.id); box.focus()">
     <div id="checking" class="checking">
       <span class="label">Checking</span>

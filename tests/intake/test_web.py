@@ -595,3 +595,23 @@ def test_htmx_keeps_the_pasted_text_on_a_refusal(client: TestClient) -> None:
     assert "event.detail.xhr.status === 429" in html
     assert "box.setAttribute('aria-describedby', line.id)" in html and "box.focus()" in html
     assert not BANNED.search(line.group(1))
+
+
+def test_the_textarea_points_only_at_the_line_on_show(client: TestClient) -> None:
+    """Plan 8.3: a new check clears the textarea's error wiring, and every line htmx shows (a
+    refusal, a dropped connection, a timeout) points the textarea at that line, never a hidden
+    one left over from before."""
+    html = client.get("/").text
+    handlers = dict(re.findall(r'hx-on::([a-z-]+)="([^"]*)"', html))
+
+    clear = handlers["before-request"]
+    assert "removeAttribute('aria-invalid')" in clear
+    assert "removeAttribute('aria-describedby')" in clear
+    for event in ("timeout", "send-error"):
+        assert "this.querySelector('[data-net-error]')" in handlers[event]
+    for event in ("timeout", "send-error", "response-error"):
+        shown = handlers[event]
+        assert "line.hidden = false" in shown
+        assert "box.setAttribute('aria-invalid', 'true')" in shown
+        assert "box.setAttribute('aria-describedby', line.id)" in shown
+    assert re.search(r'<p id="net-error"[^>]*data-net-error hidden>', html)
