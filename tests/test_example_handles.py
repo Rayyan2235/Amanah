@@ -56,7 +56,6 @@ REAL_DOMAINS_NAMED_ON_PURPOSE = (
     "unicefusa.org",
     "gofundraise.com.au",
     "gofundme.co.uk",
-    "launchgood.org",
 )
 
 
