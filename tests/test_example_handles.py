@@ -3,6 +3,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
+REPO_PACKAGES = ("app", "tests", "eval")
 SCANNED = [ROOT / "tests", ROOT / "eval"]
 HANDLE_PATTERNS = [
     re.compile(r"paypal\.me/([\w.-]+)", re.IGNORECASE),
@@ -27,6 +28,7 @@ RESERVED_SUFFIXES = (".example", ".test", ".invalid", ".localhost")
 RESERVED_DOMAINS = ("example.org", "example.net", "example.com")
 REAL_DOMAINS_NAMED_ON_PURPOSE = (
     "gofundme.com",
+    "gofundme.org",
     "gofund.me",
     "launchgood.com",
     "justgiving.com",
@@ -99,7 +101,8 @@ def hosts_in(text: str) -> Iterator[str]:
     for match in BARE_HOST.finditer(text):
         host = match.group(1)
         constant_attribute = host.rsplit(".", 1)[1].isupper() and not host.isupper()
-        if not constant_attribute:
+        repo_import_path = host.split(".", 1)[0] in REPO_PACKAGES
+        if not constant_attribute and not repo_import_path:
             yield host
 
 
@@ -139,7 +142,7 @@ def test_domain_guard_reads_bare_hosts_and_skips_ports_ips_and_placeholders() ->
     text = (
         '"https://site.example:8443/x" http://[::1]:80 https://{PUBLIC_IP}/ '
         'http://127.0.0.1:9 one.example:{port} "\\ngofundme-help.xyz/f/x" logging.INFO'
-        " GOFUNDME-HELP.COM/f/x donate-help.my CheckName.LINK"
+        " GOFUNDME-HELP.COM/f/x donate-help.my CheckName.LINK import app.checks.link"
     )
 
     assert list(hosts_in(text)) == [
