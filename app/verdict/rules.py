@@ -245,6 +245,10 @@ class _Facts:
         ]
         return self.match_reason(others[0]) if others else []
 
+    def around_match(self, middle: Reason) -> list[Reason]:
+        """The match reason first, then the given reason, then a second match if any."""
+        return [*self.match_reason(self.pick.source), middle, *self.second_match_reason()]
+
     def copy_reasons(self) -> list[Reason]:
         if self.payee is _Payee.DIFFERENT:
             display = _text(self.by_check[CheckName.PAYEE].evidence, "appeal_payee_display")
@@ -255,22 +259,14 @@ class _Facts:
             )
         else:
             proof = self.lookalike_reason()
-        return [*self.match_reason(self.pick.source), proof, *self.second_match_reason()]
+        return self.around_match(proof)
 
     def verified_reasons(self) -> list[Reason]:
         second = ReasonKey.PAYEE_SAME if self.payee is _Payee.SAME else ReasonKey.LINK_OWN_PAGE
-        return [
-            *self.match_reason(self.pick.source),
-            Reason(key=second),
-            *self.second_match_reason(),
-        ]
+        return self.around_match(Reason(key=second))
 
     def via_original_reasons(self) -> list[Reason]:
-        return [
-            *self.match_reason(self.pick.source),
-            Reason(key=ReasonKey.NO_PAYEE),
-            *self.second_match_reason(),
-        ]
+        return self.around_match(Reason(key=ReasonKey.NO_PAYEE))
 
     def charity_reasons(self) -> list[Reason]:
         website = _text(self.charity, "website")

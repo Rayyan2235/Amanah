@@ -69,7 +69,7 @@ CHARITY_FOUND: dict[str, EvidenceValue] = {
     "charity_name": "Example Relief Trust",
     "register_name": "Charity Commission register for England and Wales",
     "number": "1234567",
-    "website": "examplerelief.org.uk",
+    "website": "examplerelief.example",
     "registered": True,
 }
 UNKNOWN = LinkFinding.UNKNOWN_DOMAIN
@@ -101,7 +101,7 @@ CASES: dict[int, list[Signal]] = {
             LI,
             NM,
             finding=LinkFinding.LOOKALIKE_DOMAIN,
-            worst_domain="launchgoood.com",
+            worst_domain="launchgood-help.example",
             lookalike_of="launchgood.com",
         ),
         sig(ST, NM),
@@ -115,7 +115,7 @@ CASES: dict[int, list[Signal]] = {
     22: signals(sig(IM, M, None, 0.95), sig(ST, NM)),
     23: signals(sig(LI, NM, finding=LinkFinding.SHORTENER, worst_domain="bit.ly"), sig(ST, NM)),
     24: signals(
-        sig(CH, NM, evidence=CHARITY_FOUND | {"website": "examplerelief.org.uk"}),
+        sig(CH, NM, evidence=CHARITY_FOUND | {"website": "examplerelief.example"}),
         sig(LI, NM, finding=UNKNOWN),
     ),
     25: signals(sig(CH, NM, charity_name="Example Aid", registered=False), sig(ST, NM)),
@@ -126,7 +126,7 @@ CASES: dict[int, list[Signal]] = {
 CAMPAIGN = "Example winter appeal"
 GIVE_KINDS = {
     GiveTarget.ORIGINAL_PAGE: (GiveKind.ORIGINAL_PAGE, "launchgood.com"),
-    GiveTarget.CHARITY_SITE: (GiveKind.CHARITY_SITE, "examplerelief.org.uk"),
+    GiveTarget.CHARITY_SITE: (GiveKind.CHARITY_SITE, "examplerelief.example"),
     GiveTarget.CAUSE_CAMPAIGN: (GiveKind.CAUSE_CAMPAIGN, CAMPAIGN),
 }
 

@@ -109,12 +109,12 @@ SNAPSHOTS: dict[int, Wording] = {
                 "Example Relief Trust is on the Charity Commission register for England and"
                 " Wales, number 1234567."
             ),
-            "The link goes to examplerelief.org.uk, the website the register lists for it.",
+            "The link goes to examplerelief.example, the website the register lists for it.",
         ),
         tips_heading=None,
         tips=(),
         give_label="Give on the charity's website",
-        give_subline="examplerelief.org.uk",
+        give_subline="examplerelief.example",
         footer=CHECKED,
     ),
     16: Wording(
@@ -122,7 +122,10 @@ SNAPSHOTS: dict[int, Wording] = {
         label="No match found",
         headline=NO_MATCH_HEADLINE,
         reasons=(
-            "The link launchgoood.com looks like launchgood.com but is a different website.",
+            (
+                "The link launchgood-help.example looks like launchgood.com"
+                " but is a different website."
+            ),
             "It does not match any fundraiser on our verified list yet.",
         ),
         tips_heading="Before you give:",
@@ -200,7 +203,7 @@ def test_whatsapp_no_match_has_tips() -> None:
         "*No match found*\n"
         f"{NO_MATCH_HEADLINE}\n"
         "\n"
-        "- The link launchgoood.com looks like launchgood.com but is a different website.\n"
+        "- The link launchgood-help.example looks like launchgood.com but is a different website.\n"
         "- It does not match any fundraiser on our verified list yet.\n"
         "\n"
         "Before you give:\n"
@@ -240,7 +243,7 @@ def test_every_template_fills_with_fixture_params(key: ReasonKey) -> None:
         "charity": "Example Relief Trust",
         "register": "Example register",
         "number": "1234567",
-        "website": "examplerelief.org.uk",
+        "website": "examplerelief.example",
         "check": "link",
     }
     decision = decide(CASES[5]).model_copy(update={"reasons": (Reason(key=key, params=params),)})

@@ -72,7 +72,7 @@ def test_an_unknown_link_finding_raises() -> None:
 
 
 def test_registered_charity_gives_its_website() -> None:
-    assert decide(CASES[13]).charity_website == "examplerelief.org.uk"
+    assert decide(CASES[13]).charity_website == "examplerelief.example"
 
 
 def test_weak_photo_on_another_entry_is_not_a_conflict() -> None:
