@@ -5,6 +5,7 @@ from app.checks.known_domains import known_domains
 from app.checks.signals import CheckName, LinkFinding, Outcome, Signal
 from app.extract.regex import extract_regex
 from app.extract.schema import Extracted, Payee, PayeeKind
+from app.registry.loader import load_registry
 from app.registry.models import RegistryEntry
 from app.shared.http import BlockedAddress, FetchError, FetchResult
 from eval.cases import Bucket, EvalCase, load_cases, load_sample_registry
@@ -317,3 +318,17 @@ async def test_eval_links(case: EvalCase) -> None:
         assert finding in (LinkFinding.ENTRY_PAGE, LinkFinding.KNOWN)
     else:
         assert finding != LinkFinding.LOOKALIKE_DOMAIN
+
+
+SEEDED = list(load_registry())
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("seeded", SEEDED, ids=lambda seeded: seeded.id)
+async def test_every_seeded_page_is_its_own_entry_page(seeded: RegistryEntry) -> None:
+    url = str(seeded.official_url)
+    signal = await link.check_link(Extracted(text="", links=(url,)), SEEDED, StubHttp())
+    assert (signal.outcome, signal.entry_id) == (Outcome.MATCHED, seeded.id)
+    known = known_domains(SEEDED)
+    for payee in (payee for payee in seeded.payees if " " not in payee):
+        assert link.classify_domain(payee, known).finding == LinkFinding.KNOWN, payee
