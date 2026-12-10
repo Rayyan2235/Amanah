@@ -41,6 +41,7 @@ async def test_save_writes_one_appeal_and_one_result() -> None:
 
 
 async def test_create_schema_adds_the_give_columns_to_an_older_table() -> None:
+    """One transaction, rolled back: DDL is transactional, so no saved result is ever lost."""
     async with await connect() as conn:
         await create_schema(conn)
         await conn.execute("drop table check_result cascade")
@@ -53,10 +54,10 @@ async def test_create_schema_adds_the_give_columns_to_an_older_table() -> None:
             " created_at timestamptz not null default now())"
         )
         await create_schema(conn)
-        await conn.commit()
         cursor = await conn.execute(
             "select column_name from information_schema.columns"
             " where table_name = 'check_result' and column_name in ('give_kind', 'give_detail')"
         )
         columns = {row["column_name"] for row in await cursor.fetchall()}
+        await conn.rollback()
     assert columns == {"give_kind", "give_detail"}
