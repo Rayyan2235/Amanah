@@ -20,6 +20,20 @@ class Outcome(StrEnum):
     TIMED_OUT = "timed_out"
 
 
+class LinkFinding(StrEnum):
+    """What the link check saw, stored in evidence["finding"] (E22). Listed worst first."""
+
+    LOOKALIKE_DOMAIN = "lookalike_domain"
+    BAD_SCHEME = "bad_scheme"
+    BLOCKED_ADDRESS = "blocked_address"
+    PAGE_MISSING = "page_missing"
+    SHORTENER = "shortener"
+    FETCH_FAILED = "fetch_failed"
+    UNKNOWN_DOMAIN = "unknown_domain"
+    KNOWN = "known"
+    ENTRY_PAGE = "entry_page"
+
+
 EvidenceValue = str | int | float | bool | None
 
 
