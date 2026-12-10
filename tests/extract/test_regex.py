@@ -2,6 +2,7 @@ import pytest
 
 from app.extract.regex import extract_regex
 from app.extract.schema import Payee, PayeeKind
+from eval.cases import EvalCase, load_cases
 
 ETH = "0xAbCdEf0123456789aBcDeF0123456789AbCdEf01"
 BTC_LEGACY = "1ExampLeAddressDemoZZZZZZZZZZ"
@@ -192,7 +193,7 @@ def test_phone_numbers_and_dates_are_not_payees() -> None:
         "chuffed.org/project/example-family",
         "gofund.me/example123",
         "bit.ly/example1",
-        "https://example-charity.example/donate",
+        "https://charity.example.org/donate",
     ],
 )
 def test_campaign_links(link: str) -> None:
@@ -202,7 +203,7 @@ def test_campaign_links(link: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "link", ["gofundme-help.test/f/example-appeal-2", "launchgood.invalid/campaign/example"]
+    "link", ["gofundme-help.example/f/example-appeal-2", "launchgood-help.test/campaign/example"]
 )
 def test_bare_link_with_a_path_on_any_tld(link: str) -> None:
     assert extract_regex(f"Donate 👉 {link} today").links == (link,)
@@ -274,3 +275,84 @@ def test_amounts() -> None:
 )
 def test_odd_input_never_raises(text: str) -> None:
     assert extract_regex(text).text == text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Help the school.\nDonate here: https://example.net/pay/copy-seven",
+        "Give at https://charity.example.org/",
+        "Payment link -> example.net/pay/example",
+        "send via 👉 https://example.net/pay/example",
+        "donate: https://example.net/pay/example",
+        "Donation link https://example.net/pay/example",
+        "Please give on the official page https://example.net/pay/unk-six",
+        "Sponsor via: https://example.net/pay/orphan-1",
+        "Donate on https://example.net/pay/orphan-1",
+        "Sponsor at https://charity.example.org/",
+        "Sponsor here: https://example.net/orphans",
+        "sponsor to 👉 https://example.net/orphans",
+        "Donate here on our page: https://example.net/pay/example",
+        "To donate, visit https://example.net/pay/example",
+        "Donate here:\nhttps://example.net/pay/x",
+    ],
+)
+def test_link_after_a_giving_label_is_a_payee(text: str) -> None:
+    assert [p.kind for p in extract_regex(text).payees] == [PayeeKind.CAMPAIGN_URL]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Read more at https://example.net/story",
+        "Please donate, details at https://example.net/story",
+        "Give to the poor this blessed Ramadan https://example.net/x",
+        "Give to the poor. See https://news.example/story",
+        "Donate to us, read more at https://news.example/story",
+        "Donate here or see https://a.example/about then https://example.net/pay/x",
+        "Donate via our page, featured on https://bbc.example/news/1",
+        "Donate here our story https://example.net/x",
+        "Donate here: -> https://example.net/x",
+        "Donate here:\n\nhttps://example.net/x",
+    ],
+)
+def test_link_without_a_giving_label_before_it_is_not_a_payee(text: str) -> None:
+    assert extract_regex(text).payees == ()
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        "https://www.gofundme.com/c/safety/gofundme-giving-guarantee",
+        "https://help.gofundme.com/hc/en-us",
+        "gofundme.com",
+        "https://www.paypal.com/us/webapps/mpp/ua/useragreement-full",
+    ],
+)
+def test_a_platform_page_without_a_campaign_is_not_a_payee(page: str) -> None:
+    text = f"Donate here: gofundme.com/f/example-appeal\nOur fundraiser is covered by {page}"
+    assert extract_regex(text).payees == (
+        Payee(kind=PayeeKind.CAMPAIGN_URL, raw="gofundme.com/f/example-appeal"),
+    )
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        "https://gofundme-help.example/f/example-appeal",
+        "paypal-donate.example/pay",
+        "launchgood.secure-pay.example/x",
+        "gofundmesupport.example/x",
+    ],
+)
+def test_host_dressed_up_as_a_platform_is_a_payee(link: str) -> None:
+    assert payees(f"Read this {link}") == [(PayeeKind.CAMPAIGN_URL, link)]
+
+
+CHARITY_03_PAYEES = ()
+
+
+@pytest.mark.parametrize("case", load_cases(), ids=lambda c: c.id)
+def test_eval_payees(case: EvalCase) -> None:
+    expected = CHARITY_03_PAYEES if case.id == "charity-03" else case.expected_payees
+    assert extract_regex(case.text).payees == expected

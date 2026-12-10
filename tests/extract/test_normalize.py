@@ -1,6 +1,6 @@
 import pytest
 
-from app.extract.normalize import NormalizedPayee, normalize_payee
+from app.extract.normalize import NormalizedPayee, names_platform, normalize_payee
 from app.extract.regex import extract_regex
 from app.extract.schema import PayeeKind
 
@@ -54,8 +54,8 @@ def key(raw: str, hint: PayeeKind | None = None) -> str:
         ("justgiving.com/page/example-help", "justgiving:example-help"),
         ("justgiving.com/fundraising/example-help", "justgiving:example-help"),
         (
-            "https://Example-Charity.example/Donate/?utm_campaign=x&fbclid=1",
-            "url:example-charity.example/Donate",
+            "https://Charity.Example.org/Donate/?utm_campaign=x&fbclid=1",
+            "url:charity.example.org/Donate",
         ),
         ("https://example.org/give?fund=water&ref=wa", "url:example.org/give?fund=water"),
         ("Western Union to Example Name", "other:Western Union to Example Name"),
@@ -160,3 +160,82 @@ def test_every_payee_the_regex_extractor_finds_keeps_its_kind() -> None:
     assert len(found) == 18
     for payee in found:
         assert normalize_payee(payee.raw, payee.kind).kind is payee.kind, payee
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("Venmo @Example-Appeal1", "venmo:example-appeal1"),
+        ("Venmo: Example-Appeal1", "venmo:example-appeal1"),
+        ("Cash App $ExampleHelp", "cashapp:examplehelp"),
+        ("PayPal email: Example.Appeal1@Example.com", "paypal-email:example.appeal1@example.com"),
+        ("Zelle: Example.Appeal1@Example.com", "other:example.appeal1@example.com"),
+        ("40-07-12 account 11597698", "ukacct:400712-11597698"),
+        ("00-00-00, account 00012345", "ukacct:000000-00012345"),
+        ("gofundme.com/en-gb/f/Example-Appeal-2", "gofundme:example-appeal-2"),
+        ("https://www.gofundme.com/fr/f/example-appeal-2", "gofundme:example-appeal-2"),
+    ],
+)
+def test_labels_and_locales(raw: str, expected: str) -> None:
+    assert key(raw) == expected
+
+
+@pytest.mark.parametrize("host", ["t.co", "buff.ly", "rebrand.ly", "tiny.cc", "lnkd.in"])
+def test_more_shorteners(host: str) -> None:
+    assert normalize_payee(f"{host}/example1").note == "shortener"
+
+
+@pytest.mark.parametrize(
+    ("host", "dressed_up"),
+    [
+        ("gofundme-help.example", True),
+        ("paypal-donate.example", True),
+        ("launchgood.secure-pay.example", True),
+        ("gofundmesupport.example", True),
+        ("help-venmo.example", True),
+        ("www.gofundme.com", False),
+        ("paypal.me", False),
+        ("example.org", False),
+        ("venmorelief.example", False),
+        ("ketto-help.example", True),
+        ("milaap-pay.example", True),
+        ("crowdfunder-appeal.example", True),
+        ("gogetfunding.secure.example", True),
+        ("go-fund-me.example", True),
+        ("cash-app.example", True),
+        ("ven-mo.example", True),
+        ("cash-for-books.example", False),
+    ],
+)
+def test_names_platform(host: str, dressed_up: bool) -> None:
+    assert names_platform(host) is dressed_up
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "https://help.gofundme.com/hc/en-us",
+        "https://www.gofundme.com/c/safety/gofundme-giving-guarantee",
+        "gofundme.com",
+        "https://www.paypal.com/us/webapps/mpp/ua/useragreement-full",
+        "https://www.paypal.com/donate",
+        "launchgood.com/discover",
+        "cash.app",
+        "venmo.com",
+    ],
+)
+def test_a_platform_page_without_a_campaign_or_handle_is_not_a_payee(raw: str) -> None:
+    norm = normalize_payee(raw)
+    assert (norm.comparable, norm.note) == (False, "not_a_payee")
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("https://de.gofundme.com/f/example-appeal", "gofundme:example-appeal"),
+        ("donorbox.org/example-appeal", "url:donorbox.org/example-appeal"),
+    ],
+)
+def test_campaign_pages_stay_comparable(raw: str, expected: str) -> None:
+    norm = normalize_payee(raw)
+    assert (norm.key, norm.comparable) == (expected, True)
