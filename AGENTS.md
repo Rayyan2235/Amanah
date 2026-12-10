@@ -14,6 +14,8 @@ Never weaken a rule. A disabled lint rule, a skipped test, a `# type: ignore` or
 
 Follow `.claude/skills/ai-slop-prevention` on every change. `.claude/skills/create-verification-skill` builds `verify-amanah` (task T3.4).
 
+Follow `.claude/skills/amanah-ui` before designing or changing any screen or reply a donor sees. It covers research, components, a journey without friction and proof in Chrome DevTools.
+
 ## Shared contracts
 
 Every feature codes against these. Change one only with the orchestrator's OK, in its own small PR.
