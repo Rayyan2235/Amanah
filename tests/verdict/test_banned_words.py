@@ -10,7 +10,6 @@ BANNED = re.compile(
     r"\b(scam|scammer|scams|fraud|fraudulent|fake|hoax|liar|stolen|steal|criminal)\b",
     re.IGNORECASE,
 )
-ALLOWED_SENTENCE = "That does not mean it is fake."
 
 
 def strings(value: object) -> Iterator[str]:
@@ -49,13 +48,13 @@ def test_templates_were_collected() -> None:
 
 @pytest.mark.parametrize("text", TEMPLATE_STRINGS)
 def test_no_banned_word_in_any_template(text: str) -> None:
-    assert not BANNED.search(text.replace(ALLOWED_SENTENCE, ""))
+    assert not BANNED.search(text)
 
 
 @pytest.mark.parametrize("case", sorted(RENDERED))
 def test_no_banned_word_in_any_rendering(case: int) -> None:
     for text in rendered_text(RENDERED[case]):
-        assert not BANNED.search(text.replace(ALLOWED_SENTENCE, "")), text
+        assert not BANNED.search(text), text
 
 
 @pytest.mark.parametrize("text", TEMPLATE_STRINGS)
@@ -75,5 +74,5 @@ def test_every_rendering_has_a_reason_and_a_give_button(case: int) -> None:
 def test_no_match_says_it_is_not_a_judgement(case: int) -> None:
     wording = RENDERED[case]
     if wording.code is VerdictCode.NO_MATCH:
-        assert ALLOWED_SENTENCE in wording.headline
+        assert "That does not mean anything is wrong with it." in wording.headline
         assert wording.footer.startswith("Not verified by Amanah on ")

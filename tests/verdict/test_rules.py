@@ -4,7 +4,7 @@ from itertools import combinations
 import pytest
 from verdict_cases import CASES, IM, LI, NM, PA, ST, TO, M, sig, signals
 
-from app.checks.signals import CheckName, Signal
+from app.checks.signals import CheckName, LinkFinding, Signal
 from app.verdict import Decision, GiveTarget, MatchSource, VerdictCode, decide, pick_entry
 
 COPY = VerdictCode.COPY_DIFFERENT_PAYEE
@@ -117,3 +117,22 @@ def test_copy_stands_unless_its_own_proof_is_unfinished(
 
 def test_every_subset_is_swept() -> None:
     assert len(SUBSETS) == 31
+
+
+@pytest.mark.parametrize(
+    ("finding", "named", "plain"),
+    [
+        (LinkFinding.PAGE_MISSING, "PAGE_MISSING", "PAGE_MISSING_PLAIN"),
+        (LinkFinding.SHORTENER, "LINK_UNCHECKED", "LINK_UNCHECKED_PLAIN"),
+    ],
+)
+def test_link_reasons_name_the_domain_only_when_the_check_gave_one(
+    finding: LinkFinding, named: str, plain: str
+) -> None:
+    with_domain = decide(signals(sig(LI, NM, finding=finding, worst_domain="example.net")))
+    without = decide(signals(sig(LI, NM, finding=finding)))
+    assert (with_domain.reasons[0].key, with_domain.reasons[0].params) == (
+        named,
+        {"worst_domain": "example.net"},
+    )
+    assert (without.reasons[0].key, without.reasons[0].params) == (plain, {})

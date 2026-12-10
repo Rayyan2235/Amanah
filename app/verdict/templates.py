@@ -74,7 +74,9 @@ HEADLINES = {
         "This matches {name}. {verified_by} Give through its official page."
     ),
     VerdictCode.REGISTERED_CHARITY: "{charity} is a registered charity.",
-    VerdictCode.NO_MATCH: "We could not verify this appeal. That does not mean it is fake.",
+    VerdictCode.NO_MATCH: (
+        "We could not verify this appeal. That does not mean anything is wrong with it."
+    ),
 }
 
 REASON_TEXT = {
@@ -99,7 +101,9 @@ REASON_TEXT = {
         "A link in this appeal looks like a known website but is a different one."
     ),
     ReasonKey.PAGE_MISSING: "The link {worst_domain} did not open a page when we checked.",
+    ReasonKey.PAGE_MISSING_PLAIN: "The link in this appeal did not open a page when we checked.",
     ReasonKey.LINK_UNCHECKED: "We could not check where the link {worst_domain} goes.",
+    ReasonKey.LINK_UNCHECKED_PLAIN: "We could not check where the link in this appeal goes.",
     ReasonKey.CHARITY_REGISTERED: "{charity} is on the {register}, number {number}.",
     ReasonKey.CHARITY_REGISTERED_NO_NUMBER: "{charity} is on the {register}.",
     ReasonKey.CHARITY_SITE: "The link goes to {website}, the website the register lists for it.",

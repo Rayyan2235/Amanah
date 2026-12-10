@@ -37,7 +37,9 @@ class ReasonKey(StrEnum):
     LOOKALIKE = "LOOKALIKE"
     LOOKALIKE_PLAIN = "LOOKALIKE_PLAIN"
     PAGE_MISSING = "PAGE_MISSING"
+    PAGE_MISSING_PLAIN = "PAGE_MISSING_PLAIN"
     LINK_UNCHECKED = "LINK_UNCHECKED"
+    LINK_UNCHECKED_PLAIN = "LINK_UNCHECKED_PLAIN"
     CHARITY_REGISTERED = "CHARITY_REGISTERED"
     CHARITY_REGISTERED_NO_NUMBER = "CHARITY_REGISTERED_NO_NUMBER"
     CHARITY_SITE = "CHARITY_SITE"
@@ -301,9 +303,11 @@ class _Facts:
         if self.charity_outcome is Outcome.NOT_MATCHED and not self.registered:
             reasons.append(Reason(key=ReasonKey.CHARITY_NOT_FOUND, params=self.charity_params()))
         if self.finding is LinkFinding.PAGE_MISSING:
-            reasons.append(Reason(key=ReasonKey.PAGE_MISSING, params=self.link_params()))
+            reasons.append(self.link_reason(ReasonKey.PAGE_MISSING, ReasonKey.PAGE_MISSING_PLAIN))
         if self.finding in _LINK_UNCHECKED:
-            reasons.append(Reason(key=ReasonKey.LINK_UNCHECKED, params=self.link_params()))
+            reasons.append(
+                self.link_reason(ReasonKey.LINK_UNCHECKED, ReasonKey.LINK_UNCHECKED_PLAIN)
+            )
         reasons.extend(_not_finished(check) for check in self.incomplete)
         if not self.pick.conflict and self.photo_or_story_read():
             reasons.append(Reason(key=ReasonKey.NOTHING_ON_LIST))
@@ -324,9 +328,9 @@ class _Facts:
             )
         return Reason(key=ReasonKey.LOOKALIKE_PLAIN)
 
-    def link_params(self) -> dict[str, str]:
-        link = self.by_check[CheckName.LINK].evidence
-        return {"worst_domain": _text(link, "worst_domain") or "in this appeal"}
+    def link_reason(self, named: ReasonKey, plain: ReasonKey) -> Reason:
+        worst = _text(self.by_check[CheckName.LINK].evidence, "worst_domain")
+        return Reason(key=named, params={"worst_domain": worst}) if worst else Reason(key=plain)
 
     def charity_params(self) -> dict[str, str]:
         fields = {"charity": "charity_name", "register": "register_name", "number": "number"}

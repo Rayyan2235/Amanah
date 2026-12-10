@@ -26,7 +26,7 @@ NOT_VERIFIED = (
     "Not verified by Amanah on 10 December 2026. Amanah compares appeals with a list of"
     " fundraisers verified by platforms and volunteer vetters. It does not judge people."
 )
-NO_MATCH_HEADLINE = "We could not verify this appeal. That does not mean it is fake."
+NO_MATCH_HEADLINE = "We could not verify this appeal. That does not mean anything is wrong with it."
 TIPS = (
     "Ask the person who shared it how they know the family or group.",
     "Look for the same appeal on a platform such as LaunchGood, and give there if you find it.",
@@ -271,3 +271,17 @@ def test_entry_is_needed_for_a_match() -> None:
 def test_format_date() -> None:
     assert format_date(date(2026, 12, 9)) == "9 December 2026"
     assert format_date(date(2027, 1, 31)) == "31 January 2027"
+
+
+@pytest.mark.parametrize(
+    ("key", "text"),
+    [
+        (
+            ReasonKey.PAGE_MISSING_PLAIN,
+            "The link in this appeal did not open a page when we checked.",
+        ),
+        (ReasonKey.LINK_UNCHECKED_PLAIN, "We could not check where the link in this appeal goes."),
+    ],
+)
+def test_plain_link_reasons_need_no_domain(key: ReasonKey, text: str) -> None:
+    assert REASON_TEXT[key] == text
