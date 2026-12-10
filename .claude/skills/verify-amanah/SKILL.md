@@ -51,9 +51,11 @@ WhatsApp, the way Twilio posts a forwarded message:
 uv run python .claude/skills/verify-amanah/verify.py whatsapp <run-id>
 ```
 
-It runs four steps and saves `whatsapp-transcript.json`:
-* a signed text appeal gets "Checking..." and then its card;
+It runs six steps and saves `whatsapp-transcript.json`:
+* a signed text appeal gets "Checking..." and then a card ending in a give link and a dated footer;
+* the same message again gets an empty answer and no second job or card;
 * four screenshots get the 3 image cap reply and no job;
+* a screenshot that cannot be opened gets the "could not open" reply with a give link, and the job ends failed;
 * a bad signature gets 403 and no job;
 * no log line holds the sender's number.
 
