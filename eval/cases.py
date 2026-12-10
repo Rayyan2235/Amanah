@@ -1,4 +1,4 @@
-"""The labelled eval set (E13): sample registry, 34 appeal cases, recorded http answers."""
+"""The labelled eval set (E13): sample registry, appeal cases, recorded http answers."""
 
 import json
 from dataclasses import dataclass
