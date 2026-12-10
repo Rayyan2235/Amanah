@@ -6,11 +6,15 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 
-from app.shared.db import connect
+from app.give.router import GENERAL_FALLBACK
+from app.shared.db import DatabaseError, connect
+from app.shared.logging import get_logger
 
 TapCounter = Callable[[int], Awaitable[str | None]]
 
 router = APIRouter()
+_LOG = get_logger(__name__)
+_NOT_FOUND = "We could not find that result."
 
 
 async def count_tap(result_id: int) -> str | None:
@@ -30,9 +34,18 @@ def tap_counter() -> TapCounter:
 
 
 @router.get("/give/{result_id}")
-async def give(result_id: int, counter: Annotated[TapCounter, Depends(tap_counter)]) -> Response:
-    """Only ever the saved URL: nothing in the request can choose where this goes (E33)."""
-    url = await counter(result_id)
+async def give(result_id: str, counter: Annotated[TapCounter, Depends(tap_counter)]) -> Response:
+    """Only ever the saved URL: nothing in the request can choose where this goes (E33).
+
+    When the database fails, the tap goes uncounted but the donor still lands somewhere safe.
+    """
+    if not result_id.isascii() or not result_id.isdigit():
+        return PlainTextResponse(_NOT_FOUND, status_code=404)
+    try:
+        url = await counter(int(result_id))
+    except DatabaseError as error:
+        _LOG.error("give tap not counted after %s", type(error).__name__)
+        return RedirectResponse(GENERAL_FALLBACK.url, status_code=302)
     if url is None:
-        return PlainTextResponse("We could not find that result.", status_code=404)
+        return PlainTextResponse(_NOT_FOUND, status_code=404)
     return RedirectResponse(url, status_code=302)
