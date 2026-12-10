@@ -12,6 +12,7 @@ from app.extract.schema import Extracted, Payee, PayeeKind
 from app.registry.models import RegistryEntry
 
 _BANK_PREFIXES = ("iban", "ukacct", "bank")
+_LONG_NUMBER = re.compile(r"\d(?:[ -]?\d){11,}")
 
 
 def check_payee(extracted: Extracted, entry: RegistryEntry | None) -> Signal:
@@ -19,21 +20,21 @@ def check_payee(extracted: Extracted, entry: RegistryEntry | None) -> Signal:
         return _no_input(
             None, "There is no matched fundraiser to compare the payment details with.", "no_entry"
         )
-    if not extracted.payees:
+    appeal = [(payee, normalize_payee(payee.raw, payee.kind)) for payee in extracted.payees]
+    appeal = [(payee, norm) for payee, norm in appeal if norm.note != "not_a_payee"]
+    if not appeal:
         return _no_input(entry.id, "The appeal shows no payment details.", "no_payee")
 
-    appeal = [(payee, normalize_payee(payee.raw, payee.kind)) for payee in extracted.payees]
     readable = [(payee, norm) for payee, norm in appeal if norm.comparable]
     unreadable = [norm for _, norm in appeal if not norm.comparable]
-    entry_keys = sorted(
-        {norm.key for norm in map(normalize_payee, entry.payees) if norm.comparable}
-    )
+    entry_norms = [norm for norm in map(normalize_payee, entry.payees) if norm.comparable]
+    entry_keys = {norm.key for norm in entry_norms}
     different = [(payee, norm) for payee, norm in readable if norm.key not in entry_keys]
     display = _display(*different[0]) if different else None
     evidence: dict[str, EvidenceValue] = {
-        "appeal_keys": _join(norm.key for _, norm in readable),
-        "entry_keys": _join(entry_keys),
-        "different_keys": _join(norm.key for _, norm in different),
+        "appeal_keys": _join(_shown_key(norm, payee.kind) for payee, norm in readable),
+        "entry_keys": _join(sorted(_shown_key(norm) for norm in entry_norms)),
+        "different_keys": _join(_shown_key(norm, payee.kind) for payee, norm in different),
         "uncomparable_count": len(unreadable),
         "uncomparable_notes": _join(norm.note or "" for norm in unreadable),
         "no_input_reason": None,
@@ -56,11 +57,33 @@ def check_payee(extracted: Extracted, entry: RegistryEntry | None) -> Signal:
     return _signal(entry.id, Outcome.NO_INPUT, reason, evidence | {"no_input_reason": "partial"})
 
 
-def _display(payee: Payee, norm: NormalizedPayee) -> str:
-    """The payee as a donor should see it: bank numbers masked to the last 4 digits."""
+def _is_bank(norm: NormalizedPayee, hint: PayeeKind | None = None) -> bool:
+    return PayeeKind.BANK_ACCOUNT in (norm.kind, hint) or norm.key.split(":")[0] in _BANK_PREFIXES
+
+
+def _last_four(value: str) -> str:
+    return re.sub(r"\D", "", value)[-4:]
+
+
+def _mask(text: str) -> str:
+    return _LONG_NUMBER.sub(lambda match: f"...{_last_four(match.group())}", text)
+
+
+def _shown_key(norm: NormalizedPayee, hint: PayeeKind | None = None) -> str:
+    """A key safe to log: no full account or card number (E44)."""
     prefix, _, value = norm.key.partition(":")
-    if prefix in _BANK_PREFIXES:
-        return f"a bank account ending {re.sub(r'\D', '', value)[-4:]}"
+    return f"{prefix}:...{_last_four(value)}" if _is_bank(norm, hint) else _mask(norm.key)
+
+
+def _display(payee: Payee, norm: NormalizedPayee) -> str:
+    """The payee as a donor should see it, with no full account or card number (E44)."""
+    return _mask(_plain_display(payee, norm))
+
+
+def _plain_display(payee: Payee, norm: NormalizedPayee) -> str:
+    prefix, _, value = norm.key.partition(":")
+    if _is_bank(norm, payee.kind):
+        return f"a bank account ending {_last_four(value)}"
     if prefix == "crypto":
         return f"{value[:6]}...{value[-4:]}"
     if prefix == "cashapp":

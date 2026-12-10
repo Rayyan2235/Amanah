@@ -40,25 +40,23 @@ SHORTENER_HOSTS = (
     "tiny.cc",
     "lnkd.in",
 )
-PLATFORM_NAMES = (
-    "gofundme",
-    "launchgood",
-    "justgiving",
-    "chuffed",
-    "globalgiving",
-    "givebutter",
-    "donorbox",
-    "paypal",
-    "venmo",
-    "cashapp",
-)
-_HOST_KINDS: dict[str, PayeeKind] = {
+PAYMENT_HOSTS = {
     "paypal.me": PayeeKind.PAYPAL,
     "paypal.com": PayeeKind.PAYPAL,
     "cash.app": PayeeKind.CASHAPP,
     "cash.me": PayeeKind.CASHAPP,
     "venmo.com": PayeeKind.VENMO,
-} | {host: PayeeKind.CAMPAIGN_URL for host in CAMPAIGN_HOSTS + SHORTENER_HOSTS}
+}
+# "cash" alone is an ordinary word, so Cash App goes by its full name.
+PLATFORM_NAMES = tuple(
+    dict.fromkeys(
+        [host.split(".")[0] for host in (*CAMPAIGN_HOSTS, *PAYMENT_HOSTS) if host[:5] != "cash."]
+        + ["cashapp"]
+    )
+)
+_HOST_KINDS: dict[str, PayeeKind] = PAYMENT_HOSTS | {
+    host: PayeeKind.CAMPAIGN_URL for host in CAMPAIGN_HOSTS + SHORTENER_HOSTS
+}
 
 _PLATFORM_SLUGS = (
     (
@@ -128,9 +126,10 @@ def names_platform(host: str) -> bool:
     if host_kind(host) is not None:
         return False
     labels = host.split(".")
-    tokens = {token for label in labels for token in label.split("-")}
+    joined = [label.replace("-", "") for label in labels]
+    tokens = {token for label in labels for token in label.split("-")} | set(joined)
     return any(
-        name in tokens or (len(name) >= 6 and any(name in label for label in labels))
+        name in tokens or (len(name) >= 6 and any(name in label for label in joined))
         for name in PLATFORM_NAMES
     )
 
@@ -187,18 +186,26 @@ def _url(value: str) -> NormalizedPayee | None:
     parts = urlsplit(value if "://" in value else f"https://{value}")
     host = (parts.hostname or "").removeprefix("www.")
     segments = [s for s in parts.path.split("/") if s]
-    kind = host_kind(host) or PayeeKind.CAMPAIGN_URL
+    platform = host_kind(host)
+    kind = platform or PayeeKind.CAMPAIGN_URL
     handle = _service_handle(kind, host, segments, parts.query)
     if handle is not None:
         return NormalizedPayee(kind=kind, key=handle)
-    if host_kind(host) is PayeeKind.CAMPAIGN_URL:
-        platform_key = _platform_key(host.removeprefix("m."), parts.path)
+    if platform is PayeeKind.CAMPAIGN_URL:
+        platform_key = _platform_key(host, parts.path)
         if platform_key is not None:
             return NormalizedPayee(kind=kind, key=platform_key)
         if host in SHORTENER_HOSTS:
             return NormalizedPayee(
                 kind=kind, key=f"url:{host}{parts.path}", comparable=False, note="shortener"
             )
+    if platform not in (None, PayeeKind.CAMPAIGN_URL) or _slug_host(host) is not None:
+        return NormalizedPayee(
+            kind=kind,
+            key=f"url:{host}{parts.path.rstrip('/')}",
+            comparable=False,
+            note="not_a_payee",
+        )
     kept = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not _tracking(k)]
     query = f"?{urlencode(kept)}" if kept else ""
     return NormalizedPayee(kind=kind, key=f"url:{host}{parts.path.rstrip('/')}{query}")
@@ -224,13 +231,18 @@ def _service_handle(kind: PayeeKind, host: str, segments: list[str], query: str)
     return None
 
 
-def _platform_key(host: str, path: str) -> str | None:
+def _slug_host(host: str) -> tuple[str, re.Pattern[str]] | None:
+    """A platform whose campaign links we can recognise, so its other pages are not payees."""
     for platform, platform_host, pattern in _PLATFORM_SLUGS:
-        if host == platform_host:
-            match = pattern.match(path)
-            if match:
-                return f"{platform}:{match.group(1).lower()}"
+        if host == platform_host or host.endswith(f".{platform_host}"):
+            return platform, pattern
     return None
+
+
+def _platform_key(host: str, path: str) -> str | None:
+    slug = _slug_host(host)
+    match = slug[1].match(path) if slug else None
+    return f"{slug[0]}:{match.group(1).lower()}" if slug and match else None
 
 
 def _tracking(param: str) -> bool:

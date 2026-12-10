@@ -167,3 +167,44 @@ def test_eval_copies_differ_and_real_appeals_match(case: EvalCase) -> None:
     signal = check_payee(extract_regex(case.text), REGISTRY[str(case.expected_entry_id)])
     copy = case.bucket in (Bucket.EXACT_COPY, Bucket.ALTERED_COPY)
     assert signal.outcome is (Outcome.NOT_MATCHED if copy else Outcome.MATCHED)
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        "https://www.gofundme.com/c/safety/gofundme-giving-guarantee",
+        "https://help.gofundme.com/hc/en-us",
+    ],
+)
+def test_platform_page_beside_the_campaign_is_dropped(page: str) -> None:
+    signal = check([(CU, "gofundme.com/f/example-appeal-2"), (CU, page)], [GOFUNDME])
+    assert signal.outcome is Outcome.MATCHED
+    assert signal.evidence["uncomparable_count"] == 0
+
+
+def test_only_platform_pages_means_no_payee() -> None:
+    signal = check([(CU, "https://help.gofundme.com/hc/en-us")], [GOFUNDME])
+    assert (signal.outcome, signal.evidence["no_input_reason"]) == (Outcome.NO_INPUT, "no_payee")
+
+
+def test_long_numbers_show_only_their_last_four_digits() -> None:
+    signal = check(
+        [(BA, "routing 021000021 account 123456789012"), (PayeeKind.OTHER, "4111 1111 1111 1111")],
+        [GOFUNDME],
+    )
+    assert signal.outcome is Outcome.NOT_MATCHED
+    shown = [signal.reason, *(str(signal.evidence[k]) for k in ("appeal_keys", "different_keys"))]
+    shown.append(str(signal.evidence["appeal_payee_display"]))
+    for text in shown:
+        assert "123456789012" not in text
+        assert "4111111111111111" not in text.replace(" ", "")
+        assert "021000021" not in text
+    assert "9012" in signal.reason
+    assert "...9012" in str(signal.evidence["appeal_keys"])
+    assert "...1111" in str(signal.evidence["appeal_keys"])
+
+
+def test_iban_keys_are_masked_in_evidence() -> None:
+    signal = check([(BA, "GB82 WEST 1234 5698 7654 32")], ["GB33BUKB20201555555555"])
+    for key in ("appeal_keys", "different_keys", "entry_keys"):
+        assert str(signal.evidence[key]).startswith("iban:..."), key

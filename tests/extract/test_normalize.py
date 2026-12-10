@@ -197,7 +197,45 @@ def test_more_shorteners(host: str) -> None:
         ("paypal.me", False),
         ("example.org", False),
         ("venmorelief.example", False),
+        ("ketto-help.example", True),
+        ("milaap-pay.example", True),
+        ("crowdfunder-appeal.example", True),
+        ("gogetfunding.secure.example", True),
+        ("go-fund-me.example", True),
+        ("cash-app.example", True),
+        ("ven-mo.example", True),
+        ("cash-for-books.example", False),
     ],
 )
 def test_names_platform(host: str, dressed_up: bool) -> None:
     assert names_platform(host) is dressed_up
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "https://help.gofundme.com/hc/en-us",
+        "https://www.gofundme.com/c/safety/gofundme-giving-guarantee",
+        "gofundme.com",
+        "https://www.paypal.com/us/webapps/mpp/ua/useragreement-full",
+        "https://www.paypal.com/donate",
+        "launchgood.com/discover",
+        "cash.app",
+        "venmo.com",
+    ],
+)
+def test_a_platform_page_without_a_campaign_or_handle_is_not_a_payee(raw: str) -> None:
+    norm = normalize_payee(raw)
+    assert (norm.comparable, norm.note) == (False, "not_a_payee")
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("https://de.gofundme.com/f/example-appeal", "gofundme:example-appeal"),
+        ("donorbox.org/example-appeal", "url:donorbox.org/example-appeal"),
+    ],
+)
+def test_campaign_pages_stay_comparable(raw: str, expected: str) -> None:
+    norm = normalize_payee(raw)
+    assert (norm.key, norm.comparable) == (expected, True)

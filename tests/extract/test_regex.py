@@ -286,13 +286,15 @@ def test_odd_input_never_raises(text: str) -> None:
         "send via 👉 https://example.net/pay/example",
         "donate: https://example.net/pay/example",
         "Donation link https://example.net/pay/example",
-        "Donate on https://charity.example.org/",
-        "give on the official page https://example.net/campaign/winter-help",
+        "Please give on the official page https://example.net/pay/unk-six",
+        "Sponsor via: https://example.net/pay/orphan-1",
+        "Donate on https://example.net/pay/orphan-1",
         "Sponsor at https://charity.example.org/",
-        "Sponsor via example.net/orphans",
         "Sponsor here: https://example.net/orphans",
         "sponsor to 👉 https://example.net/orphans",
         "Donate here on our page: https://example.net/pay/example",
+        "To donate, visit https://example.net/pay/example",
+        "Donate here:\nhttps://example.net/pay/x",
     ],
 )
 def test_link_after_a_giving_label_is_a_payee(text: str) -> None:
@@ -303,13 +305,35 @@ def test_link_after_a_giving_label_is_a_payee(text: str) -> None:
     "text",
     [
         "Read more at https://example.net/story",
-        "Donate here:\nhttps://example.net/story",
         "Please donate, details at https://example.net/story",
-        "Give on the very official campaign page https://example.net/story",
+        "Give to the poor this blessed Ramadan https://example.net/x",
+        "Give to the poor. See https://news.example/story",
+        "Donate to us, read more at https://news.example/story",
+        "Donate here or see https://a.example/about then https://example.net/pay/x",
+        "Donate via our page, featured on https://bbc.example/news/1",
+        "Donate here our story https://example.net/x",
+        "Donate here: -> https://example.net/x",
+        "Donate here:\n\nhttps://example.net/x",
     ],
 )
-def test_link_without_a_giving_label_on_its_line_is_not_a_payee(text: str) -> None:
+def test_link_without_a_giving_label_before_it_is_not_a_payee(text: str) -> None:
     assert extract_regex(text).payees == ()
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        "https://www.gofundme.com/c/safety/gofundme-giving-guarantee",
+        "https://help.gofundme.com/hc/en-us",
+        "gofundme.com",
+        "https://www.paypal.com/us/webapps/mpp/ua/useragreement-full",
+    ],
+)
+def test_a_platform_page_without_a_campaign_is_not_a_payee(page: str) -> None:
+    text = f"Donate here: gofundme.com/f/example-appeal\nOur fundraiser is covered by {page}"
+    assert extract_regex(text).payees == (
+        Payee(kind=PayeeKind.CAMPAIGN_URL, raw="gofundme.com/f/example-appeal"),
+    )
 
 
 @pytest.mark.parametrize(
