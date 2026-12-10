@@ -156,8 +156,8 @@ CAUSE_SUBLINE = "{campaign} on LaunchGood"
 GENERAL_SUBLINE = "A list of campaigns LaunchGood has reviewed"
 
 ABOUT = (
-    "Amanah compares appeals with a list of fundraisers verified by platforms"
-    " and volunteer vetters."
+    "Amanah compares appeals with a list of fundraisers, each screened or listed by its platform"
+    " or tied to a registered charity."
 )
 CHECKED_FOOTER = "Checked by Amanah on {date}. " + ABOUT + " It does not check families itself."
 NOT_VERIFIED_FOOTER = "Not verified by Amanah on {date}. " + ABOUT + " It does not judge people."
