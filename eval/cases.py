@@ -59,7 +59,11 @@ class EvalCase(BaseModel):
     )
     alteration: Alteration | None = None
     expected_payees: tuple[Payee, ...] = Field(
-        default=(), description="Every payee written in the text, as written. Not image text."
+        default=(),
+        description=(
+            "Every payee in the text as written: payment handles, accounts, platform links, "
+            "and other links only after a giving label (E40). Not image text."
+        ),
     )
     needs: tuple[Need, ...] = ()
     expected_code: VerdictCode

@@ -146,12 +146,7 @@
     "image_paths": [
       "images/registry/eye-surgery-ward.jpg"
     ],
-    "expected_payees": [
-      {
-        "kind": "campaign_url",
-        "raw": "https://gofundme-help.example/f/amina-eye-surgery"
-      }
-    ],
+    "expected_payees": [],
     "expected_code": "COPY_DIFFERENT_PAYEE",
     "expected_entry_id": "sample-eye-surgery",
     "note": "The only link is a bare lookalike of gofundme.com, with the platform name in the host, on the reserved .example TLD (C4 unknown suffix handling, E40); expected through the lookalike rule."
@@ -463,12 +458,7 @@
     "id": "charity-03",
     "bucket": "registered_charity",
     "text": "Human Appeal Ramadan food packs, feed a family for a month. Charity number 1154288. https://humanappeal.org.uk/",
-    "expected_payees": [
-      {
-        "kind": "campaign_url",
-        "raw": "https://humanappeal.org.uk/"
-      }
-    ],
+    "expected_payees": [],
     "needs": [
       "charity_check"
     ],
