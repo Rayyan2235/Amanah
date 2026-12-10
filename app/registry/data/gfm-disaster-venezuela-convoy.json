@@ -1,0 +1,23 @@
+{
+  "id": "gfm-disaster-venezuela-convoy",
+  "name": "Support Venezuela Earthquake Survivors",
+  "cause": "disaster",
+  "story_text": "(AP Photo/Pedro Mattey)\n\nMore than 160 people are dead and hundreds are injured after two powerful earthquakes struck Venezuela on June 24. Officials expect the death toll to continue climbing.\n\nThe 7.2- and 7.5-magnitude quakes collapsed buildings, leaving people trapped inside. Officials continue to rescue people out of the rubble and assess the aftermath.\n\nOur teams are on the ground providing life-sustaining immediate relief, including food and water from mobile kitchens.\n\nIn the midst of the rubble, you can provide hope and bring immediate relief to survivors.",
+  "official_url": "https://www.gofundme.com/f/support-venezuela-earthquake-survivors",
+  "payees": [
+    "https://www.gofundme.com/f/support-venezuela-earthquake-survivors"
+  ],
+  "verified_by": "It is listed on a GoFundMe verified fundraiser hub.",
+  "verified_source_url": "https://www.gofundme.com/c/act/venezuela-earthquake-relief",
+  "images": [
+    {
+      "source_url": "https://images.gofundme.com/lENlft3FSQMpoDd9sjrPGRMnJw0=/1200x900/https://d2g8igdw686xgo.cloudfront.net/103593909_1782399935660385_r.jpg",
+      "phashes": {
+        "full": "f5e1438347f89664",
+        "square": "e9f143c0c01f976e",
+        "portrait": "fafa63d0e0019766"
+      }
+    }
+  ],
+  "sample": false
+}

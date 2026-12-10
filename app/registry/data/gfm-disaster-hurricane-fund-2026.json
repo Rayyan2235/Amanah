@@ -1,0 +1,24 @@
+{
+  "id": "gfm-disaster-hurricane-fund-2026",
+  "name": "2026 Hurricane Relief Fund",
+  "cause": "disaster",
+  "story_text": "We are currently responding to Hurricane Isaias. Donations raised will be promptly granted out directly to verified people and families personally impacted and in need.\n\nDevastating hurricanes have become all-too-frequent occurrences in the United States, with vulnerable communities often bearing the burden of the worst impact. Each year, hundreds of people create fundraisers on the GoFundMe platform asking for help in the wake of a destructive hurricane.\n\nThis fund was created to provide direct relief to people in need after a hurricane. Your tax-deductible donation will ensure this fund can support as many people as possible as soon as a disaster strikes. We begin sending critical cash grants directly to people who need help often within 24 hours following a major hurricane.\n\nFor more information, click here to review a one-pager about this fund's impact over past years.\n\nCurrent Need\nOctober 2026: We are currently responding to Hurricane Isaias. Donations raised will be promptly granted out directly to verified people and families personally impacted and in need.\n\nAugust 2026: Hurricane Lala and Lowell caused widespread power outages and homes have been swept away across Hawai'i. Donations raised were granted directly to those affected. We collaborate closely with Hawaii Mutual Aid Network to identify verified people impacted and together, delivered over 135 grants directly to those who needed it most.",
+  "official_url": "https://www.gofundme.com/f/hurricane-relief-fund-2026",
+  "payees": [
+    "https://www.gofundme.com/f/hurricane-relief-fund-2026",
+    "https://www.gofundme.org/off-platform-donations/"
+  ],
+  "verified_by": "It is a GoFundMe.org fund, and the page shows EIN 81-2279757.",
+  "verified_source_url": "https://www.gofundme.com/f/hurricane-relief-fund-2026",
+  "images": [
+    {
+      "source_url": "https://images.gofundme.com/Pv4rBxTgoBaESihVugONpoas_Yk=/1200x900/https://d2g8igdw686xgo.cloudfront.net/85374063_1791483795718516_r.jpg",
+      "phashes": {
+        "full": "bb59c7a6630c31d1",
+        "square": "b818c227720f3bfa",
+        "portrait": "b8dec623760c33b2"
+      }
+    }
+  ],
+  "sample": false
+}
