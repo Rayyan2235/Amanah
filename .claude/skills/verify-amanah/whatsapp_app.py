@@ -24,12 +24,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from functools import partial
 from pathlib import Path
+from time import monotonic
 from typing import Any, Literal
 
 import uvicorn
 from fastapi import FastAPI
 
-from app.intake import whatsapp
+from app.intake import ratelimit, whatsapp
 from app.jobs.worker import Job, Worker
 from app.pipeline import CheckResult, build_deps, check_appeal
 from app.registry.loader import load_registry
@@ -48,6 +49,7 @@ class MemoryJobs:
         self._log = log
         self._queued: list[Job] = []
         self._seen: set[str] = set()
+        self._saved_at: list[tuple[str, float]] = []
 
     async def insert(
         self, message_sid: str, sender_hash: str, payload: dict[str, Any]
@@ -57,8 +59,14 @@ class MemoryJobs:
         self._seen.add(message_sid)
         job = Job(len(self._seen), message_sid, payload)
         self._queued.append(job)
+        self._saved_at.append((sender_hash, monotonic()))
         append(self._log, {"id": job.id, "message_sid": message_sid, "sender_hash": sender_hash})
         return job.id
+
+    async def count_recent(self, sender_hash: str) -> int:
+        """The per number rate limit's count, over this run's jobs."""
+        since = monotonic() - ratelimit.WINDOW_S
+        return sum(1 for who, at in self._saved_at if who == sender_hash and at > since)
 
     async def take(self) -> Job | None:
         return self._queued.pop(0) if self._queued else None
@@ -124,6 +132,7 @@ def create_app(run_dir: Path, port: int) -> FastAPI:
     app.include_router(whatsapp.router)
     app.dependency_overrides[get_settings] = lambda: settings
     app.dependency_overrides[whatsapp.job_inserter] = lambda: jobs.insert
+    app.dependency_overrides[ratelimit.job_counter] = lambda: jobs.count_recent
 
     @app.get("/health")
     def health() -> dict[str, str]:
