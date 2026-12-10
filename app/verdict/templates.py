@@ -65,7 +65,7 @@ COPY_PAYEE_HEADLINE = (
     " Give through the original instead."
 )
 COPY_LINK_HEADLINE = (
-    "{subject} a verified fundraiser, but a link in it goes to a different website."
+    "{subject} a verified fundraiser, but a link in this appeal goes to a different website."
     " Give through the original instead."
 )
 HEADLINES = {
@@ -142,7 +142,7 @@ TIPS_HEADING = "Before you give:"
 TIPS = (
     "Ask the person who shared it how they know the family or group.",
     "Look for the same appeal on a platform such as LaunchGood, and give there if you find it.",
-    "Not sure? Use the give safely button below.",
+    "Not sure? Use the give safely link in this result.",
 )
 
 GIVE_THROUGH_ORIGINAL = "Give through the original"
