@@ -21,10 +21,11 @@ _LINK = re.compile(
 _TRAILING = ".,;:!?'_~"
 
 _DONATION_PATH = re.compile(r"donat|zakat|sadaq|fundrais", re.IGNORECASE)
+_ARROW = r"(?::|-|->|→|➡️?|👉)"
 _GIVING_LABEL = re.compile(
-    r"(?:\b(?:donate|give) (?:here|at|to|via)|\bsend (?:to|via)|\bpay (?:here|to|via)"
-    r"|\bpayment link|\bdonation link|\bdonate(?=\s*:))"
-    r"\s*(?::|-|->|→|➡️?|👉)?\s*$",
+    r"(?:\b(?:donate|give) (?:here|at|to|via|on)|\bsponsor (?:here|at|to|via)"
+    r"|\bsend (?:to|via)|\bpay (?:here|to|via)|\bpayment link|\bdonation link"
+    rf"|\bdonate(?=\s*:))\b(?:\s*{_ARROW})?(?:\s+[\w'-]+){{0,4}}\s*{_ARROW}?\s*$",
     re.IGNORECASE,
 )
 

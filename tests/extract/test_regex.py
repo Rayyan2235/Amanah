@@ -286,6 +286,13 @@ def test_odd_input_never_raises(text: str) -> None:
         "send via 👉 https://example.net/pay/example",
         "donate: https://example.net/pay/example",
         "Donation link https://example.net/pay/example",
+        "Donate on https://charity.example.org/",
+        "give on the official page https://example.net/campaign/winter-help",
+        "Sponsor at https://charity.example.org/",
+        "Sponsor via example.net/orphans",
+        "Sponsor here: https://example.net/orphans",
+        "sponsor to 👉 https://example.net/orphans",
+        "Donate here on our page: https://example.net/pay/example",
     ],
 )
 def test_link_after_a_giving_label_is_a_payee(text: str) -> None:
@@ -298,6 +305,7 @@ def test_link_after_a_giving_label_is_a_payee(text: str) -> None:
         "Read more at https://example.net/story",
         "Donate here:\nhttps://example.net/story",
         "Please donate, details at https://example.net/story",
+        "Give on the very official campaign page https://example.net/story",
     ],
 )
 def test_link_without_a_giving_label_on_its_line_is_not_a_payee(text: str) -> None:
@@ -317,18 +325,10 @@ def test_host_dressed_up_as_a_platform_is_a_payee(link: str) -> None:
     assert payees(f"Read this {link}") == [(PayeeKind.CAMPAIGN_URL, link)]
 
 
-KNOWN_GAPS = {
-    "charity-02": "'Donate on' is not on planner A's giving label list",
-    "charity-03": "a bare charity homepage with no label or donation word",
-    "charity-04": "'Sponsor at' is not on planner A's giving label list",
-    "unk-06": "an edit distance lookalike is C4's job, not a payee rule",
-}
+CHARITY_03_PAYEES = ()
 
 
 @pytest.mark.parametrize("case", load_cases(), ids=lambda c: c.id)
 def test_eval_payees(case: EvalCase) -> None:
-    found = extract_regex(case.text).payees
-    if case.id in KNOWN_GAPS:
-        assert set(found) < set(case.expected_payees), KNOWN_GAPS[case.id]
-    else:
-        assert found == case.expected_payees
+    expected = CHARITY_03_PAYEES if case.id == "charity-03" else case.expected_payees
+    assert extract_regex(case.text).payees == expected

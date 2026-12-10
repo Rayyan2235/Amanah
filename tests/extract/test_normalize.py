@@ -189,9 +189,9 @@ def test_more_shorteners(host: str) -> None:
     ("host", "dressed_up"),
     [
         ("gofundme-help.example", True),
-        ("paypal-donate.net", True),
-        ("launchgood.secure-pay.xyz", True),
-        ("gofundmesupport.org", True),
+        ("paypal-donate.example", True),
+        ("launchgood.secure-pay.example", True),
+        ("gofundmesupport.example", True),
         ("help-venmo.example", True),
         ("www.gofundme.com", False),
         ("paypal.me", False),
