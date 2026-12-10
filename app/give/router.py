@@ -28,22 +28,24 @@ GENERAL_FALLBACK = GiveLink(
     kind="general_campaign",
     detail="A list of campaigns LaunchGood has reviewed",
 )
-# Places first, then topics: the first hit wins. "well" and "camp" are whole words only.
+# Places first, then topics: the first hit wins. Words that hide inside other words
+# (registration, breadwinner, laden, cooperation) match whole, with an optional plural.
+_HOSTNAME = re.compile(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+")
 _KEYWORDS: tuple[tuple[CauseWord, str], ...] = (
     ("palestine", r"gaza|palestin|west bank|rafah|khan younis"),
     ("sudan", r"sudan|darfur|khartoum|el fasher"),
-    ("yemen", r"yemen|sanaa|aden"),
+    ("yemen", r"yemen|sanaa|\baden\b"),
     ("syria", r"syria|idlib|aleppo"),
     ("lebanon", r"lebanon|beirut"),
     ("afghanistan", r"afghanistan|afghan|kabul"),
     ("rohingya", r"rohingya|cox's bazar"),
-    ("medical", r"surgery|hospital|cancer|treatment|medical|operation|dialysis|medicine"),
+    ("medical", r"surgery|hospital|cancer|treatment|medical|\boperations?\b|dialysis|medicine"),
     ("orphans", r"orphan"),
-    ("water", r"water|\bwell\b"),
-    ("food", r"food|meal|iftar|bread|hunger|ration"),
+    ("water", r"water|\bwells?\b"),
+    ("food", r"food|meal|iftar|\bbreads?\b|hunger|\brations?\b"),
     ("education", r"school|tuition|education|student"),
     ("masjid", r"masjid|mosque"),
-    ("refugees", r"refugee|displaced|\bcamp\b"),
+    ("refugees", r"refugee|displaced|\bcamps?\b"),
     ("disaster", r"flood|earthquake|cyclone|hurricane|wildfire"),
 )
 
@@ -59,7 +61,7 @@ def route(
     campaigns: tuple[GiveCampaign, ...] | None = None,
 ) -> GiveLink:
     """The first rule that applies wins; a missing input falls through, never to no link."""
-    if target == "original_page" and entry is not None:
+    if target == "original_page" and entry is not None and entry.official_url.scheme == "https":
         url = str(entry.official_url)
         return GiveLink(url=url, kind="original_page", detail=_bare_host(url))
     host = _host(charity_website) if target == "charity_site" else None
@@ -85,9 +87,11 @@ def cause_word(cause_text: str | None, appeal_text: str) -> CauseWord | None:
 
 
 def _host(website: str | None) -> str | None:
+    """The register's website as a plain host name, or None when it is not one."""
     if not website:
         return None
-    return urlsplit(website if "://" in website else f"https://{website}").hostname
+    host = urlsplit(website if "://" in website else f"https://{website}").hostname
+    return host if host and _HOSTNAME.fullmatch(host) else None
 
 
 def _bare_host(url: str) -> str:

@@ -2,6 +2,7 @@ from datetime import date
 from typing import get_args
 
 import pytest
+from pydantic import HttpUrl
 
 from app.give.campaigns import CAUSE_WORDS, GiveCampaign, load_campaigns
 from app.give.router import GENERAL_FALLBACK, GiveLink, cause_word, route
@@ -66,6 +67,17 @@ def test_2_charity_site_gives_the_register_host(website: str) -> None:
     )
 
 
+@pytest.mark.parametrize("website", ["javascript:alert(1)", "localhost", "exa mple.example"])
+def test_2b_a_charity_website_that_is_not_a_host_falls_through(website: str) -> None:
+    link = give(target="charity_site", charity_website=website, cause_text="sudan")
+    assert link.kind == "cause_campaign"
+
+
+def test_an_entry_page_that_is_not_https_falls_through() -> None:
+    plain = ENTRY.model_copy(update={"official_url": HttpUrl("http://www.example.org/x")})
+    assert give(target="original_page", entry=plain) == GENERAL_FALLBACK
+
+
 def test_3_cause_word_gives_that_cause_campaign() -> None:
     link = give(cause_text="sudan")
     assert (link.kind, link.detail) == ("cause_campaign", "Send Emergency Relief to Sudan")
@@ -86,6 +98,25 @@ def test_5_other_falls_back_to_keywords() -> None:
 )
 def test_6_well_and_camp_are_whole_words_only(text: str, word: str | None) -> None:
     assert cause_word(None, text) == word
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Our charity registration number is 1234567",
+        "He was the family's breadwinner",
+        "A new generation of girls",
+        "A celebration of Eid",
+        "heavy laden with debt",
+        "International cooperation helps",
+    ],
+)
+def test_6b_words_inside_other_words_do_not_count(text: str) -> None:
+    assert cause_word(None, text) is None
+
+
+def test_6b_whole_words_count_in_the_plural() -> None:
+    assert cause_word(None, "Dig two wells for the village") == "water"
 
 
 def test_6_no_cause_gives_the_general_fallback() -> None:
