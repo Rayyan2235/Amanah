@@ -6,7 +6,7 @@ import pytest
 import app.pipeline
 from app.verdict.codes import VerdictCode
 from eval import run_eval
-from eval.cases import TEST_SET_DIR, Bucket, EvalCase, load_cases
+from eval.cases import TEST_SET_DIR, Bucket, EvalCase, Need, load_cases
 
 
 async def perfect(case: EvalCase, image_paths: tuple[str, ...]) -> run_eval.Got:
@@ -118,3 +118,36 @@ def test_images_reach_the_pipeline_as_temp_copies_it_may_delete() -> None:
     for case in load_cases():
         for path in case.image_paths:
             assert (TEST_SET_DIR / path).is_file()
+
+
+def test_a_copy_result_on_a_case_that_is_not_a_copy_fails_the_eval(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    real = first_case(Bucket.REAL)
+    wrong = run_eval.Got(code=VerdictCode.COPY_DIFFERENT_PAYEE, entry_id=real.expected_entry_id)
+
+    assert run_eval.main(runner_that_changes(real, wrong)) == 1
+    assert f"wrong COPY: {real.id}" in capsys.readouterr().out
+
+
+def test_report_names_what_a_missed_case_needs(capsys: pytest.CaptureFixture[str]) -> None:
+    needy = next(case for case in load_cases() if Need.CLIP_OR_IMAGE_VARIANT in case.needs)
+    missed = run_eval.Got(code=VerdictCode.NO_MATCH, entry_id=None)
+
+    run_eval.main(runner_that_changes(needy, missed))
+
+    out = capsys.readouterr().out
+    assert f"missed copy: {needy.id}" in out
+    assert "needs clip_or_image_variant" in out
+    assert "needs charity_check: 4 of 4 right" in out
+
+
+def test_recorded_http_answers_unrecorded_addresses_with_200_at_themselves() -> None:
+    missing = run_eval.recorded_http_answer(
+        "https://www.gofundme.com/f/example-removed-sudan-relief"
+    )
+    unknown = run_eval.recorded_http_answer("https://example.org/fundraisers/eye-surgery")
+
+    assert missing.status == 404
+    assert unknown.status == 200
+    assert str(unknown.final_url) == "https://example.org/fundraisers/eye-surgery"
