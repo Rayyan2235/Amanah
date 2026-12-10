@@ -64,6 +64,7 @@ def settings(**changes: str) -> Settings:
         "twilio_auth_token": TOKEN,
         "sender_hash_salt": "salt",
         "public_base_url": BASE,
+        "database_url": "postgresql://tests.invalid/never-opened",
     }
     values = base | changes
     return Settings(
@@ -71,6 +72,7 @@ def settings(**changes: str) -> Settings:
         twilio_auth_token=SecretStr(values["twilio_auth_token"]),
         sender_hash_salt=SecretStr(values["sender_hash_salt"]),
         public_base_url=values["public_base_url"],
+        database_url=SecretStr(values["database_url"]),
     )
 
 
@@ -172,7 +174,14 @@ def test_7_an_empty_message_or_a_greeting_is_answered_without_a_job(
 
 
 @pytest.mark.parametrize(
-    "unset", ["twilio_account_sid", "twilio_auth_token", "sender_hash_salt", "public_base_url"]
+    "unset",
+    [
+        "twilio_account_sid",
+        "twilio_auth_token",
+        "sender_hash_salt",
+        "public_base_url",
+        "database_url",
+    ],
 )
 def test_8_without_its_settings_whatsapp_is_off(jobs: Jobs, unset: str) -> None:
     app.dependency_overrides[get_settings] = lambda: settings(**{unset: ""})

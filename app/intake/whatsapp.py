@@ -67,7 +67,8 @@ async def whatsapp(
     token = settings.twilio_auth_token.get_secret_value()
     salt = settings.sender_hash_salt.get_secret_value()
     sid = settings.twilio_account_sid.get_secret_value()
-    if not (token and salt and sid and settings.public_base_url):
+    database = settings.database_url.get_secret_value()
+    if not (token and salt and sid and database and settings.public_base_url):
         return PlainTextResponse(WHATSAPP_REPLIES["off"], status_code=503)
 
     form = dict(parse_qsl((await request.body()).decode(), keep_blank_values=True))

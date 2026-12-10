@@ -9,7 +9,9 @@ own. Only the outside services are swapped, because a local run has no Twilio ac
 Postgres (E36):
 
 * Settings are built here with a fresh random auth token, salt and account sid for each run,
-  and database_url empty, so nothing can reach a real database.
+  and database_url on a .invalid host that never resolves, so the run cannot reach a real
+  database. Every database call is swapped for the in-memory job table below anyway; the URL is
+  only set because the webhook stays off without one.
 * Each job the webhook saves is appended to <run-dir>/jobs.jsonl.
 * Each message the worker sends is appended to <run-dir>/sent.jsonl instead of going to Twilio.
 
@@ -106,7 +108,7 @@ def create_app(run_dir: Path, port: int) -> FastAPI:
         twilio_auth_token=secrets.token_hex(16),
         twilio_whatsapp_from="whatsapp:+15550000000",
         sender_hash_salt=secrets.token_hex(16),
-        database_url="",
+        database_url="postgresql://verify.invalid/never-opened",
         llm_api_key="",
         public_base_url=f"http://127.0.0.1:{port}",
     )
