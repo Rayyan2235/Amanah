@@ -1,9 +1,11 @@
+import asyncio
 import ipaddress
 from collections.abc import Callable
 
 import httpx2
 import pytest
 
+from app.shared import http as http_module
 from app.shared.http import (
     BlockedAddress,
     FetchError,
@@ -44,6 +46,11 @@ def never_called(request: httpx2.Request) -> httpx2.Response:
         "fc00::1",
         "fe80::1",
         "::ffff:127.0.0.1",
+        "64:ff9b::7f00:1",
+        "64:ff9b::a00:1",
+        "::7f00:1",
+        "fec0::1",
+        "2002:7f00:1::",
     ],
 )
 async def test_refuses_hosts_that_resolve_to_internal_addresses(ip: str) -> None:
@@ -127,6 +134,57 @@ async def test_refuses_a_redirect_to_an_internal_address() -> None:
 
     with pytest.raises(BlockedAddress):
         await http.fetch_public("https://site.example/")
+
+
+@pytest.mark.parametrize("url", ["http://[::1", "https://‥.example/"])
+async def test_a_malformed_url_becomes_fetch_error(url: str) -> None:
+    http = make_http(never_called, {})
+
+    with pytest.raises(FetchError):
+        await http.fetch_public(url)
+
+
+async def test_a_malformed_redirect_becomes_fetch_error() -> None:
+    http = make_http(
+        lambda _: httpx2.Response(302, headers={"location": "http://[::1"}),
+        {"site.example": [PUBLIC_IP]},
+    )
+
+    with pytest.raises(FetchError):
+        await http.fetch_public("https://site.example/")
+
+
+async def test_two_hosts_on_one_address_never_share_a_connection(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A reused connection would skip the second host's certificate check (E38)."""
+    writers: list[asyncio.StreamWriter] = []
+
+    async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        writers.append(writer)
+        while await reader.read(4096):
+            writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
+            await writer.drain()
+
+    server = await asyncio.start_server(serve, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    monkeypatch.setattr(http_module, "ALLOWED_PORTS", (port,))
+    monkeypatch.setattr(http_module, "is_public", lambda ip: True)
+
+    async def resolve(host: str, port: int) -> list[IPAddress]:
+        return [ipaddress.ip_address("127.0.0.1")]
+
+    http = PublicHttp(resolve=resolve)
+    try:
+        async with asyncio.timeout(5):
+            await http.fetch_public(f"http://one.example:{port}/")
+            await http.fetch_public(f"http://two.example:{port}/")
+    finally:
+        for writer in writers:
+            writer.close()
+        server.close()
+
+    assert len(writers) == 2
 
 
 async def test_gives_up_after_five_redirects() -> None:
