@@ -12,6 +12,7 @@ dependencies = [
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "rapidfuzz>=3.14.7",
+    "tldextract>=5.4.0",
     "uvicorn[standard]",
 ]
 
