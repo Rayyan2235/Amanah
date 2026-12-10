@@ -167,6 +167,7 @@ WHATSAPP_REPLIES = {
     ),
     "failure": "Something went wrong while checking this. Please send it again." + _GIVE_SAFELY,
     "off": "WhatsApp checking is not switched on yet.",
+    "rate_limited": "Too many checks from this number in a minute. Please try again shortly.",
 }
 GIVE_LABELS = {
     GiveKind.ORIGINAL_PAGE: "Give on the official page",
