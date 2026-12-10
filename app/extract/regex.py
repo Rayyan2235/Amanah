@@ -30,7 +30,8 @@ _GAP_WORD = rf"\s+(?!(?:{_READING})\b)\w[\w'-]*"
 _GIVING_LABEL = re.compile(
     r"(?:\b(?:donate|give) (?:here|at|to|via|on)|\bsponsor (?:here|at|to|via)"
     r"|\bsend (?:to|via)|\bpay (?:here|to|via)|\bpayment link|\bdonation link"
-    r"|\bto donate,? visit|\bdonate(?=\s*:))\b"
+    r"|\bto donate,? visit|\bsponsor(?:\s+\w[\w'-]*){1,6}?\s+via the link"
+    r"|\bdonate(?=\s*:))\b"
     rf"(?:{_ARROW}(?:{_GAP_WORD}){{0,4}}|(?:{_GAP_WORD}){{0,4}}(?:{_ARROW})?)\s*$",
     re.IGNORECASE,
 )
@@ -38,6 +39,12 @@ _GIVING_LABEL = re.compile(
 _EMAIL = r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
 _PHONE = r"\+?\d[\d\- ]{6,14}\d"
 _BASE58 = "[a-km-zA-HJ-NP-Z1-9]"
+_SORT_CODE = r"(?:(?<![\d-])(\d{2}-\d{2}-\d{2})|sort(?:\s*code)?\W{0,3}(\d{6}))(?![\d-])"
+_SORT_CODE_LINES_APART = re.compile(
+    r"sort(?:\s*code)?\W{0,3}(\d{2}-\d{2}-\d{2}|\d{6})(?![\d-])[^\n]*\n[^\n]*\n"
+    r"[^\S\n]*(?:a/c|acc(?:ount)?)(?:\s*(?:no\.?|number))?\W{0,3}(\d{8})(?!\d)",
+    re.IGNORECASE,
+)
 _IBAN = re.compile(
     r"(?<!\w)[A-Z]{2}\d{2}[ \-]?[A-Z0-9]{4}(?:[ \-]?(?![A-Z]{4})[A-Z0-9]{4}){1,7}"
     r"(?:[ \-]?\d[A-Z0-9]{0,3})?(?!\w)",
@@ -76,11 +83,11 @@ _PAYEE_PATTERNS: tuple[tuple[PayeeKind, re.Pattern[str]], ...] = (
     (
         PayeeKind.BANK_ACCOUNT,
         re.compile(
-            r"(?:(?<![\d-])(\d{2}-\d{2}-\d{2})|sort(?:\s*code)?\W{0,3}(\d{6}))(?![\d-])"
-            r"(?:\s|[,;:/#.]|acc(?:ount)?|no|number){1,8}?(\d{8})(?!\d)",
+            rf"{_SORT_CODE}(?:\s|[,;:/#.]|a/c|acc(?:ount)?|no|number){{1,8}}?(\d{{8}})(?!\d)",
             re.IGNORECASE,
         ),
     ),
+    (PayeeKind.BANK_ACCOUNT, _SORT_CODE_LINES_APART),
     (
         PayeeKind.BANK_ACCOUNT,
         re.compile(
@@ -130,6 +137,8 @@ def extract_regex(text: str) -> Extracted:
             raw = " ".join(masked[start:end].split())
             if pattern is _IBAN and not _plausible_iban(raw):
                 continue
+            if pattern is _SORT_CODE_LINES_APART:
+                raw = " ".join(group for group in match.groups() if group)
             found.append((start, Payee(kind=kind, raw=raw)))
             spans.append((match.start(), match.end()))
         masked = _blank(masked, spans)
