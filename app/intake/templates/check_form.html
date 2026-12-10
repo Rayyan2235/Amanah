@@ -1,15 +1,11 @@
 <div id="check" class="sheet">
   <form class="check-form" action="/check" method="post" enctype="multipart/form-data"
-        hx-post="/check" hx-encoding="multipart/form-data" hx-target="#flow" hx-swap="innerHTML"
-        hx-indicator="#checking" hx-disabled-elt="find button" hx-request='{"timeout": 35000}'
+        hx-post="/check" hx-encoding="multipart/form-data" hx-target="#flow" hx-swap="innerHTML transition:true"
+        hx-indicator="#checking" hx-disabled-elt="find button" hx-request='{"timeout": {{ request_timeout_ms }}}'
         hx-on::before-request="this.querySelectorAll('#appeal-error, [data-net-error], [data-rate-error]').forEach((line) => { line.hidden = true }); const box = this.querySelector('textarea'); box.removeAttribute('aria-invalid'); box.removeAttribute('aria-describedby')"
         hx-on::timeout="const line = this.querySelector('[data-net-error]'); const box = this.querySelector('textarea'); line.hidden = false; box.setAttribute('aria-invalid', 'true'); box.setAttribute('aria-describedby', line.id); box.focus()"
         hx-on::send-error="const line = this.querySelector('[data-net-error]'); const box = this.querySelector('textarea'); line.hidden = false; box.setAttribute('aria-invalid', 'true'); box.setAttribute('aria-describedby', line.id); box.focus()"
         hx-on::response-error="const line = this.querySelector(event.detail.xhr.status === 429 ? '[data-rate-error]' : '[data-net-error]'); const box = this.querySelector('textarea'); line.hidden = false; box.setAttribute('aria-invalid', 'true'); box.setAttribute('aria-describedby', line.id); box.focus()">
-    <div id="checking" class="checking">
-      <span class="label">Checking</span>
-      <p class="small">This takes up to 30 seconds. We are comparing photos, story, payment details and links.</p>
-    </div>
     <label class="label" for="appeal-text">The appeal</label>
     <textarea id="appeal-text" name="text" rows="4" placeholder="Paste the message or link here"{% if error %} aria-invalid="true" aria-describedby="appeal-error" autofocus{% endif %}>{{ text or "" }}</textarea>
     {% if error %}<p id="appeal-error" class="form-error small" role="alert"><span class="visually-hidden">Error: </span>{{ error }}</p>{% endif %}
@@ -29,6 +25,16 @@
         <button class="pill pill-primary" type="submit">Check this appeal <span class="chip">{% include "icons/arrow-right.svg" %}</span></button>
         <p class="small muted">No sign in. We delete your screenshot right after the check.</p>
       </div>
+    </div>
+    <div id="checking" class="checking">
+      <p><span class="label">Checking</span><span class="counter small" aria-hidden="true" data-counter data-limit="{{ check_limit_s }}" data-counting="s of up to {{ check_limit_s }} s" data-still="Still checking"></span></p>
+      <p class="small">We are comparing</p>
+      <ul class="rows small">
+        <li>Photos</li>
+        <li>Story</li>
+        <li>Payment details</li>
+        <li>Links</li>
+      </ul>
     </div>
     <p class="small examples">Try an example:
       <button class="text-link" type="submit" name="example" value="copy">a copy</button>,

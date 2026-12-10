@@ -51,6 +51,11 @@ SHARE_TEXT = "I checked an appeal with Amanah before giving. See the result: {ur
 WHATSAPP_SHARE = "https://wa.me/?text="
 # The form holds the line hidden, so htmx can show it on a 429 and keep the pasted text (8.3).
 templates.env.globals["rate_limited"] = RATE_LIMITED
+# Plan 9.5: the wait the page promises, inside the browser's own timeout for the request.
+CHECK_LIMIT_S = 30
+REQUEST_TIMEOUT_S = 35
+templates.env.globals["check_limit_s"] = CHECK_LIMIT_S
+templates.env.globals["request_timeout_ms"] = REQUEST_TIMEOUT_S * 1000
 MAX_BYTES = 8 * 1024 * 1024
 FORMATS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
 THUMB_SIDE = 480

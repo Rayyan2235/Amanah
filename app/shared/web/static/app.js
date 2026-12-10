@@ -41,3 +41,30 @@ document.addEventListener("click", async (event) => {
     copied ? 2000 : 4000,
   );
 });
+
+// Plan 9.5: a seconds counter while the check runs. It is aria-hidden, so a screen reader hears
+// "Checking" once. Its words come from the template; it stops on any end of the request.
+let counterTimer;
+
+function stopCounter() {
+  clearInterval(counterTimer);
+}
+
+document.addEventListener("htmx:beforeRequest", (event) => {
+  const counter = event.target.querySelector?.("[data-counter]");
+  if (!counter) return;
+  const limit = Number(counter.dataset.limit);
+  const started = Date.now();
+  const show = () => {
+    const seconds = Math.floor((Date.now() - started) / 1000);
+    counter.textContent =
+      seconds > limit ? counter.dataset.still : `${seconds} ${counter.dataset.counting}`;
+  };
+  stopCounter();
+  show();
+  counterTimer = setInterval(show, 1000);
+});
+
+for (const name of ["htmx:afterRequest", "htmx:timeout", "htmx:sendError", "htmx:sendAbort"]) {
+  document.addEventListener(name, stopCounter);
+}

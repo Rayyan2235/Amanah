@@ -20,8 +20,10 @@ from app.give.router import GENERAL_FALLBACK
 from app.intake import web
 from app.intake.ratelimit import LIMIT, WebLimiter, web_limiter
 from app.intake.web import (
+    CHECK_LIMIT_S,
     EXAMPLES_DIR,
     MAX_TEXT,
+    REQUEST_TIMEOUT_S,
     SHARE_TEXT,
     WHATSAPP_SHARE,
     Card,
@@ -738,3 +740,59 @@ def test_the_verdict_not_the_marks_decides_the_different_tag(
 
     assert "<mark>" not in html and "Different</span>" in html
     assert f'<dd class="small payee">{display}</dd>' in html
+
+
+def checking_block(html: str) -> str:
+    return html[html.index('<div id="checking"') : html.index('class="small examples"')]
+
+
+def test_the_checking_block_names_what_is_compared_and_never_a_step_done(
+    client: TestClient,
+) -> None:
+    """Plan 9.5: the server answers once, so nothing on the page may claim a step finished."""
+    block = checking_block(client.get("/").text)
+    rows = re.findall(r"<li>([^<]*)</li>", block)
+
+    assert "We are comparing" in block
+    assert rows == ["Photos", "Story", "Payment details", "Links"]
+    assert not re.search(
+        r"done|complete|finish|ready|\u2713|\u2714|<svg|icons/", block, re.IGNORECASE
+    )
+    assert not BANNED.search(block)
+
+
+def test_the_counter_is_hidden_from_screen_readers_and_its_numbers_come_from_code(
+    client: TestClient,
+) -> None:
+    html = client.get("/").text
+    counter = re.search(r"<span[^>]*data-counter[^>]*>", checking_block(html))
+
+    assert counter and 'aria-hidden="true"' in counter[0]
+    assert f'data-limit="{CHECK_LIMIT_S}"' in counter[0]
+    assert f'data-counting="s of up to {CHECK_LIMIT_S} s"' in counter[0]
+    assert 'data-still="Still checking"' in counter[0]
+    assert f"hx-request='{{\"timeout\": {REQUEST_TIMEOUT_S * 1000}}}'" in html
+    assert pipeline.PipelineDeps.total_budget_s < CHECK_LIMIT_S < REQUEST_TIMEOUT_S
+
+
+def test_while_checking_the_composer_stays_where_it_is(client: TestClient) -> None:
+    """Plan 9.5: the checking block sits below the Check button, so nothing above it moves."""
+    html = client.get("/").text
+
+    assert html.index("<textarea") < html.index('type="submit">Check') < html.index('id="checking"')
+    assert (
+        html.index('id="checking"') < html.index('class="small examples"') < html.index("</form>")
+    )
+
+
+def test_the_card_comes_in_with_a_view_transition_that_reduced_motion_stops(
+    client: TestClient,
+) -> None:
+    html = client.get("/").text
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    reduced = re.findall(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n\}", css, re.DOTALL)
+
+    assert 'hx-swap="innerHTML transition:true"' in html
+    assert any(
+        "::view-transition-group(*)" in rule and "animation: none" in rule for rule in reduced
+    )
