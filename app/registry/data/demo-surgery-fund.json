@@ -10,6 +10,10 @@
   ],
   "verified_by": "It is a made up demo fundraiser, not a real appeal.",
   "verified_source_url": "https://example.org/demo/surgery-fund",
-  "images": [],
+  "images": [
+    {
+      "path": "images/demo-surgery-fund-1.jpg"
+    }
+  ],
   "sample": true
 }

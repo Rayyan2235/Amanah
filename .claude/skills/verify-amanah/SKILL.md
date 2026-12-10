@@ -43,7 +43,7 @@ Over HTTP, the way a browser asks for a page:
 uv run python .claude/skills/verify-amanah/verify.py get <run-id> health health
 ```
 
-The arguments are the path (leading slash optional) and the evidence name. Today the app serves only `/health` and FastAPI's `/docs`.
+The arguments are the path (leave the leading slash out: Git Bash rewrites it to a Windows path) and the evidence name. The app serves `/health`, the paste page `/`, `/check`, `/result/{id}` and `/registry-images/...`.
 
 WhatsApp, the way Twilio posts a forwarded message:
 
@@ -59,7 +59,7 @@ It runs six steps and saves `whatsapp-transcript.json`:
 * a bad signature gets 403 and no job;
 * no log line holds the sender's number.
 
-The web flow (paste an appeal, read the result card, tap give safely) is not built yet (T3.2, T3.3). When it lands, drive it in a real browser at `http://127.0.0.1:<port>/` with the built-in browser pane, at 375 by 812 first, and save a screenshot of each screen. Write those steps into the feature files in the same change.
+The web flow: drive it in Chrome with Claude in Chrome, at 375 by 812 first and then 1280 by 800, and save a screenshot of each screen. The steps are in `features/check-an-appeal.md`.
 
 ## Evidence
 
