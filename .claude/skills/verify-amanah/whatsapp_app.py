@@ -149,6 +149,10 @@ def create_app(run_dir: Path, port: int) -> FastAPI:
     return app
 
 
+def serve(run_dir: Path, port: int) -> None:
+    """Serve like the deploy: no access log, so no client addresses in server.log (E55, E57)."""
+    uvicorn.run(create_app(run_dir, port), host="127.0.0.1", port=port, access_log=False)
+
+
 if __name__ == "__main__":
-    run_dir, port = Path(sys.argv[1]), int(sys.argv[2])
-    uvicorn.run(create_app(run_dir, port), host="127.0.0.1", port=port)
+    serve(Path(sys.argv[1]), int(sys.argv[2]))
