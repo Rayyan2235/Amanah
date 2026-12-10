@@ -25,8 +25,8 @@ def make_http(handler: Handler, dns: dict[str, list[str]], max_bytes: int = 256_
     async def resolve(host: str, port: int) -> list[IPAddress]:
         return [ipaddress.ip_address(ip) for ip in dns[host]]
 
-    client = httpx2.AsyncClient(transport=httpx2.MockTransport(handler))
-    return PublicHttp(client=client, resolve=resolve, max_bytes=max_bytes)
+    transport = httpx2.MockTransport(handler)
+    return PublicHttp(transport=transport, resolve=resolve, max_bytes=max_bytes)
 
 
 def never_called(request: httpx2.Request) -> httpx2.Response:
@@ -51,6 +51,7 @@ def never_called(request: httpx2.Request) -> httpx2.Response:
         "::7f00:1",
         "fec0::1",
         "2002:7f00:1::",
+        "::ffff:0:7f00:1",
     ],
 )
 async def test_refuses_hosts_that_resolve_to_internal_addresses(ip: str) -> None:
@@ -229,9 +230,7 @@ async def test_unresolvable_host_becomes_fetch_error() -> None:
     async def resolve(host: str, port: int) -> list[IPAddress]:
         raise OSError("no such host")
 
-    http = PublicHttp(
-        client=httpx2.AsyncClient(transport=httpx2.MockTransport(never_called)), resolve=resolve
-    )
+    http = PublicHttp(transport=httpx2.MockTransport(never_called), resolve=resolve)
 
     with pytest.raises(FetchError):
         await http.fetch_public("https://nowhere.example/")

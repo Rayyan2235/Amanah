@@ -6,6 +6,8 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi",
     "httpx2>=2.18.1",
+    "imagehash>=4.3.2",
+    "pillow>=13.0.0",
     "psycopg[binary]>=3.3.10",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
@@ -15,7 +17,6 @@ dependencies = [
 [dependency-groups]
 dev = [
     "import-linter",
-    "pillow>=13.0.0",
     "pre-commit",
     "pyright",
     "pytest",
