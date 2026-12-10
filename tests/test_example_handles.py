@@ -17,7 +17,7 @@ EMAIL_DOMAIN = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
 BARE_HOST = re.compile(
     r"(?<![\w@./-])((?:[a-z0-9-]+\.)+"
     r"(?:com|org|net|io|co|me|app|xyz|info|biz|dev|ai|uk|us|ly|gg|link|site|online|shop|store"
-    r"|help|care|charity|foundation|fund|ngo|page|be|ca|au|pk|ps|sd|tr"
+    r"|help|care|charity|foundation|fund|ngo|page|be|ca|au|pk|ps|sd|tr|my|sa|ae|ng|bd|eg|jo|lb"
     r"|example|test|invalid|localhost))(?![\w.-])",
     re.IGNORECASE,
 )
@@ -98,7 +98,8 @@ def hosts_in(text: str) -> Iterator[str]:
             yield host
     for match in BARE_HOST.finditer(text):
         host = match.group(1)
-        if not host.rsplit(".", 1)[1].isupper():
+        constant_attribute = host.rsplit(".", 1)[1].isupper() and not host.isupper()
+        if not constant_attribute:
             yield host
 
 
@@ -138,6 +139,13 @@ def test_domain_guard_reads_bare_hosts_and_skips_ports_ips_and_placeholders() ->
     text = (
         '"https://site.example:8443/x" http://[::1]:80 https://{PUBLIC_IP}/ '
         'http://127.0.0.1:9 one.example:{port} "\\ngofundme-help.xyz/f/x" logging.INFO'
+        " GOFUNDME-HELP.COM/f/x donate-help.my CheckName.LINK"
     )
 
-    assert list(hosts_in(text)) == ["site.example", "one.example", "gofundme-help.xyz"]
+    assert list(hosts_in(text)) == [
+        "site.example",
+        "one.example",
+        "gofundme-help.xyz",
+        "GOFUNDME-HELP.COM",
+        "donate-help.my",
+    ]
