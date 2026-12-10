@@ -15,6 +15,7 @@ from app.pipeline import build_deps, charity_not_built
 from app.registry.loader import Registry
 from app.shared.config import Settings
 from app.verdict.codes import VerdictCode
+from eval import cases as eval_cases
 from eval import run_eval
 from eval.cases import (
     TEST_SET_DIR,
@@ -275,7 +276,72 @@ def test_a_recorded_page_is_read_from_its_file_under_the_test_set(tmp_path: Path
 
     assert page.body(tmp_path) == "<p>Charity number 1</p>"
     assert run_eval.recorded_http_answer("https://example.org/x").body() is None
-    assert all(response.body_path is None for response in load_recorded_http().values())
+
+
+REGISTER = "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-"
+CHARITY_PAGES = [
+    ("328158", "328158", "ISLAMIC RELIEF WORLDWIDE", "http://www.islamic-relief.org"),
+    ("1176462", "5103301", "MUSLIM AID", "http://www.muslimaid.org"),
+    ("1154288", "5038915", "HUMAN APPEAL", "http://www.humanappeal.org.uk"),
+    ("1128341", "4040078", "PENNY APPEAL", "http://www.pennyappeal.org"),
+]
+
+
+@pytest.mark.parametrize(("number", "organisation", "name", "website"), CHARITY_PAGES)
+def test_the_recorded_register_pages_answer_each_charity_case(
+    number: str, organisation: str, name: str, website: str
+) -> None:
+    search = run_eval.recorded_http_answer(
+        f"{REGISTER}/results/page/1/delta/20/keywords/{number}"
+    ).body()
+    contact = run_eval.recorded_http_answer(
+        f"{REGISTER}/charity-details/{organisation}/contact-information"
+    ).body()
+
+    assert search is not None and contact is not None
+    assert f'colspan="1">{number}</td>' in search
+    assert f"charity-details/{organisation}?" in search and f">{name}</a>" in search
+    assert f"<title>{name} - {number}</title>" in contact
+    assert f'href="{website}"' in contact
+    assert "trustee" not in (search + contact).lower()
+
+
+def test_every_charity_case_number_has_a_recorded_register_page() -> None:
+    numbers = {number for number, *_ in CHARITY_PAGES}
+    charity_cases = [case for case in load_cases() if Need.CHARITY_CHECK in case.needs]
+
+    assert charity_cases
+    assert all(any(number in case.text for number in numbers) for case in charity_cases)
+
+
+def test_a_recorded_body_file_that_is_missing_stops_the_loader(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    recorded = tmp_path / "recorded_http.json"
+    recorded.write_text(
+        '[{"url": "https://register.example/charity/1", "status": 200,'
+        ' "final_url": "https://register.example/charity/1",'
+        ' "body_path": "recorded/gone.html"}]',
+        "utf-8",
+    )
+    monkeypatch.setattr(eval_cases, "TEST_SET_DIR", tmp_path)
+    monkeypatch.setattr(eval_cases, "RECORDED_HTTP_FILE", recorded)
+
+    with pytest.raises(ValueError, match="recorded bodies missing under eval/test_set/"):
+        load_recorded_http()
+
+
+@pytest.mark.parametrize("body_path", ["", "   "])
+def test_an_empty_body_path_is_refused(body_path: str) -> None:
+    with pytest.raises(ValidationError, match="body_path must name a file"):
+        RecordedResponse.model_validate(
+            {
+                "url": "https://register.example/charity/1",
+                "status": 200,
+                "final_url": "https://register.example/charity/1",
+                "body_path": body_path,
+            }
+        )
 
 
 @pytest.mark.parametrize(

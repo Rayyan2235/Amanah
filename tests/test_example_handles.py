@@ -56,6 +56,8 @@ REAL_DOMAINS_NAMED_ON_PURPOSE = (
     "unicefusa.org",
     "gofundraise.com.au",
     "gofundme.co.uk",
+    "charitycommission.gov.uk",
+    "muslimhands.org.uk",
 )
 REAL_HOST_PATH = re.compile(
     r"(?<![\w.-])((?:[\w-]+\.)*(?:"
@@ -84,6 +86,7 @@ PLATFORM_OWN_PAGES = (
     ("launchgood.com", "/discover"),
     ("paypal.com", "/donate"),
     ("paypal.com", "/us/"),
+    ("register-of-charities.charitycommission.gov.uk", "/en/charity-search/"),
 )
 
 
