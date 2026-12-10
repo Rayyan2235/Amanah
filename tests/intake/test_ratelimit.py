@@ -1,18 +1,12 @@
-"""Plan section 8.7 tests 1 to 9, with an injected clock. Tests 10 to 12 are in test_whatsapp.py,
-13 in tests/verdict/test_banned_words.py and 14 in test_ratelimit_db.py.
-
-Tests 8 and 9 drive a stand-in for POST /check until #30 brings the real one.
+"""Plan section 8.7 tests 1 to 7, with an injected clock. Tests 8 and 9 drive POST /check in
+tests/intake/test_web.py, 10 to 12 are in test_whatsapp.py, 13 in test_banned_words.py and
+test_web.py, and 14 in test_ratelimit_db.py.
 """
 
-import logging
-from typing import Annotated
-
 import pytest
-from fastapi import Depends, FastAPI, Request
-from fastapi.responses import PlainTextResponse, Response
-from fastapi.testclient import TestClient
+from fastapi import Request
 
-from app.intake.ratelimit import LIMIT, RollingLimiter, WebLimiter, visitor_address, web_limiter
+from app.intake.ratelimit import LIMIT, RollingLimiter, WebLimiter, visitor_address
 
 VISITOR = "203.0.113.9"
 FORGED = "198.51.100.7"
@@ -146,62 +140,3 @@ def test_keys_with_nothing_left_in_the_window_are_dropped(clock: Clock) -> None:
     limiter.hit("late")
 
     assert len(limiter) == 1
-
-
-def stand_in_for_check(calls: list[str]) -> FastAPI:
-    """The order POST /check keeps: the limiter first, before the body or the pipeline."""
-    stub = FastAPI()
-
-    @stub.post("/check")
-    async def check(
-        request: Request, limiter: Annotated[WebLimiter, Depends(web_limiter)]
-    ) -> Response:
-        refused = limiter.hit(request)
-        if refused is not None:
-            headers = {"Retry-After": str(refused.retry_after_s)}
-            return PlainTextResponse("too many", status_code=429, headers=headers)
-        calls.append((await request.body()).decode())
-        return PlainTextResponse("checked")
-
-    return stub
-
-
-@pytest.fixture
-def calls() -> list[str]:
-    return []
-
-
-def test_8_the_21st_example_check_from_one_address_is_refused(calls: list[str]) -> None:
-    stub = stand_in_for_check(calls)
-    limiter = WebLimiter()
-    stub.dependency_overrides[web_limiter] = lambda: limiter
-    client = TestClient(stub)
-
-    statuses = [
-        client.post(
-            "/check",
-            data={"example": "copy"},
-            headers={"x-forwarded-for": f"192.0.2.{i}, {VISITOR}"},
-        ).status_code
-        for i in range(LIMIT + 1)
-    ]
-
-    assert statuses == [200] * LIMIT + [429]
-    assert calls == ["example=copy"] * LIMIT
-
-
-def test_9_a_refusal_logs_no_address(calls: list[str], caplog: pytest.LogCaptureFixture) -> None:
-    stub = stand_in_for_check(calls)
-    limiter = WebLimiter()
-    stub.dependency_overrides[web_limiter] = lambda: limiter
-    client = TestClient(stub)
-    with caplog.at_level(logging.DEBUG):
-        responses = [
-            client.post("/check", data={"example": "copy"}, headers={"x-forwarded-for": VISITOR})
-            for _ in range(LIMIT + 1)
-        ]
-
-    assert responses[-1].status_code == 429
-    assert int(responses[-1].headers["retry-after"]) >= 1
-    assert "rate limited (web)" in caplog.text
-    assert VISITOR not in caplog.text
