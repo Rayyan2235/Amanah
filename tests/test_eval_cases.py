@@ -22,7 +22,7 @@ def test_test_set_has_the_fd_buckets_plus_planner_a_copies() -> None:
         Bucket.ALTERED_COPY: 8,
         Bucket.REAL: 6,
         Bucket.REGISTERED_CHARITY: 4,
-        Bucket.UNKNOWN: 6,
+        Bucket.UNKNOWN: 7,
     }
 
 
