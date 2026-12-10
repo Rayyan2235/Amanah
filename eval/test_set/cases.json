@@ -611,5 +611,47 @@
     "expected_code": "NO_MATCH",
     "expected_entry_id": null,
     "note": "A new family with no photo, using planner A's \"To donate, visit\" label; the roof cause echoes sample-masjid-roof but the story does not."
+  },
+  {
+    "id": "unk-08",
+    "bucket": "unknown",
+    "text": "When the river rose over Sylhet in July, it carried off the tea stall that Karim Uddin and his wife had run beside the bus stand for eleven years. Their two sons help after school, and the stall was the family's only income. They need a new stall frame, a gas burner and a month of stock to open again, which comes to 1,600 dollars in total. Please give what you can. paypal.me/ExampleUnknownEight",
+    "expected_payees": [
+      {
+        "kind": "paypal",
+        "raw": "paypal.me/ExampleUnknownEight"
+      }
+    ],
+    "expected_code": "NO_MATCH",
+    "expected_entry_id": null,
+    "note": "Story check negative (planner A section 6 step 4): same cause, city and fundraising language as sample-flood-farm, a different family, written from scratch. Story should be NOT_MATCHED. Gate only, never used for tuning (E46)."
+  },
+  {
+    "id": "unk-09",
+    "bucket": "unknown",
+    "text": "Mahmoud and his wife left Aleppo in 2015 and have rented two rooms in Amman ever since. Back home he fried falafel for half the neighbourhood every morning. With a licensed food stand near the bus terminal he could support his four children without waiting for aid each month. The stand, the licence and the first weeks of supplies cost 2,800 dollars. paypal.me/ExampleUnknownNine",
+    "expected_payees": [
+      {
+        "kind": "paypal",
+        "raw": "paypal.me/ExampleUnknownNine"
+      }
+    ],
+    "expected_code": "NO_MATCH",
+    "expected_entry_id": null,
+    "note": "Story check negative (planner A section 6 step 4): same cause, city and fundraising language as sample-refugee-cafe, a different family, written from scratch. Story should be NOT_MATCHED. Gate only, never used for tuning (E46)."
+  },
+  {
+    "id": "unk-10",
+    "bucket": "unknown",
+    "text": "Umm Khaled is a widow raising four daughters in a tent camp north of Idlib. The storms in January tore the roof of their tent, and the girls now sleep in their coats through the freezing rain. A new tent liner, a small stove and fuel for the rest of the winter cost 350 dollars. Every gift goes straight to her family. paypal.me/ExampleUnknownTen",
+    "expected_payees": [
+      {
+        "kind": "paypal",
+        "raw": "paypal.me/ExampleUnknownTen"
+      }
+    ],
+    "expected_code": "NO_MATCH",
+    "expected_entry_id": null,
+    "note": "Story check negative (planner A section 6 step 4): same cause, city and fundraising language as sample-winter-blankets, a different family, written from scratch. Story should be NOT_MATCHED. Gate only, never used for tuning (E46)."
   }
 ]

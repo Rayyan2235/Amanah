@@ -239,9 +239,9 @@ def test_l28_bank_details_match_their_entry() -> None:
             "crypto:0x1234567890123456789012345678901234567890",
         ),
         (
-            (CU, "https://www.gofundme.com/f/help-123456789012"),
-            "gofundme.com/f/help-123456789012",
-            "gofundme:help-123456789012",
+            (CU, "https://www.gofundme.com/f/example-123456789012"),
+            "gofundme.com/f/example-123456789012",
+            "gofundme:example-123456789012",
         ),
         (
             (PP, "paypal.me/example123456789012"),

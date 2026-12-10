@@ -13,6 +13,7 @@ dependencies = [
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "python-multipart>=0.0.34",
+    "rapidfuzz>=3.14.7",
     "uvicorn[standard]",
 ]
 
