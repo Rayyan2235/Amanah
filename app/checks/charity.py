@@ -24,10 +24,10 @@ _CONTACT = f"https://{REGISTER_HOST}/en/charity-search/-/charity-details/{{}}/co
 _NOT_THE_CHARITY = ("gov.uk", "nationalarchives.gov.uk", "smartsurvey.co.uk")
 _LINK_PAYEES = (PayeeKind.CAMPAIGN_URL, PayeeKind.PAYPAL)
 
-# "registered charity", "charity registered", "charity registration", or "charity" straight
-# before number, no or reg ("our charity, number one" is not a label).
+# "registered charity", "charity registered", "charity registration", "charity commission", or
+# "charity" straight before number, no or reg ("our charity, number one" is not a label).
 _LABEL = (
-    r"(?:registered\s+charity|charity\s+regist(?:ered|ration)"
+    r"(?:registered\s+charity|charity\s+regist(?:ered|ration)|charity\s+commission"
     r"|charity\s+(?:number|no|reg)\b\.?)"
 )
 # Up to 6 words may sit between the label and the number ("in England and Wales no"), but only
