@@ -1,0 +1,23 @@
+{
+  "id": "lg-yemen-mercy-bakery",
+  "name": "Send Fresh Bread to Yemeni Families with Only $10!",
+  "cause": "yemen",
+  "story_text": "Deliver Fresh Bread Daily to Needy Families in Yemen with Mercy Bakery's 8 Locations\nYemen, a country of breathtaking landscapes and rich history, is now a land of struggle and hardship. Years of conflict have left millions without basic necessities. Families face the harsh reality of scarcity, where food is a daily challenge and hunger is a constant companion. In the midst of these struggles, Mercy Bakery stands as a beacon of hope, bringing sustenance and comfort to those in dire need.\nWith eight locations strategically placed across Yemen, Mercy Bakery is dedicated to providing daily hot meals and fresh bread to families who need it most. Last year, thanks to the incredible generosity of our supporters, we were able to distribute over 9 million loaves of bread. This achievement is not just a number; it represents millions of moments of relief, joy, and gratitude for families who might have otherwise gone to bed hungry.\nTo express our heartfelt thanks, we are excited to introduce you to Bread4Good, making a lasting impact on the lives of Yemen's most vulnerable.\nFor as little as $10 a month, you can help bake 25 loaves of bread. Think about it—most of the time, a single lunch out costs more than $10. By choosing to donate this amount monthly, you can provide 250 loaves of bread for some of the world's poorest people. This small sacrifice can make a monumental difference in Yemen, where it can mean the difference between a night of hunger and a night with a full stomach.",
+  "official_url": "https://www.launchgood.com/v4/campaign/bread_4_good",
+  "payees": [
+    "https://www.launchgood.com/v4/campaign/bread_4_good"
+  ],
+  "verified_by": "It is a LaunchGood campaign that LaunchGood screens before it goes live.",
+  "verified_source_url": "https://www.launchgood.com/v4/campaign/bread_4_good",
+  "images": [
+    {
+      "source_url": "https://pmedia.launchgood.com/231711/send_fresh_bread_to_yemeni_families_with_only_10_MB%20%285%29-835x627.png",
+      "phashes": {
+        "full": "859d8bd2481b9ee9",
+        "square": "889d8ab64e189f7a",
+        "portrait": "849bd3b44d1b965a"
+      }
+    }
+  ],
+  "sample": false
+}

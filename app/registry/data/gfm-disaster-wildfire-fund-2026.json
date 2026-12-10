@@ -1,0 +1,24 @@
+{
+  "id": "gfm-disaster-wildfire-fund-2026",
+  "name": "2026 Wildfire Relief Fund",
+  "cause": "disaster",
+  "story_text": "Wildfires that strike quickly and burn out of control have become increasingly common in the western United States. These fires claim lives, destroy homes and property, and expose communities to harmful smoke. Each year, hundreds of people create fundraisers on the GoFundMe platform asking for help in the wake of a destructive wildfire.\n\nThis fund was created to provide direct relief to people in need after a wildfire. Your tax-deductible donation will ensure this fund can support as many people as possible as soon as a disaster strikes. We send critical cash grants directly to people who need help recovering from the impact of a wildfire.\n\nFor more information, click here to review a one-pager about this fund's impact over past years.\n\nCurrent Need\n\nAugust 2026- We responded to the fires that burned across Spokane County, Washington. Donations raised were delivered to over 170 verified people and families who personally lost their homes. GoFundMe gave $100k to make these grants possible. We delivered 30 grants to those impacted by the Hawk Fire which burned in Nevada.\n\nJuly 2026 - We fundraised in response to the Aspen Acres Fire that burned in Colorado. Donations raised were be delivered to over 50 verified people impacted. GoFundMe gave $50k, enabling us to quickly begin granting.\n\nApril 2026- We activated to support the individuals and families impacted by the wildfires that burned across Georgia.",
+  "official_url": "https://www.gofundme.com/f/wildfire-relief-fund-2026",
+  "payees": [
+    "https://www.gofundme.com/f/wildfire-relief-fund-2026",
+    "https://www.gofundme.org/off-platform-donations/"
+  ],
+  "verified_by": "It is a GoFundMe.org fund, and the page shows EIN 81-2279757.",
+  "verified_source_url": "https://www.gofundme.com/f/wildfire-relief-fund-2026",
+  "images": [
+    {
+      "source_url": "https://images.gofundme.com/rNKuC_k-ouycLSHj2nsuFyOmD-Q=/1200x900/https://d2g8igdw686xgo.cloudfront.net/98007201_1767722086405390_r.png",
+      "phashes": {
+        "full": "c4831b7c46cfbc13",
+        "square": "e5c21b3de4861f31",
+        "portrait": "eed4113be5c41a39"
+      }
+    }
+  ],
+  "sample": false
+}
