@@ -1,0 +1,92 @@
+"""The domains C4 trusts: the platforms the normaliser knows, charities, and registry entries.
+
+Spec: planner A section 4, "Known domains".
+"""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+
+import tldextract
+
+from app.extract.normalize import CAMPAIGN_HOSTS, PAYMENT_HOSTS
+from app.registry.models import RegistryEntry
+
+CHARITY_DOMAINS = (
+    "islamic-relief.org",
+    "islamic-relief.org.uk",
+    "irusa.org",
+    "pcrf.net",
+    "unrwa.org",
+    "msf.org",
+    "doctorswithoutborders.org",
+    "icrc.org",
+    "redcross.org",
+    "unicef.org",
+    "savethechildren.org",
+    "muslimhands.org.uk",
+    "pennyappeal.org",
+    "humanappeal.org.uk",
+    "hhrd.org",
+    "icnarelief.org",
+    "zakat.org",
+    "mercyusa.org",
+    # The same charities' country and international sites, each opened before it was added.
+    "redcross.org.uk",
+    "unicef.org.uk",
+    "unicefusa.org",
+    "savethechildren.org.uk",
+    "savethechildren.net",
+    "msf.fr",
+    "msf.org.uk",
+    "doctorswithoutborders.ca",
+    "muslimhands.org",
+    "pennyappealusa.org",
+    "humanappealusa.org",
+    "islamicreliefcanada.org",
+)
+PLATFORM_DOMAINS = (*CAMPAIGN_HOSTS, *PAYMENT_HOSTS, "gofund.me", "gofundraise.com.au")
+
+# The bundled suffix list only: no download and no cache file at start up.
+_EXTRACT = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None)
+
+
+@dataclass(frozen=True)
+class HostParts:
+    subdomain: str
+    label: str
+    domain: str
+
+    @property
+    def suffix(self) -> str:
+        return self.domain.removeprefix(f"{self.label}.")
+
+
+@dataclass(frozen=True)
+class KnownDomains:
+    domains: frozenset[str]
+    by_label: Mapping[str, str]
+    platforms: frozenset[str] = frozenset(PLATFORM_DOMAINS)
+
+
+def host_parts(host: str) -> HostParts:
+    """A made up or reserved ending (.example, .test) counts as the suffix, so the platform name
+    in gofundme-help.example stays in the label instead of hiding in a subdomain."""
+    host = host.lower().rstrip(".")
+    parts = _EXTRACT(host)
+    if parts.ipv4 or ":" in host:
+        return HostParts("", host, host)
+    if parts.suffix:
+        return HostParts(parts.subdomain, parts.domain, f"{parts.domain}.{parts.suffix}")
+    labels = host.split(".")
+    if len(labels) < 2:
+        return HostParts("", host, host)
+    return HostParts(".".join(labels[:-2]), labels[-2], ".".join(labels[-2:]))
+
+
+def known_domains(entries: Sequence[RegistryEntry]) -> KnownDomains:
+    registry = (host_parts(entry.official_url.host or "").domain for entry in entries)
+    domains = frozenset((*PLATFORM_DOMAINS, *CHARITY_DOMAINS, *registry))
+    by_label: dict[str, str] = {}
+    for domain in sorted(domains):
+        by_label.setdefault(host_parts(domain).label, domain)
+    return KnownDomains(domains=domains, by_label=by_label)
