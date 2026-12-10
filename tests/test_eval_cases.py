@@ -14,12 +14,12 @@ from eval.cases import (
 COPY_BUCKETS = {Bucket.EXACT_COPY, Bucket.ALTERED_COPY}
 
 
-def test_test_set_has_the_fd_buckets_plus_two_planner_a_copies() -> None:
+def test_test_set_has_the_fd_buckets_plus_planner_a_copies() -> None:
     counts = Counter(case.bucket for case in load_cases())
 
     assert counts == {
         Bucket.EXACT_COPY: 10,
-        Bucket.ALTERED_COPY: 6,
+        Bucket.ALTERED_COPY: 8,
         Bucket.REAL: 6,
         Bucket.REGISTERED_CHARITY: 4,
         Bucket.UNKNOWN: 6,
@@ -97,7 +97,7 @@ def test_copy_image_fixtures_pair_each_copy_image_with_its_source_entry() -> Non
     fixtures = copy_image_fixtures()
 
     assert {fixture.alteration is None for fixture in fixtures} == {True, False}
-    assert len({fixture.case_id for fixture in fixtures if fixture.alteration}) == 6
+    assert len({fixture.case_id for fixture in fixtures if fixture.alteration}) == 8
     for fixture in fixtures:
         assert fixture.path.is_file()
         assert fixture.entry is not None
