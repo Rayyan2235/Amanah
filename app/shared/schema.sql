@@ -53,6 +53,8 @@ create table if not exists check_result (
 -- Databases made before give_kind and give_detail existed; /result/{id} re-renders the give label.
 alter table check_result add column if not exists give_kind text;
 alter table check_result add column if not exists give_detail text;
+-- Example button submissions are left out of the stats page (plan section 7.3).
+alter table appeal add column if not exists example boolean not null default false;
 
 create table if not exists vetter_queue (
     id bigint generated always as identity primary key,
