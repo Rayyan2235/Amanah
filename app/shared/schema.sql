@@ -26,6 +26,7 @@ create table if not exists appeal (
     id bigint generated always as identity primary key,
     channel text not null check (channel in ('web', 'whatsapp', 'eval')),
     sender_hash text,
+    example boolean not null default false,
     created_at timestamptz not null default now()
 );
 
@@ -53,7 +54,7 @@ create table if not exists check_result (
 -- Databases made before give_kind and give_detail existed; /result/{id} re-renders the give label.
 alter table check_result add column if not exists give_kind text;
 alter table check_result add column if not exists give_detail text;
--- Example button submissions are left out of the stats page (plan section 7.3).
+-- Databases made before example existed; the stats page leaves example submissions out.
 alter table appeal add column if not exists example boolean not null default false;
 
 create table if not exists vetter_queue (
