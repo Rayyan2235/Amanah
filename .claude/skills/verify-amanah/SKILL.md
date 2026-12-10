@@ -15,7 +15,7 @@ Feature map: `features/README.md`. Use the feature names from there when you rep
 uv run python .claude/skills/verify-amanah/verify.py launch
 ```
 
-Starts `uvicorn app.main:app` on a free port on 127.0.0.1, waits until `GET /health` answers 200 (at most 30 s) and prints the run id. The pid and port go to `.verify/<run-id>/server.json`, server output to `server.log`. No secrets are needed: every secret in `app/shared/config.py` is optional. Each run gets its own port, so two runs can go side by side.
+Starts `uvicorn app.main:app` on a free port on 127.0.0.1, waits until `GET /health` answers 200 and prints the run id. Start up builds the pipeline's indexes, which takes 16 s or more, so it waits at most 180 s. It stops waiting at once if the server exits. The pid and port go to `.verify/<run-id>/server.json`, server output to `server.log`. No secrets are needed: every secret in `app/shared/config.py` is optional. Each run gets its own port, so two runs can go side by side.
 
 If launch fails, read `.verify/<run-id>/server.log`, then run Cleanup.
 
