@@ -51,6 +51,12 @@ REAL_DOMAINS_NAMED_ON_PURPOSE = (
     "muslimaid.org",
     "humanappeal.org.uk",
     "pennyappeal.org",
+    "redcross.org.uk",
+    "redcross.ca",
+    "unicefusa.org",
+    "gofundraise.com.au",
+    "gofundme.co.uk",
+    "launchgood.org",
 )
 
 
