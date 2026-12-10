@@ -3,14 +3,19 @@
 The twilio package is only for the webhook's signature check, so these are plain HTTP calls.
 """
 
+from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
+from urllib.parse import urljoin
 
 from app.pipeline import settle
-from app.shared.config import Settings
-from app.shared.http import new_client
+from app.shared.config import TWILIO_API, Settings
+from app.shared.http import REDIRECT_CODES, HttpClient, PublicHttp, new_client
 
-API = "https://api.twilio.com/2010-04-01/Accounts/{sid}"
+API = TWILIO_API + "/Accounts/{sid}"
 MAX_MEDIA_BYTES = 8_000_000
+
+# One GET with our credentials and no redirect followed: status, Location header, body.
+AuthGet = Callable[[str, tuple[str, str]], Awaitable[tuple[int, str | None, bytes]]]
 
 
 class TwilioError(Exception):
@@ -34,35 +39,53 @@ class TwilioApi(Protocol):
 
 
 class RestTwilio:
-    def __init__(self, settings: Settings, timeout_s: float = 10.0) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        timeout_s: float = 10.0,
+        *,
+        auth_get: AuthGet | None = None,
+        public: HttpClient | None = None,
+    ) -> None:
+        self._settings = settings
         self._sid = settings.require("twilio_account_sid")
         self._auth = (self._sid, settings.require("twilio_auth_token"))
         self._from = settings.require("twilio_whatsapp_from")
         self._api = API.format(sid=self._sid)
         self._client = new_client(timeout_s)
+        self._auth_get = auth_get or self._get_with_auth
+        # Twilio's CDN hop is fetched as any stranger's link: no credentials, no internal address.
+        self._public = public or PublicHttp(timeout_s=timeout_s, max_bytes=MAX_MEDIA_BYTES + 1)
 
     async def download_media(self, url: str) -> bytes:
-        """Twilio needs auth on media; httpx drops the header if a redirect leaves the host."""
-
-        async def read() -> bytes:
-            async with self._client.stream(
-                "GET", url, auth=self._auth, follow_redirects=True
-            ) as response:
-                if response.status_code >= 400:
-                    raise TwilioError(response.status_code)
-                body = bytearray()
-                async for chunk in response.aiter_bytes():
-                    body += chunk
-                    if len(body) > MAX_MEDIA_BYTES:
-                        raise ValueError(f"media over {MAX_MEDIA_BYTES} bytes")
-                return bytes(body)
-
-        got = await settle(read())
-        if isinstance(got, TwilioError | ValueError):
-            raise got
+        """Our credentials go only to Twilio's media URL; its redirect to the CDN gets none."""
+        if not self._settings.is_twilio_media(url):
+            raise TwilioError(None)
+        got = await settle(self._auth_get(url, self._auth))
         if isinstance(got, Exception):
             raise TwilioError(None) from got
-        return got
+        status, location, body = got
+        if status in REDIRECT_CODES and location:
+            fetched = await settle(self._public.fetch_public(urljoin(url, location)))
+            if isinstance(fetched, Exception):
+                raise TwilioError(None) from fetched
+            status, body = fetched.status, fetched.body
+        if status >= 300:
+            raise TwilioError(status)
+        if len(body) > MAX_MEDIA_BYTES:
+            raise ValueError(f"media over {MAX_MEDIA_BYTES} bytes")
+        return body
+
+    async def _get_with_auth(
+        self, url: str, auth: tuple[str, str]
+    ) -> tuple[int, str | None, bytes]:
+        async with self._client.stream("GET", url, auth=auth) as response:
+            body = bytearray()
+            async for chunk in response.aiter_bytes():
+                body += chunk
+                if len(body) > MAX_MEDIA_BYTES:
+                    break
+            return response.status_code, response.headers.get("location"), bytes(body)
 
     async def send_message(self, to: str, body: str) -> None:
         await self._call(

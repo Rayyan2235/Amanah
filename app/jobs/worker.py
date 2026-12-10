@@ -25,18 +25,19 @@ from app.pipeline import (
     Appeal,
     Channel,
     CheckResult,
-    build_deps,
+    PipelineDeps,
     check_appeal,
     save_check_result,
     settle,
 )
-from app.registry.loader import load_registry
 from app.shared.config import Settings
 from app.shared.db import connect
 from app.shared.logging import get_logger
 from app.verdict.templates import WHATSAPP_REPLIES, to_whatsapp_text
 
 BUDGET_S = 25.0
+# A running job younger than this may still be finishing on the old VM during a redeploy.
+CUT_OFF_AFTER_S = BUDGET_S + 30
 POLL_S = 2.0
 TASKS = 2
 _LOG = get_logger(__name__)
@@ -62,7 +63,8 @@ class JobStore(Protocol):
         ...
 
     async def cut_off(self) -> list[Job]:
-        """Jobs a restart cut off: running, or queued for over 10 minutes. Marked failed."""
+        """Jobs a restart cut off, marked failed: running past CUT_OFF_AFTER_S since they were
+        taken, or queued for over 10 minutes."""
         ...
 
 
@@ -206,9 +208,11 @@ class PostgresJobs:
     async def cut_off(self) -> list[Job]:
         async with await connect() as conn:
             cursor = await conn.execute(
-                "update job set status = 'failed', updated_at = now() where status = 'running'"
+                "update job set status = 'failed', updated_at = now()"
+                " where (status = 'running' and updated_at < now() - make_interval(secs => %s))"
                 " or (status = 'queued' and created_at < now() - interval '10 minutes')"
-                " returning id, message_sid, payload"
+                " returning id, message_sid, payload",
+                (CUT_OFF_AFTER_S,),
             )
             rows = await cursor.fetchall()
             await conn.commit()
@@ -228,17 +232,15 @@ def whatsapp_ready(settings: Settings) -> bool:
     return has and bool(settings.public_base_url)
 
 
-async def start(settings: Settings) -> tuple[list[asyncio.Task[None]], Callable[[], None] | None]:
+async def start(
+    settings: Settings, deps: PipelineDeps
+) -> tuple[list[asyncio.Task[None]], Callable[[], None] | None]:
     """Recover cut off jobs, then start the worker tasks; returns them and the wake call.
 
-    Without its settings, or if the check cannot be set up, no worker starts and the web page
-    keeps working.
+    deps is the app's one PipelineDeps, shared with the web page, so indexes load once.
+    Without its settings no worker starts, and the web page keeps working.
     """
     if not whatsapp_ready(settings):
-        return [], None
-    deps = await settle(asyncio.to_thread(build_deps, settings, load_registry()))
-    if isinstance(deps, Exception):
-        _LOG.error("WhatsApp worker not started after %s", type(deps).__name__)
         return [], None
     worker = Worker(PostgresJobs(), RestTwilio(settings), partial(check_appeal, deps=deps))
     await worker.recover()

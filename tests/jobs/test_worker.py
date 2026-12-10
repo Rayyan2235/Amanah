@@ -16,8 +16,8 @@ from app.extract.schema import Extracted
 from app.give.router import GENERAL_FALLBACK
 from app.jobs.twilio import TwilioError
 from app.jobs.worker import Job, Worker, start
-from app.pipeline import Appeal, Channel, CheckResult
-from app.registry.loader import load_registry
+from app.pipeline import Appeal, Channel, CheckResult, build_deps
+from app.registry.loader import Registry, load_registry
 from app.registry.models import RegistryEntry
 from app.shared.config import Settings
 from app.verdict import GiveKind, VerdictCode, decide, render
@@ -345,7 +345,8 @@ def test_15_every_card_fits_in_one_whatsapp_message(code: VerdictCode, kind: Giv
 
 
 async def test_without_its_settings_no_worker_starts() -> None:
-    assert await start(Settings(public_base_url="")) == ([], None)
+    settings = Settings(public_base_url="")
+    assert await start(settings, build_deps(settings, Registry(()))) == ([], None)
 
 
 async def test_a_job_that_raises_does_not_stop_the_loop() -> None:

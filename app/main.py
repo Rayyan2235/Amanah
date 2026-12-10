@@ -7,12 +7,17 @@ from fastapi import FastAPI
 from app.give import routes as give_routes
 from app.intake import whatsapp
 from app.jobs import worker
+from app.pipeline import build_deps
+from app.registry.loader import load_registry
 from app.shared.config import get_settings
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    tasks, app.state.wake_worker = await worker.start(get_settings())
+    settings = get_settings()
+    # The one PipelineDeps: the web page and the WhatsApp worker share it, so the indexes load once.
+    app.state.deps = await asyncio.to_thread(build_deps, settings, load_registry())
+    tasks, app.state.wake_worker = await worker.start(settings, app.state.deps)
     yield
     for task in tasks:
         task.cancel()

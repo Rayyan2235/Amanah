@@ -16,9 +16,10 @@ from fastapi.responses import PlainTextResponse, Response
 from twilio.request_validator import RequestValidator
 
 from app.extract.regex import extract_regex
+from app.give.router import GENERAL_FALLBACK
 from app.pipeline import MAX_IMAGES
 from app.shared.config import Settings, get_settings
-from app.shared.db import connect
+from app.shared.db import DatabaseError, connect
 from app.shared.logging import get_logger
 from app.verdict.templates import WHATSAPP_REPLIES
 
@@ -63,7 +64,8 @@ async def whatsapp(
 ) -> Response:
     token = settings.twilio_auth_token.get_secret_value()
     salt = settings.sender_hash_salt.get_secret_value()
-    if not (token and salt and settings.public_base_url):
+    sid = settings.twilio_account_sid.get_secret_value()
+    if not (token and salt and sid and settings.public_base_url):
         return PlainTextResponse(WHATSAPP_REPLIES["off"], status_code=503)
 
     form = dict(parse_qsl((await request.body()).decode(), keep_blank_values=True))
@@ -78,13 +80,17 @@ async def whatsapp(
     # T4.4's per number rate limit is called here with sender_hash(form, salt), before any job.
     media = _media(form)
     body = form.get("Body", "")
-    quick = _quick_reply(body, media)
+    quick = _quick_reply(body, media, settings)
     if quick is not None:
         return _twiml(WHATSAPP_REPLIES[quick])
 
     message_sid = form.get("MessageSid", "")
     payload = {"reply_to": form.get("From", ""), "text": body[:MAX_TEXT], "media": media}
-    job_id = await insert(message_sid, sender_hash(form, salt), payload)
+    try:
+        job_id = await insert(message_sid, sender_hash(form, salt), payload)
+    except DatabaseError as error:
+        _LOG.error("job not saved for %s after %s", message_sid, type(error).__name__)
+        return _twiml(WHATSAPP_REPLIES["failure"].format(give=GENERAL_FALLBACK.url))
     if job_id is None:
         return _twiml(None)
     _LOG.info("job %d queued for %s", job_id, message_sid)
@@ -102,11 +108,18 @@ def _media(form: dict[str, str]) -> list[dict[str, str]]:
     ]
 
 
-def _quick_reply(body: str, media: list[dict[str, str]]) -> str | None:
-    """Answers that need no check, so no job is saved for them."""
+def _quick_reply(body: str, media: list[dict[str, str]], settings: Settings) -> str | None:
+    """Answers that need no check, so no job is saved for them.
+
+    Media not on Twilio's own URL for our account is refused like a wrong type: the worker
+    sends our credentials with each download, so no other host may ever be queued.
+    """
     if len(media) > MAX_IMAGES:
         return "too_many"
-    if any(item["content_type"] not in IMAGE_TYPES for item in media):
+    if any(
+        item["content_type"] not in IMAGE_TYPES or not settings.is_twilio_media(item["url"])
+        for item in media
+    ):
         return "wrong_type"
     if media:
         return None

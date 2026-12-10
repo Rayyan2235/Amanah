@@ -13,15 +13,22 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+from app.give.router import GENERAL_FALLBACK
 from app.intake.whatsapp import job_inserter, sender_hash
 from app.main import app
-from app.shared.config import Settings, get_settings
+from app.shared.config import TWILIO_API, Settings, get_settings
+from app.shared.db import DatabaseError
 from app.verdict.templates import WHATSAPP_REPLIES
 
 TOKEN = "test-auth-token"
 BASE = "https://amanah.example"
 URL = BASE + "/whatsapp"
 NUMBER = "+447700900123"
+ACCOUNT = "AC" + "0" * 32
+
+
+def media_url(i: int, account: str = ACCOUNT) -> str:
+    return f"{TWILIO_API}/Accounts/{account}/Messages/MM{'1' * 32}/Media/ME{i:032x}"
 
 
 def twilio_signature(url: str, form: dict[str, str], token: str = TOKEN) -> str:
@@ -43,9 +50,15 @@ class Jobs:
 
 
 def settings(**changes: str) -> Settings:
-    base = {"twilio_auth_token": TOKEN, "sender_hash_salt": "salt", "public_base_url": BASE}
+    base = {
+        "twilio_account_sid": ACCOUNT,
+        "twilio_auth_token": TOKEN,
+        "sender_hash_salt": "salt",
+        "public_base_url": BASE,
+    }
     values = base | changes
     return Settings(
+        twilio_account_sid=SecretStr(values["twilio_account_sid"]),
         twilio_auth_token=SecretStr(values["twilio_auth_token"]),
         sender_hash_salt=SecretStr(values["sender_hash_salt"]),
         public_base_url=values["public_base_url"],
@@ -71,7 +84,7 @@ def form(body: str = "", sid: str = "SM0001", media: tuple[str, ...] = ()) -> di
         "NumMedia": str(len(media)),
     }
     for i, content_type in enumerate(media):
-        fields[f"MediaUrl{i}"] = f"https://media.example/ME{i}"
+        fields[f"MediaUrl{i}"] = media_url(i)
         fields[f"MediaContentType{i}"] = content_type
     return fields
 
@@ -101,7 +114,7 @@ def test_1_a_signed_appeal_with_an_image_is_queued(jobs: Jobs) -> None:
     assert payload == {
         "reply_to": "whatsapp:" + NUMBER,
         "text": APPEAL,
-        "media": [{"url": "https://media.example/ME0", "content_type": "image/jpeg"}],
+        "media": [{"url": media_url(0), "content_type": "image/jpeg"}],
     }
 
 
@@ -148,7 +161,9 @@ def test_7_an_empty_message_or_a_greeting_is_answered_without_a_job(
     assert jobs.saved == {}
 
 
-@pytest.mark.parametrize("unset", ["twilio_auth_token", "sender_hash_salt", "public_base_url"])
+@pytest.mark.parametrize(
+    "unset", ["twilio_account_sid", "twilio_auth_token", "sender_hash_salt", "public_base_url"]
+)
 def test_8_without_its_settings_whatsapp_is_off(jobs: Jobs, unset: str) -> None:
     app.dependency_overrides[get_settings] = lambda: settings(**{unset: ""})
     response = post(form(APPEAL))
@@ -176,5 +191,38 @@ def test_the_webhook_logs_no_number_text_or_media_url(
     logged = "\n".join(record.getMessage() for record in caplog.records)
     assert "SM0001" in logged
     assert "signature refused" in logged
-    for private in (NUMBER.lstrip("+"), APPEAL, "media.example", "Example Person"):
+    for private in (NUMBER.lstrip("+"), APPEAL, "Messages/MM", "Example Person"):
         assert private not in logged
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://evil.example/x.jpg",
+        media_url(0, account="AC" + "f" * 32),
+        media_url(0).replace("https://", "http://"),
+        media_url(0) + "/../../../Other",
+        media_url(0) + "?next=https://evil.example",
+    ],
+)
+def test_media_anywhere_but_our_twilio_account_is_refused_with_no_job(jobs: Jobs, url: str) -> None:
+    """Our Twilio credentials go with every download, so no other URL may ever be queued."""
+    fields = form(APPEAL, media=("image/jpeg",))
+    fields["MediaUrl0"] = url
+
+    response = post(fields)
+
+    assert message(WHATSAPP_REPLIES["wrong_type"]) in response.text
+    assert jobs.saved == {}
+
+
+def test_a_database_that_is_down_still_gets_a_reply_with_the_give_link(jobs: Jobs) -> None:
+    async def down(sid: str, sender: str, payload: dict[str, Any]) -> int | None:
+        raise DatabaseError("connection refused")
+
+    app.dependency_overrides[job_inserter] = lambda: down
+    response = post(form(APPEAL))
+
+    assert response.status_code == 200
+    failure = WHATSAPP_REPLIES["failure"].format(give=GENERAL_FALLBACK.url)
+    assert message(failure) in response.text
