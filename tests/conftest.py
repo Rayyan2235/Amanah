@@ -1,12 +1,65 @@
 import asyncio
-from collections.abc import Generator
+from collections.abc import Callable, Generator
+from typing import Any, get_origin
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
+
+from app.shared import db
 
 SKIP_IS_NOT_DONE = (
     "Skipped and xfail tests count as not done. Fix the code or the test; "
     "if the test is wrong, delete it and say why in the commit message."
 )
+
+
+LOCAL_DATABASE_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+REMOTE_DATABASE_REFUSED = (
+    "Tests may only open a database on this machine (E51). Set DATABASE_URL to a "
+    "postgresql:// URL whose host is localhost, 127.0.0.1 or ::1. A test that writes or drops "
+    "tables against the app's own database, such as Neon, would delete real data."
+)
+
+
+def database_hosts(conninfo: str, **params: Any) -> list[str] | None:
+    """Every host and host address the connection could reach, or None if it is not clear."""
+    url = urlsplit(conninfo)
+    if url.scheme not in ("postgresql", "postgres"):
+        return None
+    query = parse_qs(url.query)
+    if "service" in query or "service" in params:
+        return None
+    hosts: list[str] = []
+    for host_port in url.netloc.rpartition("@")[2].split(","):
+        host = host_port[1:].partition("]")[0] if host_port.startswith("[") else host_port
+        hosts.append(host.partition(":")[0] if not host_port.startswith("[") else host)
+    for key in ("host", "hostaddr"):
+        for value in [*query.get(key, []), *([params[key]] if key in params else [])]:
+            hosts.extend(str(value).split(","))
+    return [host.lower() for host in hosts]
+
+
+def refuse_remote_database(conninfo: str = "", **params: Any) -> None:
+    """Fail the test unless every host in the connection is local (E51)."""
+    hosts = database_hosts(conninfo, **params)
+    if not hosts or any(host not in LOCAL_DATABASE_HOSTS for host in hosts):
+        pytest.fail(REMOTE_DATABASE_REFUSED, pytrace=False)
+
+
+@pytest.fixture(autouse=True, scope="session")
+def local_database_only() -> Generator[Callable[..., None]]:
+    """Guards the connection class app.shared.db opens, the only way into the database."""
+    connection_class = get_origin(db.Connection)
+    assert connection_class is not None, "app.shared.db.Connection is no longer a psycopg class"
+    open_connection = connection_class.connect
+
+    async def connect(conninfo: str = "", **params: Any) -> db.Connection:
+        refuse_remote_database(conninfo, **params)
+        return await open_connection(conninfo, **params)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(connection_class, "connect", connect)
+        yield refuse_remote_database
 
 
 @pytest.hookimpl(wrapper=True)
