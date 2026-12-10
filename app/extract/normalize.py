@@ -275,6 +275,11 @@ def _by_hint(value: str, hint: PayeeKind | None) -> NormalizedPayee:
         return NormalizedPayee(kind=hint, key=f"paypal:{value.lower()}")
     digits = re.sub(r"\D", "", value)
     if _DIGITS.fullmatch(value) and len(digits) >= 6:
+        if hint is PayeeKind.BANK_ACCOUNT and len(digits) == 8:
+            # A UK account without its sort code: half of the details, so it cannot be compared.
+            return NormalizedPayee(
+                kind=hint, key=f"bank:{digits}", comparable=False, note="partial_bank"
+            )
         if hint is PayeeKind.BANK_ACCOUNT:
             return NormalizedPayee(kind=hint, key=f"bank:{digits}", note="no_bank_code")
         plus = "+" if value.startswith("+") else ""

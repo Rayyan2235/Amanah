@@ -228,3 +228,33 @@ def test_l28_bank_details_match_their_entry() -> None:
         Extracted(text="", payees=appeal_payees), entry("sort code 40-07-12, account 11597698")
     )
     assert signal.outcome is Outcome.MATCHED
+
+
+@pytest.mark.parametrize(
+    ("payee", "display", "key"),
+    [
+        (
+            (CW, "0x1234567890123456789012345678901234567890"),
+            "0x1234...7890",
+            "crypto:0x1234567890123456789012345678901234567890",
+        ),
+        (
+            (CU, "https://www.gofundme.com/f/help-123456789012"),
+            "gofundme.com/f/help-123456789012",
+            "gofundme:help-123456789012",
+        ),
+        (
+            (PP, "paypal.me/example123456789012"),
+            "paypal.me/example123456789012",
+            "paypal:example123456789012",
+        ),
+    ],
+)
+def test_only_other_payees_are_read_as_cards(
+    payee: tuple[PayeeKind, str], display: str, key: str
+) -> None:
+    signal = check([payee], [GOFUNDME])
+    assert (signal.evidence["appeal_payee_display"], signal.evidence["appeal_keys"]) == (
+        display,
+        key,
+    )

@@ -114,7 +114,7 @@ def test_shortened_wallets_cannot_be_compared(raw: str) -> None:
     assert result.note == "truncated"
 
 
-@pytest.mark.parametrize("raw", ["bit.ly/example1", "gofund.me/example123", "tinyurl.com/ex"])
+@pytest.mark.parametrize("raw", ["bit.ly/example1", "gofund.me/example123", "tinyurl.com/example1"])
 def test_shorteners_cannot_be_compared(raw: str) -> None:
     result = normalize_payee(raw)
     assert result.kind is PayeeKind.CAMPAIGN_URL
@@ -253,3 +253,8 @@ def test_a_gofundme_org_fund_page_is_compared() -> None:
 
 def test_a_c_is_an_account_label() -> None:
     assert normalize_payee("40-07-12 A/C: 11597698").key == "ukacct:400712-11597698"
+
+
+def test_an_account_without_its_sort_code_cannot_be_compared() -> None:
+    norm = normalize_payee("11597698", PayeeKind.BANK_ACCOUNT)
+    assert (norm.key, norm.comparable, norm.note) == ("bank:11597698", False, "partial_bank")

@@ -389,3 +389,9 @@ def test_sort_code_does_not_pair_three_lines_down() -> None:
 def test_gofundme_org_and_sponsor_via_the_link(text: str) -> None:
     expected = [PayeeKind.CAMPAIGN_URL] if "Sponsor" in text else []
     assert [p.kind for p in extract_regex(text).payees] == expected
+
+
+def test_a_date_two_lines_above_an_account_is_not_a_sort_code() -> None:
+    text = "Posted 12-05-24\nUpdate\nAccount 12345678 is our hotline extension"
+    keys = [normalize_payee(p.raw, p.kind).key for p in extract_regex(text).payees]
+    assert not any(key.startswith("ukacct:") for key in keys)

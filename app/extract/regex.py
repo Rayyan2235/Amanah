@@ -41,8 +41,8 @@ _PHONE = r"\+?\d[\d\- ]{6,14}\d"
 _BASE58 = "[a-km-zA-HJ-NP-Z1-9]"
 _SORT_CODE = r"(?:(?<![\d-])(\d{2}-\d{2}-\d{2})|sort(?:\s*code)?\W{0,3}(\d{6}))(?![\d-])"
 _SORT_CODE_LINES_APART = re.compile(
-    rf"{_SORT_CODE}[^\n]*\n[^\n]*\n[^\S\n]*(?:a/c|acc(?:ount)?)(?:\s*(?:no\.?|number))?\W{{0,3}}"
-    r"(\d{8})(?!\d)",
+    r"sort(?:\s*code)?\W{0,3}(\d{2}-\d{2}-\d{2}|\d{6})(?![\d-])[^\n]*\n[^\n]*\n"
+    r"[^\S\n]*(?:a/c|acc(?:ount)?)(?:\s*(?:no\.?|number))?\W{0,3}(\d{8})(?!\d)",
     re.IGNORECASE,
 )
 _IBAN = re.compile(
