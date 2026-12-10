@@ -99,6 +99,8 @@ class RecordedResponse(BaseModel):
 
     @model_validator(mode="after")
     def _body_stays_in_the_test_set(self) -> "RecordedResponse":
+        if self.body_path is not None and not self.body_path.strip():
+            raise ValueError(f"{self.url}: body_path must name a file; leave it out for no body")
         windows = PureWindowsPath(self.body_path or "")
         if self.body_path is not None and (
             windows.is_absolute() or windows.anchor or ".." in windows.parts
