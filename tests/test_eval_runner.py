@@ -226,6 +226,7 @@ def test_a_plain_mix_up_on_a_case_with_no_needs_fails_the_eval(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     unknown = next(case for case in load_cases() if case.bucket is Bucket.UNKNOWN)
+    assert not unknown.needs
     mixed_up = run_eval.Got(code=VerdictCode.REGISTERED_CHARITY, entry_id=None)
 
     assert run_eval.main(runner_that_changes(unknown, mixed_up), frozenset(Need)) == 1
