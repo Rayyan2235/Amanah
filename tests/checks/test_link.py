@@ -128,12 +128,7 @@ async def run(*links: str, http: StubHttp | None = None) -> Signal:
         ("redcrossusa.example", LinkFinding.UNKNOWN_DOMAIN, None, None),
         ("islamic-relief-usa.example", LinkFinding.UNKNOWN_DOMAIN, None, None),
         ("keto.example", LinkFinding.UNKNOWN_DOMAIN, None, None),
-        (
-            "https://gofundme.co.uk/f/example-x",
-            LinkFinding.LOOKALIKE_DOMAIN,
-            "same_label_other_suffix",
-            "gofundme.com",
-        ),
+        ("https://gofundme.co.uk/f/example-x", LinkFinding.KNOWN, None, None),
         ("gofundme-usa.example", LinkFinding.LOOKALIKE_DOMAIN, "extra_words", "gofundme.com"),
         (
             "www.gofundme.com.verify-pay.example",

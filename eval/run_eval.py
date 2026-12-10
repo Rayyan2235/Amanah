@@ -104,7 +104,8 @@ class RecordedHttp:
     async def fetch_public(self, url: str) -> FetchResult:
         answer = recorded_http_answer(url)
         final = str(answer.final_url)
-        return FetchResult(answer.status, final, tuple(dict.fromkeys((url, final))), b"")
+        body = (answer.body() or "").encode()
+        return FetchResult(answer.status, final, tuple(dict.fromkeys((url, final))), body)
 
 
 def recorded_extractor(image_text: str) -> pipeline.LlmExtractor:

@@ -3,6 +3,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from pydantic import ValidationError
 
 import app.pipeline
 from app.checks.signals import Signal
@@ -12,7 +13,16 @@ from app.registry.loader import Registry
 from app.shared.config import Settings
 from app.verdict.codes import VerdictCode
 from eval import run_eval
-from eval.cases import TEST_SET_DIR, Bucket, EvalCase, Need, load_cases, load_sample_registry
+from eval.cases import (
+    TEST_SET_DIR,
+    Bucket,
+    EvalCase,
+    Need,
+    RecordedResponse,
+    load_cases,
+    load_recorded_http,
+    load_sample_registry,
+)
 
 
 async def perfect(case: EvalCase, image_paths: tuple[str, ...]) -> run_eval.Got:
@@ -210,3 +220,35 @@ def test_unbuilt_needs_come_from_the_pipeline_deps() -> None:
 
     built = replace(deps, clip_bound=True, checks=replace(deps.checks, charity=charity))
     assert run_eval.unbuilt_needs(built) == frozenset()
+
+
+def test_a_recorded_page_is_read_from_its_file_under_the_test_set(tmp_path: Path) -> None:
+    (tmp_path / "recorded").mkdir()
+    (tmp_path / "recorded" / "page.html").write_text("<p>Charity number 1</p>", "utf-8")
+    page = RecordedResponse.model_validate(
+        {
+            "url": "https://register.example/charity/1",
+            "status": 200,
+            "final_url": "https://register.example/charity/1",
+            "body_path": "recorded/page.html",
+        }
+    )
+
+    assert page.body(tmp_path) == "<p>Charity number 1</p>"
+    assert run_eval.recorded_http_answer("https://example.org/x").body() is None
+    assert all(response.body_path is None for response in load_recorded_http().values())
+
+
+@pytest.mark.parametrize(
+    "body_path", ["../secrets.txt", "recorded/../../x.html", "/etc/passwd", "C:/x.html"]
+)
+def test_a_recorded_body_path_cannot_leave_the_test_set(body_path: str) -> None:
+    with pytest.raises(ValidationError, match="relative to eval/test_set"):
+        RecordedResponse.model_validate(
+            {
+                "url": "https://register.example/charity/1",
+                "status": 200,
+                "final_url": "https://register.example/charity/1",
+                "body_path": body_path,
+            }
+        )
