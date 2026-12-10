@@ -3,20 +3,32 @@
 The run fails on any wrong VERIFIED result, any missed copy, and any COPY result on an appeal
 that is not a copy (E37), because that result points at a real family.
 
+A missed copy on a case that needs a check the pipeline does not have yet is reported as
+pending, not as a failure (E50). What is built comes from the pipeline's own deps, so the case
+is enforced as soon as that check is wired in. Wrong VERIFIED and wrong COPY always fail.
+
 Until app.pipeline.check_appeal exists, every case is reported as pending and the run passes,
 so other pull requests can merge. Once it exists, the eval always runs it.
 """
 
 import asyncio
 import importlib
+import logging
 import shutil
 import sys
 import tempfile
 import time
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
+from app import pipeline
+from app.extract.regex import extract_regex
+from app.extract.schema import Extracted
+from app.registry.loader import Registry
+from app.shared.config import Settings
+from app.shared.http import FetchResult
+from app.shared.logging import APP_LOGGER
 from app.verdict.codes import VerdictCode
 from eval.cases import (
     TEST_SET_DIR,
@@ -25,6 +37,7 @@ from eval.cases import (
     RecordedResponse,
     load_cases,
     load_recorded_http,
+    load_sample_registry,
 )
 
 VERIFIED = {VerdictCode.VERIFIED_MATCH, VerdictCode.VERIFIED_MATCH_GIVE_VIA_ORIGINAL}
@@ -85,16 +98,48 @@ def recorded_http_answer(url: str) -> RecordedResponse:
     return RecordedResponse.model_validate({"url": url, "status": 200, "final_url": url})
 
 
-def pipeline_runner() -> Runner:
-    """The one place the eval calls the pipeline (E26, E27)."""
-    raise RuntimeError(
-        "app.pipeline.check_appeal exists, so the eval must run it. Build the deps here from "
-        "the sample registry (eval.cases.load_sample_registry), a recorded extractor serving "
-        "each case's image_text (E30: an empty string means read with no text, None means "
-        "unread) and a fixture http client answering with recorded_http_answer, then call "
-        "check_appeal(Appeal(text=..., image_paths=..., channel=Channel.EVAL), deps) and "
-        "return Got(result.code, entry id)."
-    )
+class RecordedHttp:
+    """The fixture http client (E27): the eval never touches the network."""
+
+    async def fetch_public(self, url: str) -> FetchResult:
+        answer = recorded_http_answer(url)
+        final = str(answer.final_url)
+        return FetchResult(answer.status, final, tuple(dict.fromkeys((url, final))), b"")
+
+
+def recorded_extractor(image_text: str) -> pipeline.LlmExtractor:
+    """Serves a screenshot case's recorded image text as if the LLM had read it (E30)."""
+
+    async def extract(text: str, image_paths: tuple[str, ...]) -> Extracted:
+        return extract_regex("\n".join(part for part in (text, image_text) if part))
+
+    return extract
+
+
+def unbuilt_needs(deps: pipeline.PipelineDeps) -> frozenset[Need]:
+    """The needs the pipeline cannot meet yet, read from its deps, never from a list (E50)."""
+    unbuilt: set[Need] = set()
+    if not deps.clip_bound:
+        unbuilt.add(Need.CLIP_OR_IMAGE_VARIANT)
+    if not deps.charity_bound:
+        unbuilt.add(Need.CHARITY_CHECK)
+    return frozenset(unbuilt)
+
+
+def pipeline_runner() -> tuple[Runner, frozenset[Need]]:
+    """The one place the eval calls the pipeline (E26, E27), with the needs it cannot meet."""
+    registry = Registry(load_sample_registry())
+    deps = pipeline.build_deps(Settings(), registry, RecordedHttp(), image_dir=TEST_SET_DIR)
+
+    async def run(case: EvalCase, image_paths: tuple[str, ...]) -> Got:
+        extract_llm = None if case.image_text is None else recorded_extractor(case.image_text)
+        appeal = pipeline.Appeal(
+            text=case.text, image_paths=image_paths, channel=pipeline.Channel.EVAL
+        )
+        result = await pipeline.check_appeal(appeal, replace(deps, extract_llm=extract_llm))
+        return Got(result.code, result.entry.id if result.entry else None)
+
+    return run, unbuilt_needs(deps)
 
 
 def stage_images(case: EvalCase, workdir: Path) -> tuple[str, ...]:
@@ -133,7 +178,7 @@ def confusion_table(outcomes: list[Outcome]) -> str:
     return "\n".join([header, *rows])
 
 
-def report(outcomes: list[Outcome]) -> int:
+def report(outcomes: list[Outcome], unbuilt: frozenset[Need] = frozenset()) -> int:
     out = sys.stdout
     out.write(confusion_table(outcomes) + "\n\n")
     out.write(f"{sum(outcome.right for outcome in outcomes)} of {len(outcomes)} right\n")
@@ -146,6 +191,8 @@ def report(outcomes: list[Outcome]) -> int:
             right = sum(outcome.right for outcome in needing)
             out.write(f"needs {need}: {right} of {len(needing)} right\n")
     gate_failures = 0
+    pending = 0
+    waiting: set[str] = set()
     for outcome in outcomes:
         if outcome.right:
             continue
@@ -153,19 +200,26 @@ def report(outcomes: list[Outcome]) -> int:
             label = "wrong VERIFIED"
         elif outcome.wrong_copy:
             label = "wrong COPY"
+        elif outcome.missed_copy and unbuilt.intersection(outcome.case.needs):
+            label = "pending"
+            waiting.update(unbuilt.intersection(outcome.case.needs))
         elif outcome.missed_copy:
             label = "missed copy"
         else:
             label = "wrong"
-        gate_failures += label != "wrong"
+        gate_failures += label not in ("wrong", "pending")
+        pending += label == "pending"
         got = f"{outcome.got.code} {outcome.got.entry_id}"
         expected = f"{outcome.case.expected_code} {outcome.case.expected_entry_id}"
         needs = f" (needs {', '.join(outcome.case.needs)})" if outcome.case.needs else ""
         out.write(f"{label}: {outcome.case.id}: expected {expected}, got {got}{needs}\n")
+    if pending:
+        needs = ", ".join(sorted(waiting))
+        out.write(f"pending: {pending} missed copies wait on checks not built yet ({needs})\n")
     return 1 if gate_failures else 0
 
 
-def main(runner: Runner | None = None) -> int:
+def main(runner: Runner | None = None, unbuilt: frozenset[Need] = frozenset()) -> int:
     cases = load_cases()
     if runner is None:
         if pipeline_is_pending():
@@ -173,8 +227,9 @@ def main(runner: Runner | None = None) -> int:
                 f"eval: {len(cases)} cases pending, app.pipeline.check_appeal does not exist yet\n"
             )
             return 0
-        runner = pipeline_runner()
-    return report(asyncio.run(run_cases(cases, runner)))
+        logging.getLogger(APP_LOGGER).setLevel(logging.WARNING)
+        runner, unbuilt = pipeline_runner()
+    return report(asyncio.run(run_cases(cases, runner)), unbuilt)
 
 
 if __name__ == "__main__":
