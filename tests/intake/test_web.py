@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
+from markupsafe import escape
 from PIL import Image
 
 from app import pipeline
@@ -796,3 +797,67 @@ def test_the_card_comes_in_with_a_view_transition_that_reduced_motion_stops(
     assert any(
         "::view-transition-group(*)" in rule and "animation: none" in rule for rule in reduced
     )
+
+
+def how_rows(html: str) -> list[str]:
+    section = html[html.index('<section id="how"') : html.index("</section>")]
+    return re.findall(r"<li>(.*?)</li>", section, re.DOTALL)
+
+
+def test_each_how_it_works_row_starts_with_one_bold_fact_from_code(client: TestClient) -> None:
+    """Plan 9.3: the count and the time limit are rendered, never typed in."""
+    real = sum(1 for e in load_registry() if not e.sample)
+    rows = how_rows(client.get("/").text)
+
+    facts = [re.match(r"<strong>(.*?)</strong>", row) for row in rows]
+    assert [fact[1] if fact else None for fact in facts] == [
+        f"{real} real fundraisers",
+        f"Up to {CHECK_LIMIT_S} seconds",
+        "No sign in",
+    ]
+    assert all(not BANNED.search(row) for row in rows)
+
+
+def test_with_no_fundraisers_loaded_the_count_row_drops_its_number() -> None:
+    html = web.templates.env.get_template("index.html").render(count=0, htmx=True)
+
+    assert how_rows(html)[0].startswith("<strong>Real fundraisers</strong>")
+    assert "<strong>0 " not in html
+
+
+def test_the_examples_are_tag_buttons_after_the_main_button(client: TestClient) -> None:
+    """Plan 9.4: same names and values, so the server does not change; touch targets in CSS."""
+    html = client.get("/").text
+    form = html[html.index("<form") : html.index("</form>")]
+    chips = re.findall(
+        r'<button class="tag example" type="submit" name="example" value="(\w+)">', form
+    )
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+
+    assert chips == ["copy", "verified", "unknown"]
+    assert form.index('type="submit">Check') < form.index('class="tag example"')
+    assert re.search(r"\.example \{[^}]*min-height: 24px", css)
+    assert re.search(r"@media \(pointer: coarse\) \{\s*\.example \{ min-height: 44px; \}", css)
+
+
+def test_the_reasons_sit_in_a_closed_how_we_checked_and_the_footer_stays_out(
+    client: TestClient,
+) -> None:
+    """Plan 9.7: a native details, no script; the checked-on line is always visible."""
+    shown = card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO)
+    use(shown)
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+    details = re.search(
+        r"<details[^>]*>\s*<summary>How we checked</summary>(.*?)</details>", html, re.DOTALL
+    )
+
+    assert details and "open" not in details[0].split(">", 1)[0]
+    assert all(str(escape(reason)) in details[1] for reason in shown.wording.reasons)
+    assert shown.wording.footer not in details[1]
+    assert html.index('class="compare"') < details.start() < html.index(shown.wording.footer)
+
+
+def test_the_checking_block_tells_screen_readers_the_time_limit(client: TestClient) -> None:
+    block = checking_block(client.get("/").text)
+
+    assert f'<span class="visually-hidden">Up to {CHECK_LIMIT_S} seconds.</span>' in block

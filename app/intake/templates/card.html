@@ -35,9 +35,12 @@
   </div>
   {% endif %}
   {% if card.truncated %}<p class="small muted">We checked the first 5,000 characters.</p>{% endif %}
-  <ul class="rows body reasons">
-    {% for reason in w.reasons %}<li>{{ reason }}</li>{% endfor %}
-  </ul>
+  <details class="checked">
+    <summary>How we checked</summary>
+    <ul class="rows body reasons">
+      {% for reason in w.reasons %}<li>{{ reason }}</li>{% endfor %}
+    </ul>
+  </details>
   {% if w.tips %}
   <p class="label">{{ w.tips_heading }}</p>
   <ul class="rows body reasons">
