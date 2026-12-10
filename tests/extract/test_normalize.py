@@ -22,7 +22,7 @@ def key(raw: str, hint: PayeeKind | None = None) -> str:
         ("PayPal.Me/Example-Appeal1?locale.x=en_US", "paypal:example-appeal1"),
         ("paypal.com/paypalme/Example-Appeal1", "paypal:example-appeal1"),
         ("paypal.com/donate/?hosted_button_id=EX12CD", "paypal-button:EX12CD"),
-        ("paypal.com/pools/c/8xExample", "paypal-pool:8xExample"),
+        ("paypal.com/pools/c/example8x", "paypal-pool:example8x"),
         ("$ExampleHelp", "cashapp:examplehelp"),
         ("cash.app/$ExampleHelp", "cashapp:examplehelp"),
         ("https://cash.app/$examplehelp/20", "cashapp:examplehelp"),
