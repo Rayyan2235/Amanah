@@ -17,6 +17,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import signal
 import socket
@@ -36,6 +37,7 @@ VERIFY_DIR = ROOT / ".verify"
 READY_TIMEOUT_S = 30.0
 WHATSAPP_READY_TIMEOUT_S = 180.0
 CARD_TIMEOUT_S = 60.0
+FOOTER_DATE = re.compile(r"\bon \d{1,2} [A-Z][a-z]+ \d{4}\b")
 # A made up number in the 555-01xx range that is never assigned.
 SENDER = "15550100123"
 APPEAL = (
@@ -188,6 +190,13 @@ def read_jsonl(path: Path) -> list[dict[str, object]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
+def ends_somewhere_safe(card: str) -> bool:
+    """What every WhatsApp result promises: a give link to an https page, then a dated footer."""
+    blocks = card.split("\n\n")
+    give = [block for block in blocks if block.startswith("Give") and ": https://" in block]
+    return bool(give) and bool(FOOTER_DATE.search(blocks[-1]))
+
+
 def whatsapp_form(body: str, media: int = 0) -> dict[str, str]:
     form = {
         "MessageSid": "SM" + secrets.token_hex(16),
@@ -205,13 +214,16 @@ def whatsapp_form(body: str, media: int = 0) -> dict[str, str]:
 def whatsapp(run_id: str) -> int:
     """Drive the webhook as Twilio does and save the transcript as evidence.
 
-    Four steps: a text appeal gets "Checking..." and then its card; four screenshots get the
-    3 image cap reply and no job; a bad signature gets 403 and no job; no log line holds the
-    sender's number.
+    Six steps: a text appeal gets "Checking..." and then a card that ends with a give link and
+    a dated footer; the same message again gets an empty answer and no second job or card; four
+    screenshots get the 3 image cap reply and no job; a screenshot Twilio cannot serve gets the
+    "could not open" reply with a give link and the job ends failed (E30); a bad signature gets
+    403 and no job; no log line holds the sender's number.
     """
     folder = run_dir(run_id)
     port = server_info(run_id)["port"]
-    token = json.loads((folder / "whatsapp.json").read_text(encoding="utf-8"))["auth_token"]
+    run_secrets = json.loads((folder / "whatsapp.json").read_text(encoding="utf-8"))
+    token, account_sid = run_secrets["auth_token"], run_secrets["account_sid"]
     url = f"http://127.0.0.1:{port}/whatsapp"
     jobs_file, sent_file = folder / "jobs.jsonl", folder / "sent.jsonl"
     steps: list[dict[str, object]] = []
@@ -219,20 +231,45 @@ def whatsapp(run_id: str) -> int:
     def saved_job(sid: str) -> bool:
         return any(job.get("message_sid") == sid for job in read_jsonl(jobs_file))
 
+    def replies_to(sender: str) -> list[str]:
+        return [str(m["body"]) for m in read_jsonl(sent_file) if m.get("to") == sender]
+
+    def wait_for_replies(sender: str, count: int) -> list[str]:
+        deadline = time.monotonic() + CARD_TIMEOUT_S
+        while len(replies := replies_to(sender)) < count and time.monotonic() < deadline:
+            time.sleep(0.5)
+        return replies
+
     appeal = whatsapp_form(APPEAL)
     status, reply = post_whatsapp(port, appeal, twilio_signature(token, url, appeal))
-    deadline = time.monotonic() + CARD_TIMEOUT_S
-    cards: list[dict[str, object]] = []
-    while not cards and time.monotonic() < deadline:
-        cards = [m for m in read_jsonl(sent_file) if m.get("to") == appeal["From"]]
-        time.sleep(0.5)
+    cards = wait_for_replies(appeal["From"], 1)
     steps.append(
         {
-            "step": "a text appeal gets Checking..., then its card",
+            "step": "a text appeal gets Checking..., then a card ending in a give link and a date",
             "status": status,
             "first_reply": reply,
-            "card": cards[0]["body"] if cards else None,
-            "passed": status == 200 and "Checking this appeal now" in reply and bool(cards),
+            "card": cards[0] if cards else None,
+            "passed": status == 200
+            and "Checking this appeal now" in reply
+            and len(cards) == 1
+            and ends_somewhere_safe(cards[0]),
+        }
+    )
+
+    jobs_before = len([job for job in read_jsonl(jobs_file) if "message_sid" in job])
+    status, reply = post_whatsapp(port, appeal, twilio_signature(token, url, appeal))
+    time.sleep(3)
+    jobs_after = len([job for job in read_jsonl(jobs_file) if "message_sid" in job])
+    steps.append(
+        {
+            "step": "the same MessageSid again gets an empty answer and no second job or card",
+            "status": status,
+            "first_reply": reply,
+            "cards": len(replies_to(appeal["From"])),
+            "passed": status == 200
+            and reply.endswith("<Response/>")
+            and jobs_after == jobs_before
+            and len(replies_to(appeal["From"])) == 1,
         }
     )
 
@@ -248,6 +285,40 @@ def whatsapp(run_id: str) -> int:
         }
     )
 
+    unreadable = whatsapp_form("", media=1) | {
+        "From": "whatsapp:+15550100124",
+        "WaId": "15550100124",
+        "MediaUrl0": (
+            f"https://api.twilio.com/2010-04-01/Accounts/{account_sid}/Messages/"
+            f"MM{secrets.token_hex(16)}/Media/ME{secrets.token_hex(16)}"
+        ),
+    }
+    status, reply = post_whatsapp(port, unreadable, twilio_signature(token, url, unreadable))
+    answers = wait_for_replies(unreadable["From"], 1)
+    finished = [
+        job
+        for job in read_jsonl(jobs_file)
+        if "status" in job
+        and any(
+            saved.get("id") == job["id"] and saved.get("message_sid") == unreadable["MessageSid"]
+            for saved in read_jsonl(jobs_file)
+        )
+    ]
+    steps.append(
+        {
+            "step": "a screenshot that cannot be opened gets the could not open reply and fails",
+            "status": status,
+            "first_reply": reply,
+            "answer": answers[0] if answers else None,
+            "job_finished": finished,
+            "passed": "Checking this appeal now" in reply
+            and len(answers) == 1
+            and "We could not open that screenshot" in answers[0]
+            and "Give safely: https://" in answers[0]
+            and [job["status"] for job in finished] == ["failed"],
+        }
+    )
+
     forged = whatsapp_form(APPEAL)
     status, reply = post_whatsapp(port, forged, "not-a-twilio-signature")
     steps.append(
@@ -260,7 +331,7 @@ def whatsapp(run_id: str) -> int:
     )
 
     log = (folder / "server.log").read_text(encoding="utf-8")
-    leaks = [line for line in log.splitlines() if SENDER in line]
+    leaks = [line for line in log.splitlines() if "1555010012" in line]
     steps.append(
         {
             "step": "no log line holds the sender's number",
