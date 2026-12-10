@@ -218,6 +218,12 @@ textarea::placeholder { color: var(--ink-muted); }
   color: var(--ink-soft);
 }
 .payee { font-family: var(--font-mono); overflow-wrap: anywhere; }
+/* Plan 9.6: the characters that differ, in bold as well as colour. */
+.payee mark { color: var(--ink); background: var(--accent-fill); font-weight: 700; }
+.payees { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; }
+.payees div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.payees dt { flex-basis: 100%; color: var(--ink-muted); }
+.payees dd { margin: 0; }
 
 .rows { padding: 0; list-style: none; color: var(--ink-soft); }
 .rows li { padding: var(--space-2) 0; border-top: var(--line) solid var(--hairline); }

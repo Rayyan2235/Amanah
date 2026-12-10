@@ -12,22 +12,24 @@
   </div>
   {% if card.demo %}<p class="small muted">This is a made up fundraiser used to show how Amanah works.</p>{% endif %}
   {% if card.compare %}{% set c = card.compare %}
+  <dl class="payees">
+    <div><dt class="label">This appeal pays to</dt>
+      <dd class="small payee">{% if c.appeal_pieces %}{% for text, differs in c.appeal_pieces %}{% if differs %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}{% else %}Not found in the message{% endif %}</dd>
+      {% if c.appeal_pieces %}<dd><span class="tag label"><span class="dot" aria-hidden="true"></span>Different</span></dd>{% endif %}</div>
+    <div><dt class="label">The verified fundraiser pays to</dt>
+      <dd class="small payee">{% for text, differs in c.entry_pieces %}{% if differs %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}</dd></div>
+  </dl>
   <div class="compare">
     <div class="side">
       <p class="label">THIS APPEAL</p>
       {% if c.thumbnail %}<img class="shot" src="{{ c.thumbnail }}" alt="Photo from the appeal you pasted">
       {% elif c.not_stored %}<p class="small muted quote">Your photo is not stored.</p>
       {% else %}<blockquote class="small quote">{{ c.appeal_quote }}</blockquote>{% endif %}
-      <p class="label">PAYS TO</p>
-      <p class="small payee">{{ c.appeal_payee or "Not found in the message" }}</p>
-      {% if c.appeal_payee %}<span class="tag label"><span class="dot" aria-hidden="true"></span>Different</span>{% endif %}
     </div>
     <div class="side">
       <p class="label">VERIFIED ORIGINAL</p>
       {% if c.entry_photo %}<img class="shot" src="{{ c.entry_photo }}" alt="Photo from the demo fundraiser {{ c.entry_name }}">
       {% else %}<blockquote class="small quote">{{ c.entry_quote }}</blockquote>{% endif %}
-      <p class="label">PAYS TO</p>
-      <p class="small payee">{{ c.entry_payee }}</p>
       <p class="small muted">{{ c.verified_by }}</p>
     </div>
   </div>

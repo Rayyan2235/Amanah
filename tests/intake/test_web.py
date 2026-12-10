@@ -681,3 +681,49 @@ def test_the_page_loads_only_its_own_two_scripts(client: TestClient) -> None:
     sources = re.findall(r'<script src="([^"]+)"', html)
     assert sources == ["/static/htmx.min.js", "/static/app.js"]
     assert client.get("/static/app.js").status_code == 200
+
+
+def copy_paying(client: TestClient, display: str) -> str:
+    shown = card(VerdictCode.COPY_DIFFERENT_PAYEE)
+    payee = sig(PA, NM, ENTRY.id, appeal_payee_display=display)
+    use(Card(PUBLIC, shown.wording, five(payee), ENTRY, "Please help", GIVE_URL))
+    return client.post("/check", data={"text": "Please help"}, headers=HX).text
+
+
+def test_the_payee_rows_come_before_the_photos_with_the_difference_marked(
+    client: TestClient,
+) -> None:
+    """Plan 9.6: like with like, so two web addresses are marked where they differ."""
+    html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
+    rows = html[html.index('class="payees"') : html.index('class="compare"')]
+
+    assert "This appeal pays to" in rows and "The verified fundraiser pays to" in rows
+    assert "example.<mark>net</mark>/fundraisers/example-surgery-fund" in rows
+    assert "example.<mark>org</mark>/fundraisers/example-surgery-fund" in rows
+    assert "Different</span>" in rows
+
+
+def test_a_payee_with_markup_is_escaped_inside_its_marks(client: TestClient) -> None:
+    html = copy_paying(client, "example.net/<script>alert(1)</script>")
+
+    shown = html.replace("<mark>", "").replace("</mark>", "")
+
+    assert "<script" not in html
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in shown
+
+
+@pytest.mark.parametrize(
+    "display",
+    [
+        "example.org/fundraisers/example-surgery-fund",
+        "Example.ORG/fundraisers/example-surgery-fund",
+    ],
+)
+def test_the_verdict_not_the_marks_decides_the_different_tag(
+    client: TestClient, display: str
+) -> None:
+    """Plan 9.6: on a copy card the appeal's payee always carries the tag; marks only add detail."""
+    html = copy_paying(client, display)
+
+    assert "<mark>" not in html and "Different</span>" in html
+    assert f'<dd class="small payee">{display}</dd>' in html
