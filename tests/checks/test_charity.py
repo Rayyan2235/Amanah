@@ -235,6 +235,8 @@ async def test_16_a_scottish_number_is_out_of_scope() -> None:
         ("Registered with the Charity Commission, charity no. 1176462", "1176462", 1),
         ("Our registered charity number is 328158", "328158", 1),
         ("charity registered under number 1154288", "1154288", 1),
+        ("Charity Commission number 1176462", "1176462", 1),
+        ("Approved by the Charity Commission in 2009, 1234567 meals", None, 0),
         ("Call 0161 225 0225 for the charity", None, 0),
         ("charity notice 123456", None, 0),
     ],
