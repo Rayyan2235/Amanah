@@ -11,6 +11,9 @@ IPAddress = ipaddress.IPv4Address | ipaddress.IPv6Address
 Resolver = Callable[[str, int], Awaitable[list[IPAddress]]]
 
 DEFAULT_PORTS = {"http": 80, "https": 443}
+ALLOWED_PORTS = (80, 443)
+NAT64 = ipaddress.ip_network("64:ff9b::/96")
+IPV4_COMPATIBLE = ipaddress.ip_network("::/96")
 REDIRECT_CODES = {301, 302, 303, 307, 308}
 MAX_REDIRECTS = 5
 USER_AGENT = "Amanah/0.1 (donation appeal checker)"
@@ -38,12 +41,13 @@ class HttpClient(Protocol):
     async def fetch_public(self, url: str) -> FetchResult: ...
 
 
-def new_client(timeout_s: float = 5.0) -> httpx2.AsyncClient:
+def new_client(timeout_s: float = 5.0, keepalive: bool = True) -> httpx2.AsyncClient:
     """The one way to make an HTTP client: always with a timeout and one connect retry."""
+    limits = httpx2.Limits() if keepalive else httpx2.Limits(max_keepalive_connections=0)
     return httpx2.AsyncClient(
         timeout=httpx2.Timeout(timeout_s),
         headers={"user-agent": USER_AGENT},
-        transport=httpx2.AsyncHTTPTransport(retries=1, trust_env=False),
+        transport=httpx2.AsyncHTTPTransport(retries=1, trust_env=False, limits=limits),
         trust_env=False,
     )
 
@@ -54,8 +58,14 @@ async def resolve_host(host: str, port: int) -> list[IPAddress]:
 
 
 def is_public(ip: IPAddress) -> bool:
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
-        ip = ip.ipv4_mapped
+    """IPv6 forms that carry an IPv4 address are judged by that IPv4 address."""
+    if isinstance(ip, ipaddress.IPv6Address):
+        if ip in IPV4_COMPATIBLE or ip.is_site_local:
+            return False
+        if ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        elif ip in NAT64:
+            ip = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
     return ip.is_global and not ip.is_multicast
 
 
@@ -73,7 +83,8 @@ class PublicHttp:
         timeout_s: float = 3.0,
         max_bytes: int = 256_000,
     ) -> None:
-        self._client = client or new_client(timeout_s)
+        # Connections are keyed by the pinned IP, so a reused one would skip a host's TLS check.
+        self._client = client or new_client(timeout_s, keepalive=False)
         self._resolve = resolve
         self._timeout_s = timeout_s
         self._max_bytes = max_bytes
@@ -82,7 +93,7 @@ class PublicHttp:
         try:
             async with asyncio.timeout(self._timeout_s):
                 return await self._follow(url)
-        except (TimeoutError, httpx2.HTTPError, OSError) as error:
+        except (TimeoutError, httpx2.HTTPError, httpx2.InvalidURL, ValueError, OSError) as error:
             raise FetchError(f"could not fetch {url}: {error!r}") from error
 
     async def _follow(self, url: str) -> FetchResult:
@@ -116,7 +127,7 @@ class PublicHttp:
         if default_port is None or not url.host:
             raise BlockedAddress(f"only http and https links are fetched, not {url}")
         port = url.port or default_port
-        if port not in DEFAULT_PORTS.values():
+        if port not in ALLOWED_PORTS:
             raise BlockedAddress(f"only ports 80 and 443 are fetched, not {port}")
         addresses = await self._resolve(url.host, port)
         if not addresses or not all(is_public(ip) for ip in addresses):

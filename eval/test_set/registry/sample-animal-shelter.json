@@ -1,0 +1,19 @@
+{
+  "id": "sample-animal-shelter",
+  "name": "Winter shelter for the street cats of Tripoli",
+  "cause": "local",
+  "story_text": "Every winter the street cats near the old souk in Tripoli, Lebanon, freeze in the rain. Hiba and her brother feed more than forty of them from their own kitchen. They want to build a dry shelter on the roof of their building, with insulated boxes and a vet visit for each cat. The roof, the boxes and the vet come to 1,800 dollars.",
+  "official_url": "https://example.org/fundraisers/animal-shelter",
+  "payees": [
+    "https://example.org/fundraisers/animal-shelter",
+    "cash.app/$AmanahEvalShelter"
+  ],
+  "verified_by": "It is a made up sample fundraiser for the eval, not a real appeal.",
+  "verified_source_url": "https://example.org/fundraisers/animal-shelter",
+  "images": [
+    {
+      "path": "images/registry/animal-shelter-cat.jpg"
+    }
+  ],
+  "sample": true
+}

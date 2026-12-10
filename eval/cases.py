@@ -1,0 +1,129 @@
+"""The labelled eval set (E13): sample registry, 32 appeal cases, recorded http answers."""
+
+import json
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter, model_validator
+
+from app.extract.schema import Payee
+from app.registry.models import RegistryEntry
+from app.verdict.codes import VerdictCode
+
+TEST_SET_DIR = Path(__file__).parent / "test_set"
+CASES_FILE = TEST_SET_DIR / "cases.json"
+REGISTRY_DIR = TEST_SET_DIR / "registry"
+RECORDED_HTTP_FILE = TEST_SET_DIR / "recorded_http.json"
+
+
+class Bucket(StrEnum):
+    EXACT_COPY = "exact_copy"
+    ALTERED_COPY = "altered_copy"
+    REAL = "real"
+    REGISTERED_CHARITY = "registered_charity"
+    UNKNOWN = "unknown"
+
+
+class Alteration(StrEnum):
+    CROP = "crop"
+    FILTER = "filter"
+    TEXT_OVERLAY = "text_overlay"
+    SCREENSHOT_OF_SCREENSHOT = "screenshot_of_screenshot"
+    MIRROR = "mirror"
+    SQUARE_CROP = "square_crop"
+
+
+class EvalCase(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str
+    bucket: Bucket
+    text: str
+    image_paths: tuple[str, ...] = ()
+    image_text: str | None = Field(
+        default=None,
+        description="What an LLM reading the images reports (E30). None runs regex only.",
+    )
+    alteration: Alteration | None = None
+    expected_payees: tuple[Payee, ...] = Field(
+        default=(), description="Every payee written in the text, as written. Not image text."
+    )
+    expected_code: VerdictCode
+    expected_entry_id: str | None
+    note: str
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "EvalCase":
+        if (self.bucket is Bucket.ALTERED_COPY) != (self.alteration is not None):
+            raise ValueError(f"{self.id}: only altered copies carry an alteration")
+        if self.image_text is not None and not self.image_paths:
+            raise ValueError(f"{self.id}: image_text needs images")
+        for payee in self.expected_payees:
+            if payee.raw not in self.text:
+                raise ValueError(f"{self.id}: expected payee {payee.raw!r} is not in the text")
+        return self
+
+
+class RecordedResponse(BaseModel):
+    """One recorded answer for the fixture http client (E27).
+
+    An address that is not recorded answers 200 at itself.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    url: HttpUrl
+    status: int
+    final_url: HttpUrl
+
+
+@dataclass(frozen=True)
+class ImageFixture:
+    """One appeal image with the registry entry it was copied from (None for unknown images)."""
+
+    case_id: str
+    path: Path
+    entry: RegistryEntry | None
+    alteration: Alteration | None
+
+
+def load_cases() -> list[EvalCase]:
+    raw = json.loads(CASES_FILE.read_text(encoding="utf-8"))
+    return TypeAdapter(list[EvalCase]).validate_python(raw)
+
+
+def load_sample_registry() -> list[RegistryEntry]:
+    return [
+        RegistryEntry.model_validate_json(path.read_text(encoding="utf-8"))
+        for path in sorted(REGISTRY_DIR.glob("*.json"))
+    ]
+
+
+def load_recorded_http() -> dict[str, RecordedResponse]:
+    raw = json.loads(RECORDED_HTTP_FILE.read_text(encoding="utf-8"))
+    responses = TypeAdapter(list[RecordedResponse]).validate_python(raw)
+    return {str(response.url): response for response in responses}
+
+
+def copy_image_fixtures() -> list[ImageFixture]:
+    """Exact and altered copy images with the entry they copy, for tuning the image check."""
+    entries = {entry.id: entry for entry in load_sample_registry()}
+    return [
+        ImageFixture(
+            case.id, TEST_SET_DIR / path, entries[str(case.expected_entry_id)], case.alteration
+        )
+        for case in load_cases()
+        if case.bucket in (Bucket.EXACT_COPY, Bucket.ALTERED_COPY)
+        for path in case.image_paths
+    ]
+
+
+def unknown_image_fixtures() -> list[ImageFixture]:
+    """Images from unknown appeals: none of them may match a registry photo."""
+    return [
+        ImageFixture(case.id, TEST_SET_DIR / path, None, None)
+        for case in load_cases()
+        if case.bucket is Bucket.UNKNOWN
+        for path in case.image_paths
+    ]

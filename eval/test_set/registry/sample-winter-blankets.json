@@ -1,0 +1,19 @@
+{
+  "id": "sample-winter-blankets",
+  "name": "Blankets for families in the Idlib camps",
+  "cause": "syria",
+  "story_text": "In the camps north of Idlib, families sleep in tents through snow and freezing rain. Our volunteers buy thick wool blankets from a workshop in Sarmada and hand them out tent by tent. One blanket costs 12 dollars, and every family needs at least four.",
+  "official_url": "https://example.org/fundraisers/winter-blankets",
+  "payees": [
+    "https://example.org/fundraisers/winter-blankets",
+    "cash.app/$AmanahEvalBlankets"
+  ],
+  "verified_by": "It is a made up sample fundraiser for the eval, not a real appeal.",
+  "verified_source_url": "https://example.org/fundraisers/winter-blankets",
+  "images": [
+    {
+      "path": "images/registry/winter-blankets.jpg"
+    }
+  ],
+  "sample": true
+}

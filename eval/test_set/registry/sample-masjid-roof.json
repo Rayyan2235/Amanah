@@ -1,0 +1,19 @@
+{
+  "id": "sample-masjid-roof",
+  "name": "Fix the roof of Masjid Bilal in Leicester",
+  "cause": "local",
+  "story_text": "Masjid Bilal on a terraced street in Leicester has served the neighbourhood since 1987. Last winter water came through the roof above the women's prayer hall and the ceiling had to be closed off. A builder has quoted 14,000 pounds to replace the roof and the brickwork around it before the next winter.",
+  "official_url": "https://example.org/fundraisers/masjid-roof",
+  "payees": [
+    "https://example.org/fundraisers/masjid-roof",
+    "paypal.me/AmanahEvalMasjidRoof"
+  ],
+  "verified_by": "It is a made up sample fundraiser for the eval, not a real appeal.",
+  "verified_source_url": "https://example.org/fundraisers/masjid-roof",
+  "images": [
+    {
+      "path": "images/registry/masjid-roof-brick.jpg"
+    }
+  ],
+  "sample": true
+}
