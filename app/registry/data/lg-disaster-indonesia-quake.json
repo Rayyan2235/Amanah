@@ -1,0 +1,23 @@
+{
+  "id": "lg-disaster-indonesia-quake",
+  "name": "Earthquake Disaster Relief for Indonesia",
+  "cause": "disaster",
+  "story_text": "Bring Hope to Orphans Affected by the NTT Earthquake\nOn Saturday, August 15, 2026, a magnitude 7.7 earthquake struck East Nusa Tenggara, Indonesia.\nThe earthquake occurred at 04:58 WIB at sea, approximately 38 km northeast of Mbay in Nagekeo Regency. Strong shaking was felt across areas ranging from Flores to Bima. Coastal residents were evacuated after an early tsunami warning was issued. Meanwhile, in Sikka Regency, a section of the Lorens Say Port structure collapsed, resulting in fatalities. A number of houses and buildings in the affected area were also reported to have sustained damage.\n \nAlthough the tsunami warning has been lifted, aftershocks are still occurring, and residents in several areas are still facing an emergency situation.\nAmidst this situation, basic needs must be met immediately: food, drinking water, bedding, hygiene supplies, as well as necessities for children and the elderly.\n \nLet us help the residents affected by the NTT earthquake get through this emergency period.\nYour donation will go towards providing food, drinking water, shelter supplies, hygiene kits, and other urgent necessities for affected residents.\n \nHelp NTT get back on its feet. A small contribution from us means a lot to them!",
+  "official_url": "https://www.launchgood.com/v4/campaign/earthquake_disaster_relief_for_indonesia",
+  "payees": [
+    "https://www.launchgood.com/v4/campaign/earthquake_disaster_relief_for_indonesia"
+  ],
+  "verified_by": "It is a LaunchGood campaign that LaunchGood screens before it goes live.",
+  "verified_source_url": "https://www.launchgood.com/v4/campaign/earthquake_disaster_relief_for_indonesia",
+  "images": [
+    {
+      "source_url": "https://pmedia.launchgood.com/453267/earthquake_disaster_relief_for_indonesia_Tanpa%20judul%20%281400%20x%201050%20mm%29-835x627.png",
+      "phashes": {
+        "full": "dab2a5adbf0dc600",
+        "square": "97b4acaf9288e664",
+        "portrait": "91b5e84290cde66f"
+      }
+    }
+  ],
+  "sample": false
+}

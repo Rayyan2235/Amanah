@@ -1,0 +1,23 @@
+{
+  "id": "gfm-disaster-venezuela-core",
+  "name": "CORE, Wayuu Taya & Acceso: Venezuela Earthquake Emergency",
+  "cause": "disaster",
+  "story_text": "On June 24, twin earthquakes struck northern Venezuela within seconds of each other. The tremors, measuring 7.2 and 7.5 magnitudes, were the most powerful to hit the country in over a century. They’ve caused widespread outages, collapsed countless buildings, and left entire communities in ruins.\n\nYour donation today goes directly into the hands of families in Venezuela — through three trusted humanitarian organizations:\n\nCORE (Community Organized Relief Effort) — a global emergency response nonprofit founded by Sean Penn and Ann Lee after the 2010 Haiti earthquake, leading on-the-ground operations in Caracas, La Guaira, Turmero, and Morón.\nThe Wayuu Taya Foundation — 25 years supporting Venezuela's most vulnerable communities — their local trust and distribution networks mean aid reaches people fast.\nAcceso — an international nonprofit that brings deep expertise in food systems and rural supply chains, ensuring resources reach families in even the most remote areas.\n\nOPERATIONS TO DATE\n\nShelter Recovery & Displacement Camp Support: Delivering durable, waterproof tarps and installing temporary shade structures at displacement camps for immediate shelter, while our shelter experts assess partially damaged homes to find ways to create safe, livable spaces families can return to.",
+  "official_url": "https://www.gofundme.com/f/CORE-Venezuela-Earthquakes",
+  "payees": [
+    "https://www.gofundme.com/f/CORE-Venezuela-Earthquakes"
+  ],
+  "verified_by": "It is listed on a GoFundMe verified fundraiser hub.",
+  "verified_source_url": "https://www.gofundme.com/c/act/venezuela-earthquake-relief",
+  "images": [
+    {
+      "source_url": "https://images.gofundme.com/YU7fwlHpKmpgS5u8mEx2LYLjAyM=/1200x900/https://i.ytimg.com/vi/doQ8lPzsEo4/0.jpg",
+      "phashes": {
+        "full": "e873348d1f16438f",
+        "square": "e87236cf0f2463c3",
+        "portrait": "fc7727ca032c72c2"
+      }
+    }
+  ],
+  "sample": false
+}
