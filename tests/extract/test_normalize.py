@@ -54,8 +54,8 @@ def key(raw: str, hint: PayeeKind | None = None) -> str:
         ("justgiving.com/page/example-help", "justgiving:example-help"),
         ("justgiving.com/fundraising/example-help", "justgiving:example-help"),
         (
-            "https://Example-Charity.org/Donate/?utm_campaign=x&fbclid=1",
-            "url:example-charity.org/Donate",
+            "https://Example-Charity.example/Donate/?utm_campaign=x&fbclid=1",
+            "url:example-charity.example/Donate",
         ),
         ("https://example.org/give?fund=water&ref=wa", "url:example.org/give?fund=water"),
         ("Western Union to Example Name", "other:Western Union to Example Name"),

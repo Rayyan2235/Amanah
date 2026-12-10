@@ -192,7 +192,7 @@ def test_phone_numbers_and_dates_are_not_payees() -> None:
         "chuffed.org/project/example-family",
         "gofund.me/example123",
         "bit.ly/example1",
-        "https://example-charity.org/donate",
+        "https://example-charity.example/donate",
     ],
 )
 def test_campaign_links(link: str) -> None:
@@ -202,7 +202,7 @@ def test_campaign_links(link: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "link", ["gofundme-help.xyz/f/example-appeal-2", "launchgood.online/campaign/example"]
+    "link", ["gofundme-help.test/f/example-appeal-2", "launchgood.invalid/campaign/example"]
 )
 def test_bare_link_with_a_path_on_any_tld(link: str) -> None:
     assert extract_regex(f"Donate 👉 {link} today").links == (link,)
