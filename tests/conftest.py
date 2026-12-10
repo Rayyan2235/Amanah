@@ -1,5 +1,6 @@
 import asyncio
-from collections.abc import Callable, Generator
+import ipaddress
+from collections.abc import Awaitable, Callable, Generator
 from typing import Any, get_origin
 from urllib.parse import parse_qs, urlsplit
 
@@ -46,20 +47,59 @@ def refuse_remote_database(conninfo: str = "", **params: Any) -> None:
         pytest.fail(REMOTE_DATABASE_REFUSED, pytrace=False)
 
 
+def is_loopback(address: str) -> bool:
+    try:
+        return ipaddress.ip_address(address).is_loopback
+    except ValueError:
+        return False
+
+
+def refuse_remote_connection(connection: db.Connection) -> None:
+    """Fail unless the live connection reached this machine (E51).
+
+    The URL check cannot see PGHOST or PGHOSTADDR, which libpq reads from the environment, so
+    this reads where the connection actually went before any statement runs.
+    """
+    host = connection.info.host
+    address = connection.info.hostaddr
+    local_host = host.lower() in LOCAL_DATABASE_HOSTS or host.startswith("/")
+    if not local_host or (address and not is_loopback(address)):
+        pytest.fail(f"{REMOTE_DATABASE_REFUSED} This connection reached {host} {address}.")
+
+
+def guard(
+    open_connection: Callable[..., Awaitable[db.Connection]],
+) -> Callable[..., Awaitable[db.Connection]]:
+    """Checks the URL before connecting and the live connection after, closing it if remote."""
+
+    async def connect(conninfo: str = "", **params: Any) -> db.Connection:
+        refuse_remote_database(conninfo, **params)
+        connection = await open_connection(conninfo, **params)
+        try:
+            refuse_remote_connection(connection)
+        except BaseException:
+            await connection.close()
+            raise
+        return connection
+
+    return connect
+
+
 @pytest.fixture(autouse=True, scope="session")
 def local_database_only() -> Generator[Callable[..., None]]:
     """Guards the connection class app.shared.db opens, the only way into the database."""
     connection_class = get_origin(db.Connection)
     assert connection_class is not None, "app.shared.db.Connection is no longer a psycopg class"
-    open_connection = connection_class.connect
-
-    async def connect(conninfo: str = "", **params: Any) -> db.Connection:
-        refuse_remote_database(conninfo, **params)
-        return await open_connection(conninfo, **params)
-
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(connection_class, "connect", connect)
+        patch.setattr(connection_class, "connect", guard(connection_class.connect))
         yield refuse_remote_database
+
+
+@pytest.fixture
+def guarded_connect() -> Callable[
+    [Callable[..., Awaitable[db.Connection]]], Callable[..., Awaitable[db.Connection]]
+]:
+    return guard
 
 
 @pytest.hookimpl(wrapper=True)
