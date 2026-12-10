@@ -29,21 +29,21 @@ Use Kiln components first. When one is missing, port it from a source in `Source
 
 * One input on the first screen. It takes pasted text, a link or a photo. No sign up, no choices before the check.
 * Show progress while checks run, with the time budget, and keep the input visible.
-* The result fits one phone screen: the verdict headline, then the reasons, then the give safely action.
-* The give safely action is always visible on the result and opens the official page.
-* Every sentence a donor reads comes from `app/verdict/templates.py` (E42). Never write wording into the page, and never say scam, fraud or fake.
-* Errors and timeouts say what happened and what to do next, from the same templates.
+* On a 375 by 812 phone screen, the verdict headline and the give safely action both show without scrolling, with no sticky bar. Reasons and tips follow below. The action opens the official page.
+* Every verdict sentence (label, headline, reasons, tips, give label and footer) comes from `app/verdict/templates.py` (E42). Page text and intake errors live in the intake templates. Both pass the same banned word test: never scam, fraud or fake.
+* Errors and timeouts say what happened and what to do next.
 * Build phone first at 375 pixels wide, then check 1280. Every action works by keyboard and screen reader, with visible focus and text contrast of at least 4.5 to 1.
 * Never invent stats, testimonials, partner logos or verified by text.
+* Serve every asset from the app, fonts included (self hosted woff2). A donor's browser calls no other host (E48).
 
 ## 5. Prove it in Chrome
 
 Run `verify-amanah`, then open the page in Chrome with DevTools (Claude in Chrome):
 
-1. Drive the journey with a sample appeal for each verdict, a timeout and an error.
+1. Drive the journey with a sample appeal for each verdict, a timeout and an error. Make the timeout by blocking or throttling the check request in DevTools, not with a debug switch in the app.
 2. Take screenshots at 375 and 1280 pixels wide.
 3. Read the console: no errors or warnings from the app.
 4. Read the network panel: only the app's own requests, all expected codes, nothing from third party CDNs.
 5. Check focus order with the keyboard and the accessibility tree for names on every control.
 
-Save the screenshots under `.verify/<run-id>/` and list them in the PR. A screen that was not opened in Chrome is not done.
+Save the screenshots under `.verify/<run-id>/` and list them in the PR. A screen that was not opened in Chrome is not done. For WhatsApp replies, save a transcript of each reply instead.
