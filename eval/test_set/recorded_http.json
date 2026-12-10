@@ -3,5 +3,53 @@
     "url": "https://www.gofundme.com/f/example-removed-sudan-relief",
     "status": 404,
     "final_url": "https://www.gofundme.com/f/example-removed-sudan-relief"
+  },
+  {
+    "url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/results/page/1/delta/20/keywords/328158",
+    "status": 200,
+    "final_url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/results/page/1/delta/20/keywords/328158",
+    "body_path": "recorded/charity/search-328158.html"
+  },
+  {
+    "url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/charity-details/328158/contact-information",
+    "status": 200,
+    "final_url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/charity-details/328158/contact-information",
+    "body_path": "recorded/charity/contact-328158.html"
+  },
+  {
+    "url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/results/page/1/delta/20/keywords/1176462",
+    "status": 200,
+    "final_url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/results/page/1/delta/20/keywords/1176462",
+    "body_path": "recorded/charity/search-1176462.html"
+  },
+  {
+    "url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/charity-details/5103301/contact-information",
+    "status": 200,
+    "final_url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/charity-details/5103301/contact-information",
+    "body_path": "recorded/charity/contact-5103301.html"
+  },
+  {
+    "url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/results/page/1/delta/20/keywords/1154288",
+    "status": 200,
+    "final_url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/results/page/1/delta/20/keywords/1154288",
+    "body_path": "recorded/charity/search-1154288.html"
+  },
+  {
+    "url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/charity-details/5038915/contact-information",
+    "status": 200,
+    "final_url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/charity-details/5038915/contact-information",
+    "body_path": "recorded/charity/contact-5038915.html"
+  },
+  {
+    "url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/results/page/1/delta/20/keywords/1128341",
+    "status": 200,
+    "final_url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/results/page/1/delta/20/keywords/1128341",
+    "body_path": "recorded/charity/search-1128341.html"
+  },
+  {
+    "url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/charity-details/4040078/contact-information",
+    "status": 200,
+    "final_url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/charity-details/4040078/contact-information",
+    "body_path": "recorded/charity/contact-4040078.html"
   }
 ]
