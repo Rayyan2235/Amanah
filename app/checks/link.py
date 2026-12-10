@@ -184,7 +184,7 @@ def _lookalike(host: str, parts: HostParts, known: KnownDomains) -> tuple[str, s
         if named is not None:
             return "extra_words", named
     for sub_label in filter(None, parts.subdomain.split(".")):
-        named = _named_label(sub_label, labels, known.platforms) or labels.get(sub_label)
+        named = labels.get(sub_label) or _named_label(sub_label, labels, known.platforms)
         if named is not None:
             return "subdomain", named
     return None
