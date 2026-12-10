@@ -43,10 +43,16 @@ create table if not exists check_result (
     verdict text not null,
     matched_entry_id text,
     give_url text not null,
+    give_kind text,
+    give_detail text,
     ms_taken integer not null,
     give_taps integer not null default 0,
     created_at timestamptz not null default now()
 );
+
+-- Databases made before give_kind and give_detail existed; /result/{id} re-renders the give label.
+alter table check_result add column if not exists give_kind text;
+alter table check_result add column if not exists give_detail text;
 
 create table if not exists vetter_queue (
     id bigint generated always as identity primary key,
