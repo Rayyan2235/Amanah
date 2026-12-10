@@ -30,8 +30,21 @@ CHARITY_DOMAINS = (
     "icnarelief.org",
     "zakat.org",
     "mercyusa.org",
+    # The same charities' country and international sites, each opened before it was added.
+    "redcross.org.uk",
+    "unicef.org.uk",
+    "unicefusa.org",
+    "savethechildren.org.uk",
+    "savethechildren.net",
+    "msf.fr",
+    "msf.org.uk",
+    "doctorswithoutborders.ca",
+    "muslimhands.org",
+    "pennyappealusa.org",
+    "humanappealusa.org",
+    "islamicreliefcanada.org",
 )
-PLATFORM_DOMAINS = (*CAMPAIGN_HOSTS, *PAYMENT_HOSTS, "gofund.me")
+PLATFORM_DOMAINS = (*CAMPAIGN_HOSTS, *PAYMENT_HOSTS, "gofund.me", "gofundraise.com.au")
 
 # The bundled suffix list only: no download and no cache file at start up.
 _EXTRACT = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None)
@@ -43,11 +56,16 @@ class HostParts:
     label: str
     domain: str
 
+    @property
+    def suffix(self) -> str:
+        return self.domain.removeprefix(f"{self.label}.")
+
 
 @dataclass(frozen=True)
 class KnownDomains:
     domains: frozenset[str]
     by_label: Mapping[str, str]
+    platforms: frozenset[str] = frozenset(PLATFORM_DOMAINS)
 
 
 def host_parts(host: str) -> HostParts:

@@ -1,7 +1,10 @@
+import subprocess
+import sys
+
 import pytest
 
 from app.checks import link
-from app.checks.known_domains import known_domains
+from app.checks.known_domains import CHARITY_DOMAINS, PLATFORM_DOMAINS, known_domains
 from app.checks.signals import CheckName, LinkFinding, Outcome, Signal
 from app.extract.regex import extract_regex
 from app.extract.schema import Extracted, Payee, PayeeKind
@@ -67,12 +70,12 @@ async def run(*links: str, http: StubHttp | None = None) -> Signal:
 @pytest.mark.parametrize(
     ("url", "finding", "rule", "lookalike_of"),
     [
-        ("https://www.gofundme.com/f/x", LinkFinding.KNOWN, None, None),
+        ("https://www.gofundme.com/f/example-x", LinkFinding.KNOWN, None, None),
         ("https://donate.example.org/", LinkFinding.KNOWN, None, None),
-        ("https://islamic-relief.org/appeal", LinkFinding.KNOWN, None, None),
+        ("https://islamic-relief.org/example-appeal", LinkFinding.KNOWN, None, None),
         ("example.org/fundraisers/anything", LinkFinding.KNOWN, None, None),
         ("javascript:alert(1)", LinkFinding.BAD_SCHEME, None, None),
-        ("ftp://gofundme.com/f/x", LinkFinding.BAD_SCHEME, None, None),
+        ("ftp://gofundme.com/f/example-x", LinkFinding.BAD_SCHEME, None, None),
         (f"https://{PUNYCODE_DEMO}/x", LinkFinding.LOOKALIKE_DOMAIN, "punycode", "demo.test"),
         (f"https://{CYRILLIC_DEMO}/x", LinkFinding.LOOKALIKE_DOMAIN, "punycode", "demo.test"),
         (
@@ -112,12 +115,38 @@ async def run(*links: str, http: StubHttp | None = None) -> Signal:
             None,
         ),
         ("paypal.com.verify-pay.example", LinkFinding.LOOKALIKE_DOMAIN, "subdomain", None),
-        ("https://bit.ly/3abc", LinkFinding.SHORTENER, None, None),
+        ("https://bit.ly/example3abc", LinkFinding.SHORTENER, None, None),
         ("https://msn.example", LinkFinding.UNKNOWN_DOMAIN, None, None),
         ("https://my-family-relief.example/", LinkFinding.UNKNOWN_DOMAIN, None, None),
         ("cash-for-books.example", LinkFinding.UNKNOWN_DOMAIN, None, None),
         ("zakat-foundation.example", LinkFinding.UNKNOWN_DOMAIN, None, None),
         ("http://169.254.169.254/latest/meta-data", LinkFinding.UNKNOWN_DOMAIN, None, None),
+        ("https://redcross.org.uk/", LinkFinding.KNOWN, None, None),
+        ("https://www.unicefusa.org/", LinkFinding.KNOWN, None, None),
+        ("https://www.gofundraise.com.au/", LinkFinding.KNOWN, None, None),
+        ("https://www.redcross.ca/", LinkFinding.UNKNOWN_DOMAIN, None, None),
+        ("redcrossusa.example", LinkFinding.UNKNOWN_DOMAIN, None, None),
+        ("islamic-relief-usa.example", LinkFinding.UNKNOWN_DOMAIN, None, None),
+        ("keto.example", LinkFinding.UNKNOWN_DOMAIN, None, None),
+        (
+            "https://gofundme.co.uk/f/example-x",
+            LinkFinding.LOOKALIKE_DOMAIN,
+            "same_label_other_suffix",
+            "gofundme.com",
+        ),
+        ("gofundme-usa.example", LinkFinding.LOOKALIKE_DOMAIN, "extra_words", "gofundme.com"),
+        (
+            "islamic-relief-gaza.example",
+            LinkFinding.LOOKALIKE_DOMAIN,
+            "extra_words",
+            "islamic-relief.org",
+        ),
+        (
+            "secure-islamic-relief.example",
+            LinkFinding.LOOKALIKE_DOMAIN,
+            "extra_words",
+            "islamic-relief.org",
+        ),
     ],
 )
 def test_classify_domain(
@@ -127,6 +156,28 @@ def test_classify_domain(
     assert (result.finding, result.rule) == (finding, rule)
     if lookalike_of is not None:
         assert result.lookalike_of == lookalike_of
+
+
+@pytest.mark.parametrize("domain", [*CHARITY_DOMAINS, *PLATFORM_DOMAINS])
+def test_a_listed_charity_or_platform_is_never_a_lookalike(domain: str) -> None:
+    assert link.classify_domain(f"https://www.{domain}/", KNOWN).finding is LinkFinding.KNOWN
+
+
+def test_domains_split_with_the_network_blocked() -> None:
+    """tldextract reads only its bundled suffix list: no fetch outside fetch_public (E21)."""
+    script = (
+        "import socket\n"
+        "def refuse(*args, **kwargs):\n"
+        "    raise OSError('network blocked')\n"
+        "socket.socket.connect = refuse\n"
+        "socket.create_connection = refuse\n"
+        "from app.checks.known_domains import host_parts\n"
+        "print(host_parts('www.redcross.org.uk').domain)\n"
+    )
+    run = subprocess.run(
+        [sys.executable, "-c", script], capture_output=True, text=True, timeout=60, check=True
+    )
+    assert (run.stdout.strip(), run.stderr) == ("redcross.org.uk", "")
 
 
 @pytest.mark.anyio
@@ -155,15 +206,17 @@ async def test_2_lookalike_is_not_fetched() -> None:
 
 @pytest.mark.anyio
 async def test_6_shortener_to_an_entry_page_matches() -> None:
-    http = StubHttp({"https://bit.ly/3abc": redirect("https://bit.ly/3abc", LAUNCHGOOD_ENTRY)})
-    signal = await run("https://bit.ly/3abc", http=http)
+    http = StubHttp(
+        {"https://bit.ly/example3abc": redirect("https://bit.ly/example3abc", LAUNCHGOOD_ENTRY)}
+    )
+    signal = await run("https://bit.ly/example3abc", http=http)
     assert (signal.outcome, signal.entry_id) == (Outcome.MATCHED, "e2")
     assert signal.evidence["shortener_resolved"] is True
 
 
 @pytest.mark.anyio
 async def test_7_shortener_to_a_lookalike() -> None:
-    url = "https://bit.ly/3abc"
+    url = "https://bit.ly/example3abc"
     signal = await run(url, http=StubHttp({url: redirect(url, "https://launchg00d.example/x")}))
     assert signal.outcome is Outcome.NOT_MATCHED
     assert signal.evidence["finding"] == LinkFinding.LOOKALIKE_DOMAIN
@@ -172,7 +225,7 @@ async def test_7_shortener_to_a_lookalike() -> None:
 
 @pytest.mark.anyio
 async def test_a_shortener_that_cannot_be_resolved_stays_a_shortener() -> None:
-    url = "https://bit.ly/3abc"
+    url = "https://bit.ly/example3abc"
     signal = await run(url, http=StubHttp({url: FetchError("timeout")}))
     assert signal.evidence["finding"] == LinkFinding.SHORTENER
     assert signal.evidence["shortener_resolved"] is False
@@ -180,16 +233,51 @@ async def test_a_shortener_that_cannot_be_resolved_stays_a_shortener() -> None:
 
 @pytest.mark.anyio
 async def test_8_removed_campaign_redirected_home_is_missing() -> None:
-    url = "https://www.gofundme.com/f/removed-campaign"
+    url = "https://www.gofundme.com/f/example-removed"
     signal = await run(url, http=StubHttp({url: redirect(url, "https://www.gofundme.com/")}))
     assert signal.outcome is Outcome.NOT_MATCHED
     assert signal.evidence["finding"] == LinkFinding.PAGE_MISSING
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("url", "home"),
+    [
+        ("https://gofund.me/example123", "https://www.gofundme.com/"),
+        ("https://www.gofundme.org/current-funds/example-old", "https://www.gofundme.org/"),
+    ],
+)
+async def test_a_platform_link_sent_home_is_missing(url: str, home: str) -> None:
+    signal = await run(url, http=StubHttp({url: redirect(url, home)}))
+    assert signal.evidence["finding"] == LinkFinding.PAGE_MISSING
+
+
+@pytest.mark.anyio
+async def test_a_platform_page_that_is_not_a_campaign_is_not_missing() -> None:
+    url = "https://gofundme.com/c/example-page"
+    signal = await run(
+        url, http=StubHttp({url: redirect(url, "https://www.gofundme.com/c/example-page")})
+    )
+    assert signal.evidence["finding"] == LinkFinding.KNOWN
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("body", "finding"), [(b"", LinkFinding.FETCH_FAILED), (b"x" * 512, LinkFinding.PAGE_MISSING)]
+)
+async def test_an_empty_gone_page_off_a_platform_is_a_block(
+    body: bytes, finding: LinkFinding
+) -> None:
+    url = "https://islamic-relief.org/example-appeal"
+    answer = FetchResult(status=410, url=url, hops=(url,), body=body)
+    signal = await run(url, http=StubHttp({url: answer}))
+    assert signal.evidence["finding"] == finding
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("status", [404, 410])
 async def test_gone_status_is_missing(status: int) -> None:
-    url = "https://www.gofundme.com/f/removed-campaign"
+    url = "https://www.gofundme.com/f/example-removed"
     signal = await run(url, http=StubHttp({url: redirect(url, url, status)}))
     assert signal.evidence["finding"] == LinkFinding.PAGE_MISSING
 
@@ -197,7 +285,7 @@ async def test_gone_status_is_missing(status: int) -> None:
 @pytest.mark.anyio
 @pytest.mark.parametrize("answer", [403, 429, 503, 500, FetchError("timeout")])
 async def test_9_blocked_or_failed_fetch_is_never_missing(answer: int | Exception) -> None:
-    url = "https://www.gofundme.com/f/x"
+    url = "https://www.gofundme.com/f/example-x"
     result = answer if isinstance(answer, Exception) else redirect(url, url, answer)
     signal = await run(url, http=StubHttp({url: result}))
     assert signal.evidence["finding"] == LinkFinding.FETCH_FAILED
@@ -215,7 +303,7 @@ async def test_10_blocked_address() -> None:
 
 @pytest.mark.anyio
 async def test_known_platform_page_that_is_not_an_entry() -> None:
-    signal = await run("https://www.gofundme.com/f/someone-else")
+    signal = await run("https://www.gofundme.com/f/example-someone-else")
     assert (signal.outcome, signal.evidence["finding"]) == (Outcome.NOT_MATCHED, LinkFinding.KNOWN)
 
 
@@ -251,7 +339,7 @@ async def test_14_other_suffix_of_an_entry_domain_is_not_fetched() -> None:
 
 @pytest.mark.anyio
 async def test_a_redirect_through_a_lookalike_hop_is_a_lookalike() -> None:
-    url = "https://www.gofundme.com/f/x"
+    url = "https://www.gofundme.com/f/example-x"
     hops = (url, "https://gofundme-help.test/f/x", GOFUNDME_ENTRY)
     http = StubHttp({url: FetchResult(status=200, url=GOFUNDME_ENTRY, hops=hops, body=b"")})
     signal = await run(url, http=http)
@@ -269,6 +357,15 @@ async def test_page_title_and_image_are_read() -> None:
     assert signal.evidence["page_title"] == "Example appeal"
     assert signal.evidence["og_image"] == "https://img.example/cover.jpg"
     assert signal.evidence["final_url"] == url
+
+
+@pytest.mark.anyio
+async def test_a_long_page_title_is_cut() -> None:
+    url = "https://www.gofundme.com/f/example-appeal"
+    body = f"<title>{'a' * 5000}</title>".encode()
+    answer = FetchResult(status=200, url=url, hops=(url,), body=body)
+    signal = await run(url, http=StubHttp({url: answer}))
+    assert signal.evidence["page_title"] == "a" * 200
 
 
 @pytest.mark.anyio

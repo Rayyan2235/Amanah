@@ -28,6 +28,13 @@ _ASCII_CONFUSABLES = (("rn", "m"), ("vv", "w"), ("0", "o"), ("1", "l"), ("5", "s
 _CONFUSABLES = str.maketrans("аеорсухіјԁɡοα", "aeopcyxijdgoa")
 # Ordinary words that are also known labels: "cash-for-books" imitates nobody.
 _COMMON_WORDS = frozenset({"cash", "zakat"})
+# Real sites one letter away from a known label: keto.com is not imitating ketto.org.
+_NO_EDIT_DISTANCE = frozenset({"ketto"})
+# A charity's own country sites (redcross.org.uk, unicefusa.org) are not lookalikes of it.
+_COUNTRY_SUFFIX = re.compile(r"(?:(?:org|co|com)\.)?[a-z]{2}")
+_COUNTRY_WORDS = frozenset({"usa", "us", "uk", "canada", "ca", "australia", "au"})
+_MIN_MISSING_BODY = 512
+_MAX_TITLE = 200
 _TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
 _OG_IMAGE = re.compile(
     r"<meta\s[^>]*?(?:property=[\"']og:image[\"'][^>]*?content=[\"']([^\"']+)"
@@ -162,28 +169,47 @@ def _lookalike(host: str, parts: HostParts, known: KnownDomains) -> tuple[str, s
     if plain != label and plain in labels:
         return "confusable", labels[plain]
     if label in labels:
-        return "same_label_other_suffix", labels[label]
-    for known_label, domain in labels.items():
-        limit = 1 if len(known_label) <= 8 else 2
-        if len(known_label) >= 5 and DamerauLevenshtein.distance(label, known_label) <= limit:
-            return "edit_distance", domain
-    named = _named_label(label, labels)
-    if named is not None:
-        return "extra_words", named
+        if labels[label] in known.platforms or not _COUNTRY_SUFFIX.fullmatch(parts.suffix):
+            return "same_label_other_suffix", labels[label]
+    else:
+        for known_label, domain in labels.items():
+            limit = 1 if len(known_label) <= 8 else 2
+            if (
+                len(known_label) >= 5
+                and known_label not in _NO_EDIT_DISTANCE
+                and DamerauLevenshtein.distance(label, known_label) <= limit
+            ):
+                return "edit_distance", domain
+        named = _named_label(label, labels, known.platforms)
+        if named is not None:
+            return "extra_words", named
     for sub_label in filter(None, parts.subdomain.split(".")):
-        named = _named_label(sub_label, labels) or labels.get(sub_label)
+        named = _named_label(sub_label, labels, known.platforms) or labels.get(sub_label)
         if named is not None:
             return "subdomain", named
     return None
 
 
-def _named_label(label: str, labels: dict[str, str]) -> str | None:
+def _named_label(label: str, labels: dict[str, str], platforms: frozenset[str]) -> str | None:
+    """The longest known label inside this one; a charity's name plus only a country is its own."""
     joined = label.replace("-", "")
-    for token in (*label.split("-"), joined):
-        if token != label and token in labels:
-            return labels[token]
-    inside = [known for known in labels if len(known) >= 6 and known in joined]
-    return labels[max(inside, key=len)] if inside else None
+    named = [
+        known
+        for known in labels
+        if known != label
+        and (
+            known in label.split("-")
+            or (bare := known.replace("-", "")) == joined
+            or (len(bare) >= 6 and bare in joined)
+        )
+    ]
+    if not named:
+        return None
+    known = max(named, key=len)
+    rest = joined.replace(known.replace("-", ""), "", 1)
+    if rest in _COUNTRY_WORDS and labels[known] not in platforms:
+        return None
+    return labels[known]
 
 
 def _decode_punycode(label: str) -> str:
@@ -214,7 +240,9 @@ async def _check_one(
         hop_where = classify_domain(hop, known)
         if hop_where.finding in _HOP_FINDINGS:
             return replace(fetched, where=hop_where)
-    if page.status in (404, 410) or _lost_campaign(target, page.url):
+    platform_page = first.domain in known.platforms and bool(urlsplit(target).path.strip("/"))
+    gone = page.status in (404, 410) and (platform_page or len(page.body) >= _MIN_MISSING_BODY)
+    if gone or (platform_page and _lost_campaign(target, page.url)):
         return replace(fetched, where=replace(first, finding=LinkFinding.PAGE_MISSING))
     if not 200 <= page.status < 300:
         return replace(fetched, where=replace(first, finding=LinkFinding.FETCH_FAILED))
@@ -229,15 +257,14 @@ async def _check_one(
 def _lost_campaign(url: str, final_url: str) -> bool:
     """A platform sends a removed campaign to its home or search page instead of a 404."""
     before, after = normalize_payee(url), normalize_payee(final_url)
-    named = before.note is None and not before.key.startswith("url:")
-    return named and after.note == "not_a_payee"
+    return before.note != "not_a_payee" and after.note == "not_a_payee"
 
 
 def _page_facts(body: bytes) -> tuple[str | None, str | None]:
     text = body.decode("utf-8", errors="replace")
     title = _TITLE.search(text)
     image = _OG_IMAGE.search(text)
-    title_text = " ".join(html.unescape(title.group(1)).split()) if title else None
+    title_text = " ".join(html.unescape(title.group(1)).split())[:_MAX_TITLE] if title else None
     return title_text or None, (image.group(1) or image.group(2)) if image else None
 
 
