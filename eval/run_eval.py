@@ -1,7 +1,8 @@
 """Run the labelled appeals through the pipeline.
 
-The run fails on any wrong VERIFIED result, any missed copy, and any COPY result on an appeal
-that is not a copy (E37), because that result points at a real family.
+The run fails on any case whose code or entry is wrong (E50 update). A wrong VERIFIED result,
+a missed copy and a COPY result on an appeal that is not a copy (E37) are named as such,
+because each points at a real family.
 
 A case that needs a check the pipeline does not have yet, and is not right, is reported as
 pending, not as a failure (E50). What is built comes from the pipeline's own deps, so the case
@@ -208,7 +209,7 @@ def report(outcomes: list[Outcome], unbuilt: frozenset[Need] = frozenset()) -> i
             label = "missed copy"
         else:
             label = "wrong"
-        gate_failures += label not in ("wrong", "pending")
+        gate_failures += label != "pending"
         pending += label == "pending"
         got = f"{outcome.got.code} {outcome.got.entry_id}"
         expected = f"{outcome.case.expected_code} {outcome.case.expected_entry_id}"
