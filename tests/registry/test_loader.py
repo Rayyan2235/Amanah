@@ -77,7 +77,7 @@ def test_official_url_in_payees_ignores_a_trailing_slash(tmp_path: Path) -> None
             "payees": ["https://www.gofundme.com/f/demo"],
         },
         {"verified_source_url": "https://www.launchgood.com/demo"},
-        {"payees": ["https://example.org/demo/test-fund", "https://example.org.evil.net/pay"]},
+        {"payees": ["https://example.org/demo/test-fund", "https://example.org.evil.test/pay"]},
     ],
 )
 def test_demo_entries_use_only_reserved_example_domains(
