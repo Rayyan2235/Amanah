@@ -14,7 +14,7 @@
 <body class="body">
   <header class="topbar">
     <a class="brand heading-2" href="/">Amanah</a>
-    <nav class="topnav small"><a href="/#how">How it works</a></nav>
+    <nav class="topnav small"><a href="/#how">How it works</a> <a href="/stats"{% if nav == "stats" %} aria-current="page"{% endif %}>Stats</a></nav>
   </header>
   <main class="column">
     {% block main %}{% endblock %}
