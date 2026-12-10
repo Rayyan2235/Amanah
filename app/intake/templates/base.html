@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Amanah: check an appeal before you give{% endblock %}</title>
+  <meta name="htmx-config" content='{"responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "(413|415|422|429|503)", "swap": true, "error": false}, {"code": "[45]..", "swap": false, "error": true}]}'>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Fraunces:opsz,wght,SOFT@9..144,500..600,100&family=Geist+Mono&display=swap">
+  <link rel="stylesheet" href="/static/tokens.css">
+  <link rel="stylesheet" href="/static/app.css">
+  {% if htmx %}<script src="/static/htmx.min.js" defer></script>{% endif %}
+</head>
+<body class="body">
+  <header class="topbar">
+    <a class="brand heading-2" href="/">Amanah</a>
+    <nav class="topnav small"><a href="/#how">How it works</a></nav>
+  </header>
+  <main class="column">
+    {% block main %}{% endblock %}
+  </main>
+  <footer class="footer label">Amanah · BuildGood Ramadan 2026 · Pattern drawn for Amanah</footer>
+</body>
+</html>

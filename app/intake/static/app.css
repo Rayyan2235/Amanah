@@ -1,0 +1,206 @@
+/* Amanah page. Tokens only: every colour, size, font and easing comes from tokens.css. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+a { color: var(--link); text-decoration-color: var(--stone); text-underline-offset: var(--ring-offset); }
+a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+  outline: var(--ring) solid var(--accent);
+  outline-offset: var(--ring-offset);
+}
+h1, h2, p, ol, ul, blockquote { margin: 0; }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3);
+  background: var(--paper-raised);
+  border-bottom: var(--line) solid var(--hairline);
+}
+.brand {
+  font-variation-settings: "SOFT" 100;
+  color: var(--ink);
+  text-decoration: none;
+}
+.topnav a { color: var(--ink-soft); }
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: var(--column);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-3) var(--space-6);
+}
+.lede { color: var(--ink-soft); }
+.muted { color: var(--ink-muted); }
+
+/* Framed star backdrop: the one loud moment, on the paste screen only. */
+.backdrop {
+  height: var(--backdrop-height);
+  border-radius: var(--radius-frame);
+  background: var(--paper-sunk);
+  overflow: hidden;
+}
+.stars {
+  height: 100%;
+  background: var(--accent);
+  opacity: 0.35;
+  -webkit-mask: url("/static/stars.svg") center / var(--star-tile) repeat;
+  mask: url("/static/stars.svg") center / var(--star-tile) repeat;
+}
+.backdrop { -webkit-mask: radial-gradient(closest-side, black 55%, transparent); mask: radial-gradient(closest-side, black 55%, transparent); }
+
+/* A sheet is a card you act on: the form, then the result in its place. */
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3);
+  background: var(--paper-raised);
+  border: var(--line) solid var(--hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sheet);
+  overflow: hidden;
+}
+.check-form { display: flex; flex-direction: column; gap: var(--space-3); }
+textarea {
+  width: 100%;
+  min-height: calc(var(--touch) * 3);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line) solid var(--stone);
+  border-radius: var(--radius-sm);
+  resize: vertical;
+}
+textarea::placeholder { color: var(--ink-muted); }
+.form-error { color: var(--danger); }
+.file-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  color: var(--ink-soft);
+}
+.file-row input { max-width: 100%; font: inherit; color: var(--ink-muted); }
+.icon { width: var(--icon); height: var(--icon); flex: none; }
+
+/* Button: the one dark pill with a round arrow chip. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--button-ink);
+  background: var(--button-bg);
+  border: 0;
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+  cursor: pointer;
+  transition: gap var(--dur-quick) var(--ease-out);
+}
+.pill .chip {
+  display: inline-grid;
+  place-items: center;
+  width: var(--chip);
+  height: var(--chip);
+  margin-left: var(--space-1);
+  color: var(--button-bg);
+  background: var(--button-ink);
+  border-radius: var(--radius-pill);
+  transition: transform var(--dur-quick) var(--ease-out);
+}
+.pill:hover { gap: var(--space-3); }
+.pill:hover .chip { transform: translateX(var(--nudge)); }
+.pill:disabled { background: var(--stone); color: var(--ink-muted); cursor: default; }
+.pill:disabled .chip { display: none; }
+.text-link {
+  padding: 0;
+  font: inherit;
+  color: var(--link);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--stone);
+  text-underline-offset: var(--ring-offset);
+  cursor: pointer;
+}
+.examples { color: var(--ink-muted); }
+
+/* Checking state: shown by HTMX while the request runs. No fake steps. */
+.checking { display: none; }
+.checking.htmx-request { display: block; }
+.checking.htmx-request::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: var(--bar);
+  background: var(--accent);
+  animation: travel var(--dur-drift) linear infinite;
+}
+@keyframes travel { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) {
+  .checking.htmx-request::before { width: 100%; animation: none; }
+  .pill, .pill .chip { transition: none; }
+}
+
+/* Result card: status band along the top, label words always next to the colour. */
+.card { padding-top: calc(var(--space-4) + var(--band)); }
+.card::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--band); }
+.band-signal::before { background: var(--signal); }
+.band-success::before { background: var(--success); }
+.band-neutral::before { background: var(--stone); }
+.status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--ink-soft); }
+.tag {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line) solid var(--hairline);
+  border-radius: var(--radius-pill);
+}
+.status .tag { background: var(--accent-fill); border-color: var(--accent-fill); }
+.dot { width: var(--dot); height: var(--dot); border-radius: var(--radius-pill); background: var(--signal); }
+/* Focus moves to the headline after a check for screen readers; it is not a control. */
+.card h2:focus, .card h2:focus-visible { outline: none; }
+
+/* Side by side compare: two equal columns even at 375px. */
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.side { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.shot { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); background: var(--paper-sunk); }
+.quote { padding-left: var(--space-2); border-left: var(--quote-mark) solid var(--hairline); color: var(--ink-soft); }
+.payee { font-family: var(--font-mono); overflow-wrap: anywhere; }
+
+.rows { padding: 0; list-style: none; color: var(--ink-soft); }
+.rows li { padding: var(--space-2) 0; border-top: var(--line) solid var(--hairline); }
+.rows li:first-child { border-top: 0; }
+.give { display: flex; flex-direction: column; gap: var(--space-2); }
+.ways { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+.how { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-5); }
+.footer { padding: var(--space-4) var(--space-3); color: var(--ink-muted); text-align: center; }
+
+@media (min-width: 640px) {
+  .topbar { padding: var(--space-3) var(--space-6); }
+  .sheet { padding: var(--space-5); }
+  .card { padding-top: calc(var(--space-5) + var(--band)); }
+}

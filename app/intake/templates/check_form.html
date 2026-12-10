@@ -1,0 +1,30 @@
+<div id="check" class="sheet">
+  <form class="check-form" action="/check" method="post" enctype="multipart/form-data"
+        hx-post="/check" hx-encoding="multipart/form-data" hx-target="#check" hx-swap="outerHTML"
+        hx-indicator="#checking" hx-disabled-elt="find button" hx-request='{"timeout": 35000}'
+        hx-on::before-request="this.querySelector('[data-net-error]').hidden = true"
+        hx-on::timeout="this.querySelector('[data-net-error]').hidden = false"
+        hx-on::send-error="this.querySelector('[data-net-error]').hidden = false"
+        hx-on::response-error="this.querySelector('[data-net-error]').hidden = false">
+    <div id="checking" class="checking">
+      <span class="label">Checking</span>
+      <p class="small">This takes up to 30 seconds. We are comparing photos, story, payment details and links.</p>
+    </div>
+    <label class="label" for="appeal-text">The appeal</label>
+    <textarea id="appeal-text" name="text" rows="6" placeholder="Paste the message or link here">{{ text or "" }}</textarea>
+    {% if error %}<p class="form-error small" role="alert">{{ error }}</p>{% endif %}
+    <p class="form-error small" role="alert" data-net-error hidden>That took too long or the connection dropped. Please try again.</p>
+    <label class="file-row small">
+      {% include "icons/image-plus.svg" %}
+      <span>Add a screenshot</span>
+      <input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple>
+    </label>
+    <button class="pill pill-primary" type="submit">Check this appeal <span class="chip">{% include "icons/arrow-right.svg" %}</span></button>
+    <p class="small muted">No sign in. We delete your screenshot right after the check.</p>
+    <p class="small examples">Try an example:
+      <button class="text-link" type="submit" name="example" value="copy">a copy</button>,
+      <button class="text-link" type="submit" name="example" value="verified">a verified appeal</button>,
+      <button class="text-link" type="submit" name="example" value="unknown">an unknown appeal</button>
+    </p>
+  </form>
+</div>
