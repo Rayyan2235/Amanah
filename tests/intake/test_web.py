@@ -19,11 +19,12 @@ from app.checks.signals import CheckName, EvidenceValue, Outcome, Signal
 from app.give.router import GENERAL_FALLBACK
 from app.intake import web
 from app.intake.ratelimit import LIMIT, WebLimiter, web_limiter
-from app.intake.web import EXAMPLES_DIR, MAX_TEXT, STATIC_DIR, Card, LivePipeline, saved_card
+from app.intake.web import EXAMPLES_DIR, MAX_TEXT, Card, LivePipeline, saved_card
 from app.main import app
 from app.registry.loader import load_registry
 from app.registry.models import RegistryEntry
 from app.shared.config import MissingSecretError
+from app.shared.web import STATIC_DIR, TEMPLATES_DIR
 from app.verdict import GiveKind, GiveTarget, VerdictCode, decide, render
 
 IM, ST, PA, LI, CH = (
@@ -319,7 +320,7 @@ def test_13_every_asset_is_served_by_the_app(client: TestClient, code: VerdictCo
 
 
 def test_page_text_has_no_banned_word() -> None:
-    for path in (STATIC_DIR.parent / "templates").rglob("*.html"):
+    for path in [*(web.HERE / "templates").rglob("*.html"), *TEMPLATES_DIR.rglob("*.html")]:
         assert not BANNED.search(path.read_text(encoding="utf-8")), path.name
 
 

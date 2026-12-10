@@ -11,6 +11,7 @@ from app.jobs import worker
 from app.pipeline import build_deps
 from app.registry.loader import load_registry
 from app.shared.config import get_settings
+from app.shared.web import STATIC_DIR
 
 
 @asynccontextmanager
@@ -36,7 +37,7 @@ app = FastAPI(
     redoc_url="/redoc" if docs else None,
     openapi_url="/openapi.json" if docs else None,
 )
-app.mount("/static", StaticFiles(directory=web.STATIC_DIR), name="static")
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.include_router(web.router)
 app.include_router(give_routes.router)
 app.include_router(whatsapp.router)

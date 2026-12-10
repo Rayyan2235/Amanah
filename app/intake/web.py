@@ -35,12 +35,12 @@ from app.registry.models import RegistryEntry
 from app.shared.config import MissingSecretError
 from app.shared.db import DatabaseError, connect, is_public_id
 from app.shared.logging import get_logger
+from app.shared.web import STATIC_DIR, TEMPLATES_DIR
 from app.verdict import GiveKind, VerdictCode, Wording, decide, render
 
 HERE = Path(__file__).parent
-STATIC_DIR = HERE / "static"
 EXAMPLES_DIR = HERE / "examples"
-templates = Jinja2Templates(directory=HERE / "templates")
+templates = Jinja2Templates(directory=[HERE / "templates", TEMPLATES_DIR])
 
 MAX_TEXT = 5_000
 # Plan section 4.8: the 429 line, under the textarea like every other intake error.
