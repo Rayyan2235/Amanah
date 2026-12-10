@@ -37,6 +37,8 @@ h1, h2, p, ol, ul, blockquote { margin: 0; }
   margin: 0 auto;
   padding: var(--space-4) var(--space-3) var(--space-6);
 }
+/* #flow holds the hero and form, or the card that replaces them, on the column's rhythm. */
+#flow { display: flex; flex-direction: column; gap: var(--space-4); }
 .lede { color: var(--ink-soft); }
 .muted { color: var(--ink-muted); }
 

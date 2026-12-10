@@ -28,7 +28,7 @@
   </div>
   {% endif %}
   <div class="give">
-    <a class="pill pill-primary" href="{{ card.give_href }}" target="_blank" rel="noopener noreferrer">{{ w.give_label }} <span class="chip">{% include "icons/arrow-up-right.svg" %}</span></a>
+    <a class="pill pill-primary" href="{{ card.give_href }}" target="_blank" rel="noopener noreferrer">{{ w.give_label }}<span class="visually-hidden"> (opens in a new tab)</span> <span class="chip">{% include "icons/arrow-up-right.svg" %}</span></a>
     <p class="label muted">{{ w.give_subline }}</p>
   </div>
   {% if card.demo %}<p class="small muted">This is a made up fundraiser used to show how Amanah works.</p>{% endif %}
