@@ -25,6 +25,7 @@ from app.checks.link import check_link
 from app.checks.payee import check_payee
 from app.checks.signals import CheckName, Outcome, Signal
 from app.checks.story import build_story_index, check_story
+from app.extract.llm import build_llm_extractor
 from app.extract.regex import extract_regex
 from app.extract.schema import Extracted
 from app.give.router import GENERAL_FALLBACK, GiveLink, route
@@ -136,7 +137,7 @@ def build_deps(
 ) -> PipelineDeps:
     """Run once at start up. image_dir is where the registry's image paths are relative to.
 
-    settings will bind the LLM extractor and the charity register once T2.6 and C5 exist.
+    The LLM extractor is bound when settings has a key; the charity register waits on C5.
     T1.4 binds its CLIP embedder to the image check here and puts it in image_embedder.
     """
     entries = tuple(registry)
@@ -157,7 +158,8 @@ def build_deps(
         return await asyncio.to_thread(check_payee, extracted, entry)
 
     checks = CheckSet(image=image, story=story, link=link, charity=charity_not_built, payee=payee)
-    return PipelineDeps(registry=registry, extract_llm=None, checks=checks)
+    extract_llm = build_llm_extractor(settings, timeout_s=PipelineDeps.extract_budget_s)
+    return PipelineDeps(registry=registry, extract_llm=extract_llm, checks=checks)
 
 
 async def check_appeal(appeal: Appeal, deps: PipelineDeps) -> CheckResult:

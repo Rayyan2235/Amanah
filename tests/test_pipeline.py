@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 from PIL import Image
+from pydantic import SecretStr
 
 from app import pipeline
 from app.checks.signals import CheckName, EvidenceValue, Outcome, Signal
@@ -390,3 +391,17 @@ async def test_a_clock_that_raises_still_gives_the_safe_result() -> None:
     assert result.code is VerdictCode.NO_MATCH
     assert result.give_url == GENERAL_FALLBACK.url
     assert result.checked_on == pipeline.utc_today()
+
+
+async def test_t2_6_without_a_key_the_pipeline_reads_appeals_with_regex() -> None:
+    registry = Registry(load_sample_registry())
+    no_key = build_deps(
+        Settings(llm_api_key=SecretStr("")), registry, RecordedHttp(), image_dir=TEST_SET_DIR
+    )
+    with_key = build_deps(
+        Settings(llm_api_key=SecretStr("sk-test")), registry, RecordedHttp(), image_dir=TEST_SET_DIR
+    )
+
+    assert no_key.extract_llm is None
+    assert with_key.extract_llm is not None
+    assert (await run(no_key)).extractor == "regex"
