@@ -247,6 +247,18 @@ def test_evidence_records_the_runner_up_and_the_threshold() -> None:
     assert signal.evidence["threshold"] == 0.70
 
 
+def test_links_and_hosts_go_but_a_missing_space_after_a_full_stop_stays() -> None:
+    text = "Help the families.They need food. Visit gofundme.com, bit.ly/abc or example.org/x now."
+
+    assert normalize(text) == "help the families they need food visit or now"
+
+
+def test_arabic_digits_survive_while_marks_go() -> None:
+    assert normalize("\u0661\u0662\u0663 \u0623\u064e\u062d\u0652\u0645\u064e\u062f") == (
+        "\u0661\u0662\u0663 \u0627\u062d\u0645\u062f"
+    )
+
+
 @pytest.mark.parametrize("names", [(), ("Someone Else",)])
 def test_below_040_names_nothing(names: tuple[str, ...]) -> None:
     signal = check(ALLOTMENT, *names)

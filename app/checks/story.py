@@ -25,16 +25,19 @@ NAME_RATIO_MIN = 90
 REVERSE_MAX_RATIO = 4
 NO_MATCH = "The text does not match any verified fundraiser's story."
 
+# A bare host needs one of these, so a missing space after a full stop is not a domain.
+BARE_TLDS = ("com", "org", "net", "io", "co", "uk", "info", "app", "ly", "gl")
 # Copiers swap exactly these, so they count neither for nor against a match.
 SWAPPED = re.compile(
     r"\S+@\S+"
-    r"|https?://\S+|www\.\S+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:/\S*)?"
+    r"|https?://\S+|www\.\S+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}/\S*"
+    rf"|\b(?:[a-z0-9-]+\.)+(?:{'|'.join(BARE_TLDS)})\b"
     r"|\$[a-z]\w*|@\w+"
     r"|\b[a-z]{2}\d{2}(?:\s?[a-z0-9]{4}){2,8}(?:\s?[a-z0-9]{1,3})?\b"
     r"|\b0x[0-9a-f]{40}\b|\b(?:bc1|[13])[a-z0-9]{25,59}\b"
     r"|\d(?:[\s-]?\d){5,}"
 )
-ARABIC_MARKS = re.compile("[ً-ٰٟـ]")
+ARABIC_MARKS = re.compile("[\u064b-\u065f\u0670\u0640]")
 ARABIC_LETTERS = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ة": "ه", "ى": "ي"})
 NOT_WORD = re.compile(r"[\W_]+")
 CAPITALISED_RUN = re.compile(r"\b[A-Z][\w'-]*(?:[ \t]+[A-Z][\w'-]*)+")
