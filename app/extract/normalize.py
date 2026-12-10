@@ -34,6 +34,23 @@ SHORTENER_HOSTS = (
     "ow.ly",
     "shorturl.at",
     "goo.gl",
+    "t.co",
+    "buff.ly",
+    "rebrand.ly",
+    "tiny.cc",
+    "lnkd.in",
+)
+PLATFORM_NAMES = (
+    "gofundme",
+    "launchgood",
+    "justgiving",
+    "chuffed",
+    "globalgiving",
+    "givebutter",
+    "donorbox",
+    "paypal",
+    "venmo",
+    "cashapp",
 )
 _HOST_KINDS: dict[str, PayeeKind] = {
     "paypal.me": PayeeKind.PAYPAL,
@@ -44,16 +61,25 @@ _HOST_KINDS: dict[str, PayeeKind] = {
 } | {host: PayeeKind.CAMPAIGN_URL for host in CAMPAIGN_HOSTS + SHORTENER_HOSTS}
 
 _PLATFORM_SLUGS = (
-    ("gofundme", "gofundme.com", re.compile(r"/f/([^/]+)")),
+    (
+        "gofundme",
+        "gofundme.com",
+        re.compile(r"/(?:[a-z]{2}(?:-[a-z]{2})?/)?f/([^/]+)", re.IGNORECASE),
+    ),
     ("launchgood", "launchgood.com", re.compile(r"/(?:v4/)?campaign/([^/]+)")),
     ("chuffed", "chuffed.org", re.compile(r"/project/([^/]+)")),
     ("justgiving", "justgiving.com", re.compile(r"/(?:crowdfunding|page|fundraising)/([^/]+)")),
 )
 _TRACKING_PARAMS = {"fbclid", "gclid", "igshid", "mc_cid", "mc_eid", "ref", "s"}
 
-_LABEL = re.compile(r"(paypal|cash\s?app|venmo|bank|other)\s*:\s*(?!//)(\S.*)", re.IGNORECASE)
+_LABEL = re.compile(
+    r"(paypal(?:\s+email)?|cash\s?app|venmo|zelle|bank|other)(?:\s*:\s*|\s+)(?!//)(\S.*)",
+    re.IGNORECASE,
+)
 _LABEL_KINDS = {
     "paypal": PayeeKind.PAYPAL,
+    "paypalemail": PayeeKind.PAYPAL,
+    "zelle": PayeeKind.OTHER,
     "cashapp": PayeeKind.CASHAPP,
     "venmo": PayeeKind.VENMO,
     "bank": PayeeKind.BANK_ACCOUNT,
@@ -94,6 +120,19 @@ def host_kind(host: str) -> PayeeKind | None:
         if kind is not None:
             return kind
     return None
+
+
+def names_platform(host: str) -> bool:
+    """A host dressed up as a payment or campaign platform it does not belong to."""
+    host = host.lower()
+    if host_kind(host) is not None:
+        return False
+    labels = host.split(".")
+    tokens = {token for label in labels for token in label.split("-")}
+    return any(
+        name in tokens or (len(name) >= 6 and any(name in label for label in labels))
+        for name in PLATFORM_NAMES
+    )
 
 
 def normalize_payee(raw: str, kind_hint: PayeeKind | None = None) -> NormalizedPayee:
