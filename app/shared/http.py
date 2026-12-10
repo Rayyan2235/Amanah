@@ -14,6 +14,7 @@ DEFAULT_PORTS = {"http": 80, "https": 443}
 ALLOWED_PORTS = (80, 443)
 NAT64 = ipaddress.ip_network("64:ff9b::/96")
 IPV4_COMPATIBLE = ipaddress.ip_network("::/96")
+SIIT = ipaddress.ip_network("::ffff:0:0:0/96")
 REDIRECT_CODES = {301, 302, 303, 307, 308}
 MAX_REDIRECTS = 5
 USER_AGENT = "Amanah/0.1 (donation appeal checker)"
@@ -41,13 +42,20 @@ class HttpClient(Protocol):
     async def fetch_public(self, url: str) -> FetchResult: ...
 
 
-def new_client(timeout_s: float = 5.0, keepalive: bool = True) -> httpx2.AsyncClient:
-    """The one way to make an HTTP client: always with a timeout and one connect retry."""
+def new_client(
+    timeout_s: float = 5.0,
+    keepalive: bool = True,
+    transport: httpx2.AsyncBaseTransport | None = None,
+) -> httpx2.AsyncClient:
+    """The one way to make an HTTP client: always with a timeout and one connect retry.
+
+    Tests pass a transport (an httpx2.MockTransport) in place of the network.
+    """
     limits = httpx2.Limits() if keepalive else httpx2.Limits(max_keepalive_connections=0)
     return httpx2.AsyncClient(
         timeout=httpx2.Timeout(timeout_s),
         headers={"user-agent": USER_AGENT},
-        transport=httpx2.AsyncHTTPTransport(retries=1, trust_env=False, limits=limits),
+        transport=transport or httpx2.AsyncHTTPTransport(retries=1, trust_env=False, limits=limits),
         trust_env=False,
     )
 
@@ -60,7 +68,7 @@ async def resolve_host(host: str, port: int) -> list[IPAddress]:
 def is_public(ip: IPAddress) -> bool:
     """IPv6 forms that carry an IPv4 address are judged by that IPv4 address."""
     if isinstance(ip, ipaddress.IPv6Address):
-        if ip in IPV4_COMPATIBLE or ip.is_site_local:
+        if ip in IPV4_COMPATIBLE or ip in SIIT or ip.is_site_local:
             return False
         if ip.ipv4_mapped:
             ip = ip.ipv4_mapped
@@ -78,13 +86,13 @@ class PublicHttp:
 
     def __init__(
         self,
-        client: httpx2.AsyncClient | None = None,
+        transport: httpx2.AsyncBaseTransport | None = None,
         resolve: Resolver = resolve_host,
         timeout_s: float = 3.0,
         max_bytes: int = 256_000,
     ) -> None:
         # Connections are keyed by the pinned IP, so a reused one would skip a host's TLS check.
-        self._client = client or new_client(timeout_s, keepalive=False)
+        self._client = new_client(timeout_s, keepalive=False, transport=transport)
         self._resolve = resolve
         self._timeout_s = timeout_s
         self._max_bytes = max_bytes
