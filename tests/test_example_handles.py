@@ -142,7 +142,7 @@ def test_domain_guard_reads_bare_hosts_and_skips_ports_ips_and_placeholders() ->
     text = (
         '"https://site.example:8443/x" http://[::1]:80 https://{PUBLIC_IP}/ '
         'http://127.0.0.1:9 one.example:{port} "\\ngofundme-help.xyz/f/x" logging.INFO'
-        " GOFUNDME-HELP.COM/f/x donate-help.my CheckName.LINK import app.checks.link"
+        " GOFUNDME-HELP.COM/f/x donate-help.my CheckName.LINK import app.checks.payee"
         " appeal-help.link evaluate-donate.my app.gofundme-help.xyz tests.donate-help.org"
     )
 
