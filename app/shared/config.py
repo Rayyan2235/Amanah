@@ -12,6 +12,7 @@ SecretName = Literal[
     "charity_commission_key",
     "admin_token",
     "database_url",
+    "sender_hash_salt",
 ]
 SECRET_NAMES: tuple[SecretName, ...] = get_args(SecretName)
 
@@ -36,7 +37,9 @@ class Settings(BaseSettings):
     charity_commission_key: SecretStr = SecretStr("")
     admin_token: SecretStr = SecretStr("")
     database_url: SecretStr = SecretStr("")
+    sender_hash_salt: SecretStr = SecretStr("")
     llm_model: str = "claude-opus-5-5"
+    public_base_url: str = ""
 
     def require(self, name: SecretName) -> str:
         """Return a secret, or fail with the variable to set. Call it where the feature starts."""
