@@ -19,9 +19,11 @@ class RegistryImage(BaseModel):
     phashes: dict[PhashVariant, PhashHex] = {}
 
     @model_validator(mode="after")
-    def needs_path_or_hashes(self) -> Self:
+    def needs_a_photo_or_its_source(self) -> Self:
         if self.path is None and not self.phashes:
             raise ValueError("a registry image needs a path or phashes")
+        if self.path is None and self.source_url is None:
+            raise ValueError("a registry image without a path needs a source_url")
         return self
 
 
