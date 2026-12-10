@@ -72,6 +72,14 @@ uv run python .claude/skills/verify-amanah/verify.py give <run-id>
 
 It checks the copy example's card order and give pill, and that `/give/1`, `/result/1`, `/result/abc` and an unsaved random id never send a donor anywhere unsafe. It saves `give-safely.json`. The tap count needs a database; see `features/give-safely.md`.
 
+The stats page over HTTP:
+
+```
+uv run python .claude/skills/verify-amanah/verify.py stats <run-id>
+```
+
+It checks that `/stats` answers 200 with the Stats nav link marked `aria-current`, is cached for 60 s and links back to the check. With no database it must say "Counts are not available right now." and "Checking still works."; with one it must show counts instead. It saves `stats.json`. See `features/see-the-counts.md`.
+
 ## Evidence
 
 Everything for one run goes into `.verify/<run-id>/` (git ignores `.verify/`):
@@ -79,6 +87,7 @@ Everything for one run goes into `.verify/<run-id>/` (git ignores `.verify/`):
 * `server.json`, `server.log`: what was started and what it printed.
 * `<name>.json` from `get`: path, status, body and time.
 * `give-safely.json` from `give`.
+* `stats.json` from `stats`.
 * From a WhatsApp run: `whatsapp-transcript.json`, `sent.jsonl` (what would have gone to Twilio) and `jobs.jsonl` (the jobs saved and finished).
 * Screenshots from the browser, named after the feature and step (`check-an-appeal-1-paste.png`).
 
@@ -98,7 +107,7 @@ For random exploration of the web page against properties (every result has a gi
 
 ## Helpers
 
-* `verify.py`: launch, doctor, get, give, cleanup, launch-whatsapp and whatsapp. It uses the standard library, plus the app's own settings and database rule for the launch guard.
+* `verify.py`: launch, doctor, get, give, stats, cleanup, launch-whatsapp and whatsapp. It uses the standard library, plus the app's own settings and database rule for the launch guard.
 * `whatsapp_app.py`: the local WhatsApp app that `launch-whatsapp` starts.
 
 ## Not verified yet
