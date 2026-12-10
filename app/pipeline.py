@@ -174,12 +174,12 @@ async def check_appeal(appeal: Appeal, deps: PipelineDeps) -> CheckResult:
     extracted = Extracted(text=appeal.text, image_paths=appeal.image_paths)
     extractor: Literal["llm", "regex"] = "regex"
     try:
-        got = await _settle(_extract(appeal, deps, budget(deps.extract_budget_s)))
+        got = await settle(_extract(appeal, deps, budget(deps.extract_budget_s)))
         if isinstance(got, Exception):
             _LOG.error("extraction failed with %s, checking the bare text", type(got).__name__)
         else:
             extracted, extractor = got
-        checked = await _settle(_check(appeal, extracted, extractor, deps, budget, start))
+        checked = await settle(_check(appeal, extracted, extractor, deps, budget, start))
         if isinstance(checked, Exception):
             _LOG.error("pipeline fell back to a safe result after %s", type(checked).__name__)
             checked = await _safe_result(extracted, extractor, deps, start)
@@ -228,7 +228,7 @@ async def _extract(
 ) -> tuple[Extracted, Literal["llm", "regex"]]:
     """The LLM when it answers in time with a valid reply, else regex (D7)."""
     if deps.extract_llm is not None:
-        reply = await _settle(deps.extract_llm(appeal.text, appeal.image_paths), budget_s)
+        reply = await settle(deps.extract_llm(appeal.text, appeal.image_paths), budget_s)
         if isinstance(reply, Extracted):
             return reply.model_copy(update={"image_paths": appeal.image_paths}), "llm"
         _LOG.warning("llm extraction failed with %s, using regex", type(reply).__name__)
@@ -298,7 +298,7 @@ async def _run_check(
 ) -> Signal:
     """A timeout or an error becomes TIMED_OUT. A thread past its budget is left to finish."""
     start = monotonic()
-    signal = await _settle(call(), budget_s)
+    signal = await settle(call(), budget_s)
     if isinstance(signal, TimeoutError):
         signal = _timed_out(name, "timeout")
     elif isinstance(signal, Exception):
@@ -308,7 +308,7 @@ async def _run_check(
     return signal
 
 
-async def _settle[T](call: Awaitable[T], budget_s: float | None = None) -> T | Exception:
+async def settle[T](call: Awaitable[T], budget_s: float | None = None) -> T | Exception:
     """The value, or the error it raised (TimeoutError past the budget), so nothing escapes.
 
     Only the error's type is logged: its message can quote the appeal.
@@ -337,7 +337,7 @@ async def _safe_result(
     async def deps_today() -> date:
         return deps.today()
 
-    today = await _settle(deps_today())
+    today = await settle(deps_today())
     if isinstance(today, Exception):
         today = utc_today()
     return _result(

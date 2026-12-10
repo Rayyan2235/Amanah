@@ -1,3 +1,4 @@
+import re
 from functools import cache
 from typing import Literal, get_args
 
@@ -12,9 +13,13 @@ SecretName = Literal[
     "charity_commission_key",
     "admin_token",
     "database_url",
+    "sender_hash_salt",
 ]
 SECRET_NAMES: tuple[SecretName, ...] = get_args(SecretName)
 
+
+TWILIO_API = "https://api.twilio.com/2010-04-01"
+_SID = "[0-9a-fA-F]{32}"
 
 CLIP_MODEL_REPO = "Xenova/clip-vit-base-patch32"
 CLIP_MODEL_REVISION = "6b7c523703ae26e39be4b03774966f8571c7f523"
@@ -36,7 +41,17 @@ class Settings(BaseSettings):
     charity_commission_key: SecretStr = SecretStr("")
     admin_token: SecretStr = SecretStr("")
     database_url: SecretStr = SecretStr("")
+    sender_hash_salt: SecretStr = SecretStr("")
     llm_model: str = "claude-opus-5-5"
+    public_base_url: str = ""
+
+    def is_twilio_media(self, url: str) -> bool:
+        """Only Twilio's own media URLs for our account may be sent our Twilio credentials."""
+        sid = self.twilio_account_sid.get_secret_value()
+        media = (
+            rf"{re.escape(TWILIO_API)}/Accounts/{re.escape(sid)}/Messages/MM{_SID}/Media/ME{_SID}"
+        )
+        return bool(sid) and re.fullmatch(media, url) is not None
 
     def require(self, name: SecretName) -> str:
         """Return a secret, or fail with the variable to set. Call it where the feature starts."""
