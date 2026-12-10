@@ -1,0 +1,16 @@
+# Replit run and deploy settings. Secrets stay in Replit Secrets, never here.
+# --no-access-log keeps visitors' addresses out of Replit's logs (plan section 8.6);
+# tests/test_replit_config.py fails if either run command loses it.
+modules = ["python-3.12"]
+
+run = ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+
+[deployment]
+# A Reserved VM never sleeps: the WhatsApp job worker runs in the background, and the web rate
+# limit lives in one process's memory. Autoscale would pause the first and split the second.
+deploymentTarget = "vm"
+run = ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+
+[[ports]]
+localPort = 8000
+externalPort = 80

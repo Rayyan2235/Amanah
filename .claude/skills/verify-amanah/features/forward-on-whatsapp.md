@@ -26,7 +26,7 @@ uv run python .claude/skills/verify-amanah/verify.py cleanup <run-id>
 
 `launch-whatsapp` starts `whatsapp_app.py`, which serves the app's own `/whatsapp` route, worker and pipeline. Only the outside services are swapped:
 
-* Settings are made for the run, with a random auth token, salt and account sid, and an empty `database_url`. The `.env` cannot point the run at a real database.
+* Settings are made for the run, with a random auth token, salt and account sid, and a `database_url` on a `.invalid` host that never resolves. The `.env` cannot point the run at a real database.
 * Saved jobs go to an in-memory table and to `jobs.jsonl`.
 * Messages the worker sends go to `sent.jsonl`, not to Twilio.
 
