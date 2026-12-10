@@ -34,6 +34,13 @@ class Alteration(StrEnum):
     SQUARE_CROP = "square_crop"
 
 
+class Need(StrEnum):
+    """A check a case cannot pass without, so the report shows what a cut would cost."""
+
+    CLIP_OR_IMAGE_VARIANT = "clip_or_image_variant"
+    CHARITY_CHECK = "charity_check"
+
+
 class EvalCase(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -43,12 +50,16 @@ class EvalCase(BaseModel):
     image_paths: tuple[str, ...] = ()
     image_text: str | None = Field(
         default=None,
-        description="What an LLM reading the images reports (E30). None runs regex only.",
+        description=(
+            "What the recorded extractor reports from the images (E30). An empty string means "
+            "the images were read and hold no text; None means they were not read."
+        ),
     )
     alteration: Alteration | None = None
     expected_payees: tuple[Payee, ...] = Field(
         default=(), description="Every payee written in the text, as written. Not image text."
     )
+    needs: tuple[Need, ...] = ()
     expected_code: VerdictCode
     expected_entry_id: str | None
     note: str

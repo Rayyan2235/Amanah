@@ -160,13 +160,13 @@ def build_images(out_dir: Path) -> list[Path]:
     hubble_post = phone_screenshot(
         registry("telescope-hubble.jpg"),
         "Gaza Stargazers",
-        "Our astronomy club needs a telescope. Send to paypal.me/AmanahEvalAltFour",
+        "Our astronomy club needs a telescope. Send to paypal.me/ExampleAltFour",
         dark=False,
     )
     clock_post = phone_screenshot(
         from_array(data.clock()),
         "Help Families Now",
-        "Every gift helps a family in Rafah this winter. cash.app/$AmanahEvalUnknownFour",
+        "Every gift helps a family in Rafah this winter. cash.app/$ExampleUnknownFour",
         dark=False,
     )
     appeal_images: dict[str, Callable[[], Image.Image]] = {

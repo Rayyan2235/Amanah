@@ -1,4 +1,7 @@
-"""Run the labelled appeals through the pipeline and fail on any wrong VERIFIED or missed copy.
+"""Run the labelled appeals through the pipeline.
+
+The run fails on any wrong VERIFIED result, any missed copy, and any COPY result on an appeal
+that is not a copy (E37), because that result points at a real family.
 
 Until app.pipeline.check_appeal exists, every case is reported as pending and the run passes,
 so other pull requests can merge. Once it exists, the eval always runs it.
@@ -15,7 +18,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.verdict.codes import VerdictCode
-from eval.cases import TEST_SET_DIR, EvalCase, load_cases
+from eval.cases import (
+    TEST_SET_DIR,
+    EvalCase,
+    Need,
+    RecordedResponse,
+    load_cases,
+    load_recorded_http,
+)
 
 VERIFIED = {VerdictCode.VERIFIED_MATCH, VerdictCode.VERIFIED_MATCH_GIVE_VIA_ORIGINAL}
 TABLE_CORNER = "expected / got"
@@ -52,6 +62,13 @@ class Outcome:
         return self.got.code in VERIFIED and not self.right
 
     @property
+    def wrong_copy(self) -> bool:
+        return (
+            self.got.code is VerdictCode.COPY_DIFFERENT_PAYEE
+            and self.case.expected_code is not VerdictCode.COPY_DIFFERENT_PAYEE
+        )
+
+    @property
     def missed_copy(self) -> bool:
         return self.case.expected_code is VerdictCode.COPY_DIFFERENT_PAYEE and not self.right
 
@@ -60,13 +77,23 @@ def pipeline_is_pending() -> bool:
     return not hasattr(importlib.import_module("app.pipeline"), "check_appeal")
 
 
+def recorded_http_answer(url: str) -> RecordedResponse:
+    """The fixture http client's answer (E27): the recorded one, else 200 at the same address."""
+    recorded = load_recorded_http().get(url)
+    if recorded is not None:
+        return recorded
+    return RecordedResponse.model_validate({"url": url, "status": 200, "final_url": url})
+
+
 def pipeline_runner() -> Runner:
     """The one place the eval calls the pipeline (E26, E27)."""
     raise RuntimeError(
         "app.pipeline.check_appeal exists, so the eval must run it. Build the deps here from "
-        "the sample registry (eval.cases.load_sample_registry), extract_llm=None and a fixture "
-        "http client over eval.cases.load_recorded_http, then call check_appeal(Appeal(text=..., "
-        "image_paths=..., channel=Channel.EVAL), deps) and return Got(result.code, entry id)."
+        "the sample registry (eval.cases.load_sample_registry), a recorded extractor serving "
+        "each case's image_text (E30: an empty string means read with no text, None means "
+        "unread) and a fixture http client answering with recorded_http_answer, then call "
+        "check_appeal(Appeal(text=..., image_paths=..., channel=Channel.EVAL), deps) and "
+        "return Got(result.code, entry id)."
     )
 
 
@@ -113,12 +140,19 @@ def report(outcomes: list[Outcome]) -> int:
     times = [outcome.ms for outcome in outcomes]
     mean = sum(times) / len(times)
     out.write(f"ms per case: mean {mean:.0f}, max {max(times)}, total {sum(times)}\n")
+    for need in Need:
+        needing = [outcome for outcome in outcomes if need in outcome.case.needs]
+        if needing:
+            right = sum(outcome.right for outcome in needing)
+            out.write(f"needs {need}: {right} of {len(needing)} right\n")
     gate_failures = 0
     for outcome in outcomes:
         if outcome.right:
             continue
         if outcome.wrong_verified:
             label = "wrong VERIFIED"
+        elif outcome.wrong_copy:
+            label = "wrong COPY"
         elif outcome.missed_copy:
             label = "missed copy"
         else:
@@ -126,7 +160,8 @@ def report(outcomes: list[Outcome]) -> int:
         gate_failures += label != "wrong"
         got = f"{outcome.got.code} {outcome.got.entry_id}"
         expected = f"{outcome.case.expected_code} {outcome.case.expected_entry_id}"
-        out.write(f"{label}: {outcome.case.id}: expected {expected}, got {got}\n")
+        needs = f" (needs {', '.join(outcome.case.needs)})" if outcome.case.needs else ""
+        out.write(f"{label}: {outcome.case.id}: expected {expected}, got {got}{needs}\n")
     return 1 if gate_failures else 0
 
 

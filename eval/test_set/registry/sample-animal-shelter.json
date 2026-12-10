@@ -6,7 +6,7 @@
   "official_url": "https://example.org/fundraisers/animal-shelter",
   "payees": [
     "https://example.org/fundraisers/animal-shelter",
-    "cash.app/$AmanahEvalShelter"
+    "cash.app/$ExampleShelter"
   ],
   "verified_by": "It is a made up sample fundraiser for the eval, not a real appeal.",
   "verified_source_url": "https://example.org/fundraisers/animal-shelter",
