@@ -7,8 +7,11 @@ Run by hand, never in the gate, because it reaches the real sites:
 It reads the cause map (app/give/data/campaigns.json), the general fallback and the official
 page of every registry entry, fetches each through the same guarded client the checks use, and
 writes the answers to .verify/give-links/<date>.json, next to the verify-amanah proof. It exits
-1 if any link did not answer 200, so the freeze waits until each one is fixed, replaced or
-opened by hand in a browser (a site may refuse a script it would show a person).
+1 if any link did not answer 200 at the same page, so the freeze waits until each one is fixed,
+replaced or opened by hand in a browser. A link that redirects elsewhere is "moved": an ended
+campaign often redirects to a search or home page that answers 200. A 403 usually means the site
+refuses scripts; open it by hand and never try to get past that protection. A 200 can still be a
+"campaign ended" page, so the browser pass at the freeze still reads each page.
 """
 
 import asyncio
@@ -27,6 +30,10 @@ from app.shared.http import FetchError, HttpClient, PublicHttp
 
 OUTPUT_DIR = Path(__file__).parents[1] / ".verify" / "give-links"
 AT_ONCE = 4
+OPEN_BY_HAND = (
+    "403 usually means the site refuses scripts, not that the page is gone. Open each one by "
+    "hand in a browser; do not try to get past the protection."
+)
 
 
 @dataclass(frozen=True)
@@ -48,8 +55,32 @@ class LinkStatus:
     error: str | None
 
     @property
+    def outcome(self) -> str:
+        if self.error is not None:
+            return "unreachable"
+        if self.status == 200 and not same_page(self.url, self.final_url or ""):
+            return "moved"
+        if self.status == 200:
+            return "ok"
+        return "refused_script" if self.status == 403 else "failed"
+
+    @property
     def ok(self) -> bool:
-        return self.error is None and self.status == 200
+        return self.outcome == "ok"
+
+
+def same_page(url: str, final_url: str) -> bool:
+    """The same host and path, ignoring the scheme, a leading www., a trailing slash and case.
+
+    GoFundMe answers a lower case slug at its mixed case address, which is still the same page.
+    """
+
+    def page(address: str) -> tuple[str, str]:
+        parts = urlsplit(address)
+        host = (parts.hostname or "").lower().removeprefix("www.")
+        return host, parts.path.rstrip("/").lower()
+
+    return page(url) == page(final_url)
 
 
 def on_reserved_domain(url: str) -> bool:
@@ -95,14 +126,18 @@ def report(statuses: list[LinkStatus], checked_at: datetime, output_dir: Path) -
         "checked_at": checked_at.isoformat(timespec="seconds"),
         "links": len(statuses),
         "failing": len(failing),
-        "statuses": [asdict(status) | {"ok": status.ok} for status in statuses],
+        "statuses": [
+            asdict(status) | {"ok": status.ok, "outcome": status.outcome} for status in statuses
+        ],
     }
     path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     out = sys.stdout
     out.write(f"{len(statuses) - len(failing)} of {len(statuses)} give safely links answered 200\n")
     for status in failing:
         answer = status.error or f"{status.status} at {status.final_url}"
-        out.write(f"failing: {status.source}: {status.url}: {answer}\n")
+        out.write(f"{status.outcome}: {status.source}: {status.url}: {answer}\n")
+    if any(status.outcome == "refused_script" for status in failing):
+        out.write(OPEN_BY_HAND + "\n")
     out.write(f"saved {path}\n")
     return 1 if failing else 0
 

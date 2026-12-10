@@ -21,8 +21,11 @@ from eval.check_give_links import (
 pytestmark = pytest.mark.anyio
 
 
+WATER = "https://give.example/water"
+
+
 class StubHttp:
-    def __init__(self, answers: dict[str, int | str]) -> None:
+    def __init__(self, answers: dict[str, int | str | tuple[int, str]]) -> None:
         self.answers = answers
         self.asked: list[str] = []
 
@@ -31,7 +34,8 @@ class StubHttp:
         answer = self.answers.get(url, 200)
         if isinstance(answer, str):
             raise FetchError(answer)
-        return FetchResult(status=answer, url=url, hops=(url,), body=b"")
+        status, final = answer if isinstance(answer, tuple) else (answer, url)
+        return FetchResult(status=status, url=final, hops=(url, final), body=b"")
 
 
 def test_every_campaign_the_fallback_and_each_real_registry_page_are_listed() -> None:
@@ -70,7 +74,7 @@ def test_the_report_is_saved_by_date_and_fails_when_a_link_does_not_answer_200(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     statuses = [
-        LinkStatus("cause:water", "Water", "https://give.example/water", 200, "x", None),
+        LinkStatus("cause:water", "Water", "https://give.example/water", 200, WATER, None),
         LinkStatus("cause:food", "Food", "https://give.example/food", 404, "y", None),
     ]
     checked_at = datetime(2026, 12, 10, 9, 30, tzinfo=UTC)
@@ -81,10 +85,55 @@ def test_the_report_is_saved_by_date_and_fails_when_a_link_does_not_answer_200(
     assert [status["ok"] for status in saved["statuses"]] == [True, False]
     out = capsys.readouterr().out
     assert "1 of 2 give safely links answered 200" in out
-    assert "failing: cause:food: https://give.example/food: 404 at y" in out
+    assert "failed: cause:food: https://give.example/food: 404 at y" in out
 
 
 def test_the_report_passes_when_every_link_answers_200(tmp_path: Path) -> None:
-    ok = LinkStatus("cause:water", "Water", "https://give.example/water", 200, "x", None)
+    ok = LinkStatus("cause:water", "Water", "https://give.example/water", 200, WATER, None)
 
     assert report([ok], datetime(2026, 12, 10, tzinfo=UTC), tmp_path) == 0
+
+
+async def test_a_link_that_redirects_to_another_page_is_moved_and_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ended = GiveLinkSource("cause:sudan", "Sudan", "https://give.example/campaign/sudan")
+    http = StubHttp({ended.url: (200, "https://give.example/discover")})
+
+    [status] = await check_links([ended], http)
+
+    assert status.outcome == "moved" and not status.ok
+    assert report([status], datetime(2026, 12, 10, tzinfo=UTC), tmp_path) == 1
+    assert "moved: cause:sudan: https://give.example/campaign/sudan: 200 at" in (
+        capsys.readouterr().out
+    )
+
+
+@pytest.mark.parametrize(
+    "final_url",
+    [
+        "https://give.example/campaign/sudan",
+        "https://www.give.example/campaign/sudan/",
+        "http://GIVE.example/campaign/sudan",
+        "https://give.example/campaign/Sudan",
+    ],
+)
+async def test_the_same_page_with_www_scheme_or_a_slash_changed_is_not_moved(
+    final_url: str,
+) -> None:
+    link = GiveLinkSource("cause:sudan", "Sudan", "https://give.example/campaign/sudan")
+
+    [status] = await check_links([link], StubHttp({link.url: (200, final_url)}))
+
+    assert status.ok
+
+
+def test_a_403_asks_for_a_hand_check_in_a_browser(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    refused = LinkStatus("cause:gaza", "Gaza", "https://give.example/gaza", 403, "z", None)
+
+    assert report([refused], datetime(2026, 12, 10, tzinfo=UTC), tmp_path) == 1
+    out = capsys.readouterr().out
+    assert "refused_script: cause:gaza" in out
+    assert "Open each one by hand in a browser" in out
