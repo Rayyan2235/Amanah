@@ -124,6 +124,8 @@
   --bar: 3px;
   --star-tile: 56px;
   --backdrop-height: 64px;
+  --backdrop-empty: 240px;
+  --rule: 2px;
   --column: 640px;
   --content: 1160px;
   --lift: -2px;
