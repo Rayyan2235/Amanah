@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     database_url: SecretStr = SecretStr("")
     sender_hash_salt: SecretStr = SecretStr("")
     llm_model: str = "claude-opus-5-5"
+    amanah_dev_docs: bool = False
     public_base_url: str = ""
     # How many proxies write X-Forwarded-For in front of the app; the deploy check proves it.
     trusted_proxy_hops: int = 1

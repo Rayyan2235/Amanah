@@ -1,0 +1,459 @@
+"""T3.2 web page and result card, planner B section 4.9, with a fake pipeline on app.state."""
+
+import base64
+import io
+import json
+import re
+from collections.abc import Iterator
+from datetime import UTC, date, datetime
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from app import pipeline
+from app.checks.signals import CheckName, EvidenceValue, Outcome, Signal
+from app.give.router import GENERAL_FALLBACK
+from app.intake import web
+from app.intake.web import EXAMPLES_DIR, MAX_TEXT, STATIC_DIR, Card, LivePipeline, saved_card
+from app.main import app
+from app.registry.loader import load_registry
+from app.registry.models import RegistryEntry
+from app.shared.config import MissingSecretError
+from app.verdict import GiveKind, GiveTarget, VerdictCode, decide, render
+
+IM, ST, PA, LI, CH = (
+    CheckName.IMAGE,
+    CheckName.STORY,
+    CheckName.PAYEE,
+    CheckName.LINK,
+    CheckName.CHARITY,
+)
+M, NM, NI = Outcome.MATCHED, Outcome.NOT_MATCHED, Outcome.NO_INPUT
+COPIER = "paypal.me/example-copier-1"
+BANNED = re.compile(
+    r"\b(scam|scammer|scams|fraud|fraudulent|fake|hoax|liar|stolen|steal|criminal)\b",
+    re.IGNORECASE,
+)
+ENTRY = RegistryEntry.model_validate(
+    {
+        "id": "e1",
+        "name": "Example surgery fund",
+        "cause": "medical",
+        "story_text": "Amina needs an operation on her eye within six weeks. " * 4,
+        "official_url": "https://example.org/fundraisers/example-surgery-fund",
+        "payees": ["https://example.org/fundraisers/example-surgery-fund"],
+        "verified_by": "It is a made up entry for tests.",
+        "verified_source_url": "https://example.org/fundraisers/example-surgery-fund",
+    }
+)
+DEMO = next(e for e in load_registry() if e.id == "demo-surgery-fund")
+CHARITY: dict[str, EvidenceValue] = {
+    "charity_name": "Example Relief Trust",
+    "register_name": "Charity Commission register for England and Wales",
+    "number": "1234567",
+    "website": "examplerelief.example",
+    "registered": True,
+}
+
+
+def sig(
+    check: CheckName, outcome: Outcome, entry_id: str | None = None, **evidence: EvidenceValue
+) -> Signal:
+    return Signal(check=check, outcome=outcome, reason="test", entry_id=entry_id, evidence=evidence)
+
+
+def five(*given: Signal) -> tuple[Signal, ...]:
+    named = {s.check for s in given}
+    return (*given, *(sig(check, NI) for check in CheckName if check not in named))
+
+
+def signals_for(code: VerdictCode, entry_id: str) -> tuple[Signal, ...]:
+    photo = sig(IM, M, entry_id, images_checked=1)
+    return {
+        VerdictCode.COPY_DIFFERENT_PAYEE: five(
+            photo, sig(PA, NM, entry_id, appeal_payee_display=COPIER)
+        ),
+        VerdictCode.VERIFIED_MATCH: five(photo, sig(PA, M, entry_id)),
+        VerdictCode.VERIFIED_MATCH_GIVE_VIA_ORIGINAL: five(photo),
+        VerdictCode.REGISTERED_CHARITY: five(
+            Signal(check=CH, outcome=M, reason="test", evidence=CHARITY), sig(ST, NM)
+        ),
+        VerdictCode.NO_MATCH: five(),
+    }[code]
+
+
+GIVE_URL = "https://example.org/demo/give"
+
+
+def card(code: VerdictCode, entry: RegistryEntry = ENTRY, result_id: int | None = 7) -> Card:
+    signals = signals_for(code, entry.id)
+    decision = decide(signals)
+    assert decision.code is code
+    kind, detail = {
+        GiveTarget.ORIGINAL_PAGE: (GiveKind.ORIGINAL_PAGE, "example.org"),
+        GiveTarget.CHARITY_SITE: (GiveKind.CHARITY_SITE, "examplerelief.example"),
+        GiveTarget.CAUSE_CAMPAIGN: (GiveKind.CAUSE_CAMPAIGN, "Example winter appeal"),
+    }[decision.give_target]
+    chosen = entry if decision.entry_id == entry.id else None
+    wording = render(
+        decision, entry=chosen, give_kind=kind, give_detail=detail, checked_on=date(2026, 12, 10)
+    )
+    return Card(result_id, wording, signals, chosen, f"Please help. Send to {COPIER}", GIVE_URL)
+
+
+class FakePipeline:
+    def __init__(self, result: Card) -> None:
+        self.result = result
+        self.calls: list[tuple[str, tuple[str, ...]]] = []
+        self.examples: list[bool] = []
+        self.files_existed: list[bool] = []
+
+    async def check(self, text: str, image_paths: tuple[str, ...], example: bool) -> Card:
+        self.calls.append((text, image_paths))
+        self.examples.append(example)
+        self.files_existed.extend(Path(p).is_file() for p in image_paths)
+        return self.result
+
+    async def saved(self, result_id: int) -> Card | None:
+        return self.result if result_id == self.result.result_id else None
+
+
+@pytest.fixture(scope="module")
+def started() -> Iterator[TestClient]:
+    """Starting the app builds the pipeline's indexes, so the module starts it once."""
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def client(started: TestClient) -> Iterator[TestClient]:
+    app.state.pipeline = None
+    yield started
+    app.state.pipeline = None
+
+
+def use(result: Card) -> FakePipeline:
+    fake = FakePipeline(result)
+    app.state.pipeline = fake
+    return fake
+
+
+def png(size: tuple[int, int] = (64, 48)) -> bytes:
+    out = io.BytesIO()
+    Image.effect_noise(size, 60).convert("RGB").save(out, "PNG")
+    return out.getvalue()
+
+
+HX = {"HX-Request": "true"}
+PILL = re.compile(r"<[^>]*\bpill-primary\b[^>]*>")
+
+
+def test_1_the_paste_page_has_one_form_one_textarea_and_one_pill(client: TestClient) -> None:
+    html = client.get("/").text
+
+    assert 'hx-post="/check"' in html and 'action="/check"' in html
+    assert re.search(r'<label[^>]*for="appeal-text"', html)
+    assert re.search(r'<textarea[^>]*id="appeal-text"[^>]*name="text"', html)
+    assert 'accept="image/jpeg,image/png,image/webp"' in html
+    assert len(PILL.findall(html)) == 1
+
+
+def test_the_paste_page_counts_only_real_fundraisers(client: TestClient) -> None:
+    real = sum(1 for e in load_registry() if not e.sample)
+
+    html = client.get("/").text
+
+    assert f"We compare it with {real} real fundraisers, each screened" in html
+    assert "volunteer vetters" not in html
+
+
+def test_2_a_copy_comes_back_as_a_partial_card(client: TestClient) -> None:
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE))
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+
+    assert "<html" not in html
+    for words in ("Different payment details", "THIS APPEAL", "VERIFIED ORIGINAL", COPIER):
+        assert words in html
+    assert 'href="/give/7"' in html
+
+
+def test_3_without_htmx_the_full_page_holds_the_same_card(client: TestClient) -> None:
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE))
+    html = client.post("/check", data={"text": "Please help"}).text
+
+    assert "<html" in html and "VERIFIED ORIGINAL" in html and 'href="/give/7"' in html
+
+
+def test_4_no_match_is_calm(client: TestClient) -> None:
+    use(card(VerdictCode.NO_MATCH))
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+
+    assert "That does not mean anything is wrong with it." in html
+    assert "band-neutral" in html
+    assert not re.search(r'class="[^"]*(signal|danger)', html)
+
+
+def test_5_an_empty_form_asks_for_something_to_check(client: TestClient) -> None:
+    use(card(VerdictCode.NO_MATCH))
+    response = client.post("/check", data={"text": "  "}, headers=HX)
+
+    assert response.status_code == 422
+    assert "Paste a message, a link or a screenshot first." in response.text
+    assert 'aria-describedby="appeal-error" autofocus' in response.text
+    assert 'id="appeal-error"' in response.text
+
+
+def test_6_a_9_mb_image_is_too_big(client: TestClient) -> None:
+    use(card(VerdictCode.NO_MATCH))
+    big = b"\xff\xd8\xff" + bytes(9 * 1024 * 1024)
+    response = client.post("/check", files={"images": ("big.jpg", big, "image/jpeg")})
+
+    assert response.status_code == 413
+    assert "That screenshot is over 8 MB. Try a smaller one." in response.text
+
+
+def test_7_a_text_file_named_like_a_photo_is_refused(client: TestClient) -> None:
+    use(card(VerdictCode.NO_MATCH))
+    response = client.post(
+        "/check", files={"images": ("photo.jpg", b"just some words", "image/jpeg")}
+    )
+
+    assert response.status_code == 415
+    assert "We can read JPG, PNG or WebP screenshots." in response.text
+
+
+def test_more_than_three_screenshots_are_refused(client: TestClient) -> None:
+    use(card(VerdictCode.NO_MATCH))
+    files = [("images", (f"{i}.png", png(), "image/png")) for i in range(4)]
+    response = client.post("/check", files=files)
+
+    assert response.status_code == 422
+    assert "Add up to 3 screenshots at a time." in response.text
+
+
+def test_8_the_temp_folder_is_gone_after_the_response(client: TestClient) -> None:
+    fake = use(card(VerdictCode.COPY_DIFFERENT_PAYEE))
+    html = client.post("/check", files={"images": ("a.png", png(), "image/png")}).text
+
+    ((_, paths),) = fake.calls
+    assert fake.files_existed == [True]
+    assert not Path(paths[0]).parent.exists()
+    assert 'src="data:image/jpeg;base64,' in html
+    assert 'alt="Photo from the appeal you pasted"' in html
+
+
+def test_the_thumbnail_is_small_and_carries_no_exif(client: TestClient) -> None:
+    exif = Image.Exif()
+    exif[0x010F] = "Example camera"
+    out = io.BytesIO()
+    Image.effect_noise((1600, 1200), 60).convert("RGB").save(out, "JPEG", exif=exif)
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE))
+    html = client.post("/check", files={"images": ("a.jpg", out.getvalue(), "image/jpeg")}).text
+
+    encoded = re.search(r'src="data:image/jpeg;base64,([^"]+)"', html)
+    assert encoded is not None
+    thumb = Image.open(io.BytesIO(base64.b64decode(encoded.group(1))))
+    assert max(thumb.size) == 480 and not thumb.getexif()
+
+
+def test_9_a_saved_result_has_the_same_headline_and_no_photo(client: TestClient) -> None:
+    result = card(VerdictCode.COPY_DIFFERENT_PAYEE)
+    use(result)
+    html = client.get("/result/7").text
+
+    assert result.wording.headline in html
+    assert "Your photo is not stored." in html
+    assert "data:image" not in html
+
+
+@pytest.mark.parametrize("code", list(VerdictCode))
+def test_10_every_card_is_clean_and_has_one_give_pill(
+    client: TestClient, code: VerdictCode
+) -> None:
+    use(card(code))
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+
+    assert not BANNED.search(html)
+    pills = PILL.findall(html)
+    assert len(pills) == 1 and 'href="/give/7"' in pills[0]
+    assert html.index('href="/give/7"') < html.index('class="rows body reasons"')
+
+
+def test_11_the_copy_example_shows_the_demo_tag(client: TestClient) -> None:
+    fake = use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
+    html = client.post("/check", data={"example": "copy"}, headers=HX).text
+
+    ((text, paths),) = fake.calls
+    assert "Demo fundraiser" in html
+    assert "This is a made up fundraiser used to show how Amanah works." in html
+    assert 'src="/registry-images/demo-surgery-fund/0"' in html
+    assert DEMO.story_text[:60] in text and len(paths) == 1
+
+
+ASSET = re.compile(r"""(?:src=|<link[^>]*href=|url\()\s*["']?(https?:)?//""", re.IGNORECASE)
+
+
+@pytest.mark.parametrize("code", list(VerdictCode))
+def test_13_every_asset_is_served_by_the_app(client: TestClient, code: VerdictCode) -> None:
+    use(card(code))
+    pages = [client.get("/").text, client.post("/check", data={"text": "Please help"}).text]
+    styles = [path.read_text(encoding="utf-8") for path in STATIC_DIR.glob("*.css")]
+
+    for text in pages + styles:
+        assert not ASSET.search(text), ASSET.search(text)
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert client.get(path).status_code == 404
+
+
+def test_page_text_has_no_banned_word() -> None:
+    for path in (STATIC_DIR.parent / "templates").rglob("*.html"):
+        assert not BANNED.search(path.read_text(encoding="utf-8")), path.name
+
+
+def test_12_an_unknown_result_is_404(client: TestClient) -> None:
+    use(card(VerdictCode.NO_MATCH))
+    response = client.get("/result/999999")
+
+    assert response.status_code == 404
+    assert "We could not find that result." in response.text
+
+
+def test_long_text_is_cut_and_the_card_says_so(client: TestClient) -> None:
+    fake = use(card(VerdictCode.NO_MATCH))
+    html = client.post("/check", data={"text": "a" * (MAX_TEXT + 50)}, headers=HX).text
+
+    assert len(fake.calls[0][0]) == MAX_TEXT
+    assert "We checked the first 5,000 characters." in html
+
+
+def test_demo_photos_are_served_and_nothing_else(client: TestClient) -> None:
+    photo = client.get("/registry-images/demo-surgery-fund/0")
+    real = next(e for e in load_registry() if not e.sample)
+
+    assert (photo.status_code, photo.headers["content-type"]) == (200, "image/jpeg")
+    assert client.get("/registry-images/demo-surgery-fund/1").status_code == 404
+    assert client.get(f"/registry-images/{real.id}/0").status_code == 404
+    assert client.get("/registry-images/no-such-entry/0").status_code == 404
+
+
+def test_examples_use_only_demo_entries_and_reserved_domains() -> None:
+    demo_ids = {e.id for e in load_registry() if e.sample}
+    for path in sorted(EXAMPLES_DIR.glob("*.json")):
+        example = json.loads(path.read_text(encoding="utf-8"))
+        hosts = {urlsplit(url).hostname for url in re.findall(r"https?://\S+", example["text"])}
+
+        assert example["image_of"] in demo_ids | {None}, path.name
+        assert hosts <= {"example.org", "example.net", "example.com"}, path.name
+        assert not BANNED.search(example["text"])
+    assert sorted(p.stem for p in EXAMPLES_DIR.glob("*.json")) == ["copy", "unknown", "verified"]
+
+
+def test_an_unsaved_result_gives_through_the_link_itself(client: TestClient) -> None:
+    use(card(VerdictCode.VERIFIED_MATCH, result_id=None))
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+
+    assert f'href="{GIVE_URL}"' in html
+    assert "/give/" not in html and "Link to this result" not in html
+
+
+def test_only_the_example_buttons_mark_a_check_as_an_example(client: TestClient) -> None:
+    fake = use(card(VerdictCode.NO_MATCH))
+    client.post("/check", data={"text": "Please help"}, headers=HX)
+    client.post("/check", data={"example": "unknown"}, headers=HX)
+
+    assert fake.examples == [False, True]
+
+
+def test_the_app_starts_with_the_live_pipeline() -> None:
+    with TestClient(app):
+        assert isinstance(app.state.pipeline, LivePipeline)
+    app.state.pipeline = None
+
+
+def test_the_screenshot_cap_is_the_pipelines() -> None:
+    assert web.MAX_IMAGES is pipeline.MAX_IMAGES
+
+
+def saved_row(shown: Card, give_kind: str | None) -> dict[str, object]:
+    return {
+        "signals": [signal.model_dump(mode="json") for signal in shown.signals],
+        "matched_entry_id": DEMO.id,
+        "give_url": GIVE_URL,
+        "give_kind": give_kind,
+        "give_detail": "example.org" if give_kind else None,
+        "created_at": datetime(2026, 12, 10, 12, tzinfo=UTC),
+    }
+
+
+def test_a_saved_row_renders_the_card_it_was_saved_from() -> None:
+    shown = card(VerdictCode.VERIFIED_MATCH, entry=DEMO)
+    again = saved_card(7, saved_row(shown, "original_page"), load_registry())
+
+    assert again.wording == shown.wording and again.give_url == GIVE_URL
+
+
+def test_a_row_saved_before_give_kind_gets_the_general_give_label() -> None:
+    shown = card(VerdictCode.VERIFIED_MATCH, entry=DEMO)
+    again = saved_card(7, saved_row(shown, None), load_registry())
+
+    assert again.wording.headline == shown.wording.headline
+    assert again.wording.give_subline == GENERAL_FALLBACK.detail
+
+
+def test_the_different_tag_needs_a_payee(client: TestClient) -> None:
+    shown = card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO)
+    use(Card(7, shown.wording, shown.signals[:1], DEMO, "Please help", GIVE_URL))
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+
+    assert "Not found in the message" in html and "Different</span>" not in html
+
+
+def test_the_page_names_its_icon_so_no_favicon_request_is_made(client: TestClient) -> None:
+    assert '<link rel="icon" href="data:,">' in client.get("/").text
+
+
+def test_the_star_strip_sits_above_the_headline(client: TestClient) -> None:
+    html = client.get("/").text
+
+    assert html.index('class="backdrop"') < html.index('class="headline"')
+
+
+def test_the_screenshot_button_and_the_pill_sit_inside_the_composer(client: TestClient) -> None:
+    html = client.get("/").text
+    sheet, end = html.index('<div id="check" class="sheet">'), html.index("</form>")
+    upload = re.search(r'<input class="visually-hidden" type="file" name="images"[^>]*>', html)
+
+    assert upload and sheet < html.index('class="file-button') < upload.start() < end
+    assert sheet < html.index('class="pill pill-primary" type="submit"') < end
+
+
+def test_on_the_card_the_give_pill_comes_before_the_comparison(client: TestClient) -> None:
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+
+    assert (
+        html.index('class="heading-2"')
+        < html.index('href="/give/7"')
+        < html.index('class="compare"')
+    )
+
+
+def test_a_result_id_that_is_not_a_number_gets_the_not_found_page(client: TestClient) -> None:
+    response = client.get("/result/abc")
+
+    assert response.status_code == 404 and "text/html" in response.headers["content-type"]
+
+
+@pytest.mark.anyio
+async def test_a_result_with_no_database_set_up_is_not_found(
+    started: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def no_database() -> None:
+        raise MissingSecretError("database_url")
+
+    monkeypatch.setattr(web, "connect", no_database)
+
+    assert started and await LivePipeline(app.state.deps).saved(7) is None

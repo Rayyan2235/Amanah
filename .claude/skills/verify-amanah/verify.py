@@ -34,8 +34,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 SKILL_DIR = Path(__file__).resolve().parent
 VERIFY_DIR = ROOT / ".verify"
-READY_TIMEOUT_S = 30.0
-WHATSAPP_READY_TIMEOUT_S = 180.0
+# Start up builds the pipeline's indexes in the lifespan, which takes 16 s or more.
+READY_TIMEOUT_S = 180.0
 CARD_TIMEOUT_S = 60.0
 FOOTER_DATE = re.compile(r"\bon \d{1,2} [A-Z][a-z]+ \d{4}\b")
 # A made up number in the 555-01xx range that is never assigned.
@@ -94,7 +94,7 @@ def launch_whatsapp() -> int:
             str(folder),
             str(port),
         ],
-        WHATSAPP_READY_TIMEOUT_S,
+        READY_TIMEOUT_S,
     )
 
 
