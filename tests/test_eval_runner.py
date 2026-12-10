@@ -250,7 +250,7 @@ def test_unbuilt_needs_come_from_the_pipeline_deps() -> None:
         run_eval.RecordedHttp(),
         image_dir=TEST_SET_DIR,
     )
-    assert run_eval.unbuilt_needs(deps) == frozenset(Need)
+    assert run_eval.unbuilt_needs(deps) == frozenset({Need.CLIP_OR_IMAGE_VARIANT})
 
     async def charity(extracted: Extracted) -> Signal:
         return await charity_not_built(extracted)

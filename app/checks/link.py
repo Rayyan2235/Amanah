@@ -94,7 +94,7 @@ def classify_domain(url: str, known: KnownDomains) -> DomainFinding:
 async def check_link(
     extracted: Extracted, entries: Sequence[RegistryEntry], http: HttpClient
 ) -> Signal:
-    links = _links(extracted)
+    links = payment_links(extracted)
     if not links:
         return _signal(Outcome.NO_INPUT, None, "The appeal has no links.", {"finding": None})
 
@@ -130,7 +130,8 @@ async def check_link(
     return _signal(Outcome.NOT_MATCHED, None, reason, evidence)
 
 
-def _links(extracted: Extracted) -> list[str]:
+def payment_links(extracted: Extracted) -> list[str]:
+    """The appeal's links and link payees; C5 compares the same set with the register."""
     payee_links = (
         payee.raw
         for payee in extracted.payees
