@@ -123,7 +123,8 @@
   --dot: 8px;
   --bar: 3px;
   --star-tile: 56px;
-  --backdrop-height: 64px;
+  --strip-tile: 40px;
+  --backdrop-height: 40px;
   --backdrop-empty: 240px;
   --rule: 2px;
   --column: 640px;

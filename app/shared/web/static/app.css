@@ -37,14 +37,16 @@ h1, h2, p, ol, ul, blockquote { margin: 0; }
   gap: var(--space-4);
   max-width: var(--column);
   margin: 0 auto;
-  padding: var(--space-4) var(--space-3) var(--space-6);
+  padding: var(--space-2) var(--space-3) var(--space-6);
 }
-/* #flow holds the hero and form, or the card that replaces them, on the column's rhythm. */
-#flow { display: flex; flex-direction: column; gap: var(--space-4); }
+/* #flow holds the hero and form, or the card that replaces them. The hero sits closer than the
+   column's rhythm so the field and its button fit the first screen (plan 9.11). */
+#flow { display: flex; flex-direction: column; gap: var(--space-3); }
 .lede { color: var(--ink-soft); }
 .muted { color: var(--ink-muted); }
 
-/* Framed star backdrop: the one loud moment, on the paste screen only. */
+/* Framed star backdrop: the one loud moment. A one-row strip on the paste screen. */
+#flow .backdrop { --star-tile: var(--strip-tile); }
 .backdrop {
   height: var(--backdrop-height);
   border-radius: var(--radius-frame);
