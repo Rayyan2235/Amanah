@@ -212,6 +212,27 @@ def test_a_charity_case_with_no_match_is_pending_while_the_charity_check_is_unbu
     assert "(charity_check)" in out
 
 
+def test_the_same_charity_miss_fails_once_the_charity_check_is_built(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    charity = next(case for case in load_cases() if Need.CHARITY_CHECK in case.needs)
+    missed = run_eval.Got(code=VerdictCode.NO_MATCH, entry_id=None)
+
+    assert run_eval.main(runner_that_changes(charity, missed), frozenset()) == 1
+    assert f"wrong: {charity.id}: expected" in capsys.readouterr().out
+
+
+def test_a_plain_mix_up_on_a_case_with_no_needs_fails_the_eval(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    unknown = next(case for case in load_cases() if case.bucket is Bucket.UNKNOWN)
+    assert not unknown.needs
+    mixed_up = run_eval.Got(code=VerdictCode.REGISTERED_CHARITY, entry_id=None)
+
+    assert run_eval.main(runner_that_changes(unknown, mixed_up), frozenset(Need)) == 1
+    assert f"wrong: {unknown.id}: expected" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("code", [VerdictCode.VERIFIED_MATCH, VerdictCode.COPY_DIFFERENT_PAYEE])
 def test_wrong_verified_and_wrong_copy_fail_even_when_a_need_is_unbuilt(
     code: VerdictCode,
