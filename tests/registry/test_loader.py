@@ -99,11 +99,20 @@ def test_demo_entries_are_labelled_as_demos(tmp_path: Path, overrides: dict[str,
         load_registry(tmp_path)
 
 
-def test_the_shipped_registry_holds_only_demo_entries_for_now() -> None:
-    registry = load_registry()
+def test_the_shipped_registry_holds_the_approved_rows_and_the_demos() -> None:
+    entries = list(load_registry())
+    demos = [e for e in entries if e.id.startswith("demo-")]
 
-    assert len(registry) >= 2
-    assert all(e.id.startswith("demo-") for e in registry)
+    assert len(demos) >= 2
+    assert len(entries) - len(demos) >= 30
+
+
+def test_real_photos_are_stored_as_hashes_with_their_source_only() -> None:
+    """Campaign photos never enter the public repo (E20)."""
+    real_images = [i for e in load_registry() if not e.sample for i in e.images]
+
+    assert real_images
+    assert all(i.path is None and i.source_url and i.phashes for i in real_images)
 
 
 def test_shipped_entries_are_samples_exactly_when_they_are_demos() -> None:

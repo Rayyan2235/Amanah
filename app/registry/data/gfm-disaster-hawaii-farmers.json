@@ -1,0 +1,23 @@
+{
+  "id": "gfm-disaster-hawaii-farmers",
+  "name": "HFUF Hawaiʻi Flood Response Fund",
+  "cause": "disaster",
+  "story_text": "Double Your Impact for Hawaiʻi Farm Recovery\n\nHelp Hawaiʻi farmers recover from flooding and severe wind damage with rapid, unrestricted aid for crop loss, repairs, and urgent operating needs. A generous donor will match gifts up to $100,000, doubling your impact.\n\nAbout HFUF Farmer Recovery Fund:\n\nHawaiʻi Farmers Union Foundation (HFUF) launched the Kona Low Farmer Recovery Fund to provide rapid, unrestricted financial support to farmers and rural communities impacted by severe flooding and wind across the islands. Funds will be disbursed directly to farmers to support immediate recovery needs- including crop loss, infrastructure repair, and operational stabilization - so they can continue producing and feeding their communities. Be a part of building a stronger food system!",
+  "official_url": "https://www.gofundme.com/f/hfuf-hawaii-flood-response-fund",
+  "payees": [
+    "https://www.gofundme.com/f/hfuf-hawaii-flood-response-fund"
+  ],
+  "verified_by": "It is listed on a GoFundMe verified fundraiser hub.",
+  "verified_source_url": "https://www.gofundme.com/communities/hawaii-flooding",
+  "images": [
+    {
+      "source_url": "https://images.gofundme.com/AbQxxhaNazyHXF5yCfs4CelaiIU=/1200x900/https://d2g8igdw686xgo.cloudfront.net/102151085_1775604060454393_r.png",
+      "phashes": {
+        "full": "c054efb39ccec5c0",
+        "square": "e547e9b181c4c1fc",
+        "portrait": "e940e9b980c9cbdd"
+      }
+    }
+  ],
+  "sample": false
+}

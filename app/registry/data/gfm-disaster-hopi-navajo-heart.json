@@ -1,0 +1,23 @@
+{
+  "id": "gfm-disaster-hopi-navajo-heart",
+  "name": "Emergency Support for Hopi & Navajo Nations",
+  "cause": "disaster",
+  "story_text": "Our friends across Hopi and Navajo Nations are facing unimaginable challenges due to recent natural disasters. For the past 6 years, Heart of America has worked with families here to bring solar power to homes, ensuring students can learn after the sun goes down. From reading books, doing schoolwork, and charging devices, the Skip the Grid initiative has been our contribution to help create equity for students across Navajo Nation.\n\nWith the recent flooding, many of the families who received solar kits are again without power. While we are still assessing the damage to the previously installed systems and how many homes are affected, we need to be ready to get the lights back on for families.\n\nYour donation helps us replace broken solar systems, so please join us in ensuring students have access to power.",
+  "official_url": "https://www.gofundme.com/f/emergency-support-for-hopi-navajo-nations",
+  "payees": [
+    "https://www.gofundme.com/f/emergency-support-for-hopi-navajo-nations"
+  ],
+  "verified_by": "It is listed on a GoFundMe verified fundraiser hub.",
+  "verified_source_url": "https://www.gofundme.com/communities/four-corners-flood-relief-2026",
+  "images": [
+    {
+      "source_url": "https://images.gofundme.com/Lu02BFUeiYN_y-mMU5KUDIX3FFM=/1200x900/https://d2g8igdw686xgo.cloudfront.net/109929165_1794495456743604_r.png",
+      "phashes": {
+        "full": "fc9c630b1c652cbc",
+        "square": "ff8e70001c632daf",
+        "portrait": "af8f70180f670da5"
+      }
+    }
+  ],
+  "sample": false
+}

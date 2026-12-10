@@ -1,0 +1,23 @@
+{
+  "id": "gfm-local-pittsburgh-food-bank",
+  "name": "Greater Pittsburgh Community Food Bank General Fund",
+  "cause": "local",
+  "story_text": "Not ready to fundraise? No worries! The #Burghproud Challenge general fund allows you to make a tax-deductible donation directly to Greater Pittsburgh Community Food Bank where donations will also be matched by the Richard King Mellon Foundation.\n\nA powerful new regional movement is bringing Pittsburgh together in the fight against hunger. Today, the Pittsburgh Penguins, Pirates, and Steelers, in partnership with the Richard King Mellon Foundation and GoFundMe, announced the launch of the #BurghProud Challenge – a month-long initiative in June 2026 encouraging the region to raise critical funds and awareness for the Greater Pittsburgh Community Food Bank to help neighbors facing food insecurity.\n\nFueled by a $1 million matching grant from the Richard King Mellon Foundation, the #BurghProud Challenge invites individuals across Pittsburgh and beyond to take action this June by moving their bodies, raising funds, and rallying their communities.\n\nFood insecurity remains a pressing issue across the region, especially during the summer months when children lose access to school-provided meals. Across the 11-county region that the Greater Pittsburgh Community Food Bank serves, 1 in 5 children, and 1 in 8 people overall, are food insecure. The #BurghProud Challenge aims to meet this moment by mobilizing thousands of individuals to support the Food Bank’s mission.",
+  "official_url": "https://www.gofundme.com/f/burghproudchallenge",
+  "payees": [
+    "https://www.gofundme.com/f/burghproudchallenge"
+  ],
+  "verified_by": "It is a GoFundMe charity fundraiser for Greater Pittsburgh Community Food Bank, marked tax deductible.",
+  "verified_source_url": "https://www.gofundme.com/f/burghproudchallenge",
+  "images": [
+    {
+      "source_url": "https://images.gofundme.com/iWSWAtHC-0qOmvSXncGSxSV-dD4=/1200x900/https://d2g8igdw686xgo.cloudfront.net/102773337_1777385567999048_r.png",
+      "phashes": {
+        "full": "af1c98aba53682b5",
+        "square": "a1159eaba524f4b9",
+        "portrait": "b00e9f31a8a5f4ba"
+      }
+    }
+  ],
+  "sample": false
+}

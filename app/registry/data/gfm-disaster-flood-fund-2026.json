@@ -1,0 +1,24 @@
+{
+  "id": "gfm-disaster-flood-fund-2026",
+  "name": "2026 Flood Relief Fund",
+  "cause": "disaster",
+  "story_text": "We are currently responding to the flooding that has occurred in the Southeast (FL, GA, TN) and the four corners (CO, NM, UT, AZ). Donations raised will be granted directly to those seeking help on GoFundMe and verified as personally impacted.\n\nFlooding is one of the most devastating natural disasters in the US, causing billions of dollars in damage each year and displacing thousands of families. Too often we see people create fundraisers on the GoFundMe platform asking for help in the wake of destructive floods.\n\nGoFundMe.org has launched this fund to provide direct and immediate support to those impacted by floods this year. Tax deductible donations will go to individuals and families impacted, and to the nonprofit organizations who are responding on the ground. Every dollar will go directly to the communities in need. Your support will help flood survivors begin to rebuild—stronger and together.\n\nFor more information, click here to review a one-pager about this fund's impact over past years.\n\nCurrent Need\nOct & Nov 2026- We are currently responding to the flooding that has occurred in the Southeast (FL, GA, TN) and the four corners (CO, NM, UT, AZ). Donations raised will be granted directly to those seeking help on GoFundMe and verified as personally impacted.\n\nAugust 2026 - Severe flooding across the midwest caused widespread devastation and blackouts.",
+  "official_url": "https://www.gofundme.com/f/2026-flood-relief-fund",
+  "payees": [
+    "https://www.gofundme.com/f/2026-flood-relief-fund",
+    "https://www.gofundme.org/off-platform-donations/"
+  ],
+  "verified_by": "It is a GoFundMe.org fund, and the page shows EIN 81-2279757.",
+  "verified_source_url": "https://www.gofundme.com/f/2026-flood-relief-fund",
+  "images": [
+    {
+      "source_url": "https://images.gofundme.com/Gj2JHdnCfs9YCyEUTLx-TS49I4A=/1200x900/https://d2g8igdw686xgo.cloudfront.net/98005875_1786748352431815_r.jpg",
+      "phashes": {
+        "full": "c95dc9c9c7472782",
+        "square": "db5bcbcbc04060e7",
+        "portrait": "da52dadac34866e2"
+      }
+    }
+  ],
+  "sample": false
+}
