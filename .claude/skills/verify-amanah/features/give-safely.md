@@ -30,7 +30,7 @@ uv run python .claude/skills/verify-amanah/verify.py cleanup <run-id>
 2. `/give/1` gets 404.
 3. `/result/1` gets 404.
 4. `/result/abc` gets 404.
-5. A random id nobody saved gets 404, or the general fallback when there is no database.
+5. A random id nobody saved gets exactly 404 when `DATABASE_URL` is set, and exactly the general fallback when it is not. Either answer in the wrong setup fails, so a database error cannot hide.
 
 To see it, open the page in the browser pane at 375 by 812, tap "a copy", and save a screenshot of the card. Run `20261210-214314` holds `give-safely-01-copy-card-375.jpg`.
 

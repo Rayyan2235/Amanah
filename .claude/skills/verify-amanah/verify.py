@@ -33,6 +33,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
+from app.give.router import GENERAL_FALLBACK
 from app.shared.config import Settings
 from app.shared.db import is_local_database
 
@@ -398,8 +399,9 @@ def give(run_id: str) -> int:
     The example copy's card shows the status label, headline, give pill and comparison in that
     order, and its pill goes to /give/<id> (with a database) or straight to an https page
     (without one). /give and /result answer 404 to ids that are not random public ids. A random
-    id nobody saved gets 404 with a database, or the general fallback without one, so a donor
-    always lands somewhere safe. The give_taps count needs a database: see the feature file.
+    id nobody saved must get exactly 404 with a database, and exactly the general fallback
+    without one, so a database error cannot pass as either. The give_taps count needs a
+    database: see the feature file.
     """
     folder = run_dir(run_id)
     port = server_info(run_id)["port"]
@@ -436,15 +438,13 @@ def give(run_id: str) -> int:
 
     unknown = "/give/" + secrets.token_urlsafe(12)
     status, location, _ = request_once(port, unknown)
-    fallback = "https://www.launchgood.com/v4/zakat"
+    if launch_settings().database_url.get_secret_value():
+        step, passed = "a random id nobody saved gets 404", status == 404 and not location
+    else:
+        step = "with no database, a random id goes to the general fallback"
+        passed = status == 302 and location == GENERAL_FALLBACK.url
     steps.append(
-        {
-            "step": "a random id nobody saved gets 404, or the general fallback with no database",
-            "path": unknown,
-            "status": status,
-            "location": location,
-            "passed": status == 404 or (status == 302 and location == fallback),
-        }
+        {"step": step, "path": unknown, "status": status, "location": location, "passed": passed}
     )
 
     target = folder / "give-safely.json"
