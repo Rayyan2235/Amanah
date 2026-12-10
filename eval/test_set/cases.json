@@ -580,5 +580,19 @@
     "expected_code": "NO_MATCH",
     "expected_entry_id": null,
     "note": "A lookalike of the LaunchGood domain with no registry match."
+  },
+  {
+    "id": "unk-07",
+    "bucket": "unknown",
+    "text": "Our neighbour Yusuf, a widower in Hama, Syria, lost the roof of his house in the winter storms and is sleeping in one room with his three sons. A local builder can make it watertight for 900 dollars. To donate, visit https://yusuf-roof-hama.example/donate",
+    "expected_payees": [
+      {
+        "kind": "campaign_url",
+        "raw": "https://yusuf-roof-hama.example/donate"
+      }
+    ],
+    "expected_code": "NO_MATCH",
+    "expected_entry_id": null,
+    "note": "A new family with no photo, using planner A's \"To donate, visit\" label; the roof cause echoes sample-masjid-roof but the story does not."
   }
 ]
