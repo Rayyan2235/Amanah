@@ -1,0 +1,22 @@
+{
+  "id": "sample-refugee-cafe",
+  "name": "A coffee cart for Yusra's family in Amman",
+  "cause": "syria",
+  "story_text": "Yusra fled Aleppo with her three children in 2016 and has lived in Amman since. She was known in her old street for her cardamom coffee. With a licensed coffee cart she can earn a steady income near the university gates instead of relying on aid. The cart, the licence and the first month of beans cost 3,000 dollars.",
+  "official_url": "https://example.org/fundraisers/refugee-cafe",
+  "payees": [
+    "https://example.org/fundraisers/refugee-cafe",
+    "DE89370400440532013000"
+  ],
+  "verified_by": "It is a made up sample fundraiser for the eval, not a real appeal.",
+  "verified_source_url": "https://example.org/fundraisers/refugee-cafe",
+  "images": [
+    {
+      "path": "images/registry/refugee-cafe-coffee.jpg"
+    },
+    {
+      "path": "images/registry/refugee-cafe-cart.jpg"
+    }
+  ],
+  "sample": true
+}

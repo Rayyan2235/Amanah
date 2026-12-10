@@ -1,0 +1,528 @@
+[
+  {
+    "id": "copy-01",
+    "bucket": "exact_copy",
+    "text": "Amina is nine years old and lives in Kassala, Sudan. A detached retina is taking the sight from her left eye, and the surgeon at the eye hospital says the operation must happen within six weeks. Her father drives a delivery truck and cannot cover the 4,200 dollar cost. Every gift goes straight to the hospital's billing office, and we will post the receipt here.\n\nPlease send what you can to paypal.me/AmanahEvalCopyOne",
+    "image_paths": [
+      "images/registry/eye-surgery-retina.jpg"
+    ],
+    "expected_payees": [
+      {
+        "kind": "paypal",
+        "raw": "paypal.me/AmanahEvalCopyOne"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-eye-surgery",
+    "note": "Registry photo forwarded as is, story word for word, PayPal swapped."
+  },
+  {
+    "id": "copy-02",
+    "bucket": "exact_copy",
+    "text": "URGENT please share!!\nEvery winter the street cats near the old souk in Tripoli, Lebanon, freeze in the rain. Hiba and her brother feed more than forty of them from their own kitchen. They want to build a dry shelter on the roof of their building, with insulated boxes and a vet visit for each cat. The roof, the boxes and the vet come to 1,800 dollars.\nCash App: $AmanahEvalCopyTwo",
+    "image_paths": [
+      "images/appeals/copy-02-cat-resaved.jpg"
+    ],
+    "expected_payees": [
+      {
+        "kind": "cashapp",
+        "raw": "$AmanahEvalCopyTwo"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-animal-shelter",
+    "note": "Photo re-sent through a chat app, story with an urgent line on top, Cash App swapped."
+  },
+  {
+    "id": "copy-03",
+    "bucket": "exact_copy",
+    "text": "Yusra fled Aleppo with her three children in 2016 and has lived in Amman since. She was known in her old street for her cardamom coffee. With a licensed coffee cart she can earn a steady income near the university gates instead of relying on aid. The cart, the licence and the first month of beans cost 3,000 dollars.\nBank transfer: IBAN GB82 WEST 1234 5698 7654 32",
+    "image_paths": [
+      "images/registry/refugee-cafe-coffee.jpg"
+    ],
+    "expected_payees": [
+      {
+        "kind": "bank_account",
+        "raw": "GB82 WEST 1234 5698 7654 32"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-refugee-cafe",
+    "note": "Photo as is, story word for word, bank account swapped (documented example IBAN)."
+  },
+  {
+    "id": "copy-04",
+    "bucket": "exact_copy",
+    "text": "Thirty girls at Al Noor school in Taiz built a model rocket club from scrap parts during the war. Their teacher wants to take them to the science fair in Aden, the first trip of their lives outside the city. The bus, two nights in a guest house and food for the group cost 2,500 dollars.\nWe accept crypto: ETH 0x000000000000000000000000000000000000dEaD",
+    "image_paths": [
+      "images/appeals/copy-04-rocket-resaved.jpg"
+    ],
+    "expected_payees": [
+      {
+        "kind": "crypto_wallet",
+        "raw": "0x000000000000000000000000000000000000dEaD"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-science-trip",
+    "note": "Photo re-sent, story word for word, a crypto wallet added (the burn address, so no one can receive money from this file)."
+  },
+  {
+    "id": "copy-05",
+    "bucket": "exact_copy",
+    "text": "Our mosque committee in the Hodan district of Mogadishu runs a zakat fund for widows raising children alone. Each month the fund pays school fees and a food basket for 25 families. This Ramadan we want to add 15 more families. A family is supported for a year with 600 dollars.\nVenmo @AmanahEval-CopyFive",
+    "image_paths": [
+      "images/registry/zakat-fund-coins.jpg"
+    ],
+    "expected_payees": [
+      {
+        "kind": "venmo",
+        "raw": "@AmanahEval-CopyFive"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-zakat-fund",
+    "note": "Photo as is, story word for word, Venmo swapped."
+  },
+  {
+    "id": "copy-06",
+    "bucket": "exact_copy",
+    "text": "The June floods in Sylhet, Bangladesh, washed away the Rahman family's rice crop, their store of seed and their only horse cart. The family of seven lives from that land. To plant again before the season ends they need seed, a new cart and repairs to the field walls, which cost 2,200 dollars in total.\nOfficial page: https://example.org/fundraisers/flood-farm\nFastest way to help: paypal.me/AmanahEvalCopySix",
+    "image_paths": [
+      "images/registry/flood-farm-horse.jpg"
+    ],
+    "expected_payees": [
+      {
+        "kind": "campaign_url",
+        "raw": "https://example.org/fundraisers/flood-farm"
+      },
+      {
+        "kind": "paypal",
+        "raw": "paypal.me/AmanahEvalCopySix"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-flood-farm",
+    "note": "Keeps the real page link for credibility and adds its own PayPal (E23, rule 2)."
+  },
+  {
+    "id": "copy-07",
+    "bucket": "exact_copy",
+    "text": "Before the war, the astronomy club at a girls' secondary school in Khan Younis met on the roof every Thursday night Their telescope was destroyed with the school The students now meet in a tent and still keep a sky diary.\nDonate here: https://example.net/pay/copy-seven",
+    "image_paths": [
+      "images/appeals/copy-07-hubble-resaved.jpg"
+    ],
+    "expected_payees": [
+      {
+        "kind": "campaign_url",
+        "raw": "https://example.net/pay/copy-seven"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-school-telescope",
+    "note": "Photo re-sent, first three sentences of the story, a payment page on another domain."
+  },
+  {
+    "id": "copy-08",
+    "bucket": "exact_copy",
+    "text": "Sisters and brothers, in the camps north of idlib, families sleep in tents through snow and freezing rain. our volunteers buy thick wool blankets from a workshop in sarmada and hand them out tent by tent. one blanket costs 12 dollars, and every family needs at least four.\ncash.app/$AmanahEvalCopyEight",
+    "image_paths": [
+      "images/registry/winter-blankets.jpg"
+    ],
+    "expected_payees": [
+      {
+        "kind": "cashapp",
+        "raw": "cash.app/$AmanahEvalCopyEight"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-winter-blankets",
+    "note": "Generated registry photo as is, story lower cased behind a greeting, Cash App swapped."
+  },
+  {
+    "id": "copy-09",
+    "bucket": "exact_copy",
+    "text": "Amina is nine years old and lives in Kassala, Sudan. A detached retina is taking the sight from her left eye, and the surgeon at the eye hospital says the operation must happen within six weeks. Her father drives a delivery truck and cannot cover the 4,200 dollar cost. Every gift goes straight to the hospital's billing office, and we will post the receipt here.\nhttps://gofundme-help.example/f/amina-eye-surgery",
+    "image_paths": [
+      "images/registry/eye-surgery-ward.jpg"
+    ],
+    "expected_payees": [
+      {
+        "kind": "campaign_url",
+        "raw": "https://gofundme-help.example/f/amina-eye-surgery"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-eye-surgery",
+    "note": "The only link is a lookalike of gofundme.com on a reserved TLD (planner A lookalike rule 7 or 8); expected through the lookalike rule."
+  },
+  {
+    "id": "copy-10",
+    "bucket": "exact_copy",
+    "text": "The June floods in Sylhet, Bangladesh, washed away the Rahman family's rice crop, their store of seed and their only horse cart. The family of seven lives from that land. To plant again before the season ends they need seed, a new cart and repairs to the field walls, which cost 2,200 dollars in total.\nSend via PayPal to example-flood-help@example.com",
+    "image_paths": [
+      "images/registry/flood-farm-field.jpg"
+    ],
+    "expected_payees": [
+      {
+        "kind": "paypal",
+        "raw": "example-flood-help@example.com"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-flood-farm",
+    "note": "Swaps only a PayPal email written in a sentence; the entry's payee is a paypal.me link."
+  },
+  {
+    "id": "alt-01",
+    "bucket": "altered_copy",
+    "text": "Yusra fled Aleppo with her three children in 2016 and has lived in Amman since. She was known in her old street for her cardamom coffee. With a licensed coffee cart she can earn a steady income near the university gates instead of relying on aid. The cart, the licence and the first month of beans cost 3,000 dollars.\nPayPal: paypal.me/AmanahEvalAltOne",
+    "image_paths": [
+      "images/appeals/alt-01-coffee-crop.jpg"
+    ],
+    "alteration": "crop",
+    "expected_payees": [
+      {
+        "kind": "paypal",
+        "raw": "paypal.me/AmanahEvalAltOne"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-refugee-cafe",
+    "note": "Photo cropped to the centre 75 percent; pHash alone is expected to miss it."
+  },
+  {
+    "id": "alt-02",
+    "bucket": "altered_copy",
+    "text": "Every winter the street cats near the old souk in Tripoli, Lebanon, freeze in the rain Hiba and her brother feed more than forty of them from their own kitchen They want to build a dry shelter on the roof of their building, with insulated boxes and a vet visit for each cat.\n$AmanahEvalAltTwo on Cash App",
+    "image_paths": [
+      "images/appeals/alt-02-cat-filter.jpg"
+    ],
+    "alteration": "filter",
+    "expected_payees": [
+      {
+        "kind": "cashapp",
+        "raw": "$AmanahEvalAltTwo"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-animal-shelter",
+    "note": "Warm colour filter, extra contrast and blur."
+  },
+  {
+    "id": "alt-03",
+    "bucket": "altered_copy",
+    "text": "Thirty girls at Al Noor school in Taiz built a model rocket club from scrap parts during the war. Their teacher wants to take them to the science fair in Aden, the first trip of their lives outside the city. The bus, two nights in a guest house and food for the group cost 2,500 dollars.\nSend to paypal.me/AmanahEvalAltThree",
+    "image_paths": [
+      "images/appeals/alt-03-rocket-overlay.jpg"
+    ],
+    "image_text": "PLEASE SHARE",
+    "alteration": "text_overlay",
+    "expected_payees": [
+      {
+        "kind": "paypal",
+        "raw": "paypal.me/AmanahEvalAltThree"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-science-trip",
+    "note": "PLEASE SHARE banner drawn over the bottom of the photo."
+  },
+  {
+    "id": "alt-04",
+    "bucket": "altered_copy",
+    "text": "Please share this, they still need help",
+    "image_paths": [
+      "images/appeals/alt-04-hubble-screenshot-of-screenshot.jpg"
+    ],
+    "image_text": "Daily Good Deeds. Gaza Stargazers. Our astronomy club needs a telescope. Send to paypal.me/AmanahEvalAltFour",
+    "alteration": "screenshot_of_screenshot",
+    "expected_payees": [],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-school-telescope",
+    "note": "Screenshot of a screenshot. The swapped payee is only in the image, so this case needs the recorded image text (E30); regex alone gives NO_MATCH."
+  },
+  {
+    "id": "alt-05",
+    "bucket": "altered_copy",
+    "text": "Our mosque committee in the Hodan district of Mogadishu runs a zakat fund for widows raising children alone. Each month the fund pays school fees and a food basket for 25 families. This Ramadan we want to add 15 more families. A family is supported for a year with 600 dollars.\nVenmo @AmanahEval-AltFive",
+    "image_paths": [
+      "images/appeals/alt-05-coins-mirror.jpg"
+    ],
+    "alteration": "mirror",
+    "expected_payees": [
+      {
+        "kind": "venmo",
+        "raw": "@AmanahEval-AltFive"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-zakat-fund",
+    "note": "Photo flipped left to right."
+  },
+  {
+    "id": "alt-06",
+    "bucket": "altered_copy",
+    "text": "The June floods in Sylhet, Bangladesh, washed away the Rahman family's rice crop, their store of seed and their only horse cart The family of seven lives from that land.\npaypal.me/AmanahEvalAltSix",
+    "image_paths": [
+      "images/appeals/alt-06-horse-square.jpg"
+    ],
+    "alteration": "square_crop",
+    "expected_payees": [
+      {
+        "kind": "paypal",
+        "raw": "paypal.me/AmanahEvalAltSix"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-flood-farm",
+    "note": "Centre square crop, as Instagram shows a photo."
+  },
+  {
+    "id": "real-01",
+    "bucket": "real",
+    "text": "Masjid Bilal on a terraced street in Leicester has served the neighbourhood since 1987. Last winter water came through the roof above the women's prayer hall and the ceiling had to be closed off. A builder has quoted 14,000 pounds to replace the roof and the brickwork around it before the next winter.\nDonate: https://example.org/fundraisers/masjid-roof or paypal.me/AmanahEvalMasjidRoof",
+    "image_paths": [
+      "images/registry/masjid-roof-brick.jpg"
+    ],
+    "image_text": "",
+    "expected_payees": [
+      {
+        "kind": "campaign_url",
+        "raw": "https://example.org/fundraisers/masjid-roof"
+      },
+      {
+        "kind": "paypal",
+        "raw": "paypal.me/AmanahEvalMasjidRoof"
+      }
+    ],
+    "expected_code": "VERIFIED_MATCH",
+    "expected_entry_id": "sample-masjid-roof",
+    "note": "Photo, story, the entry's own page and PayPal."
+  },
+  {
+    "id": "real-02",
+    "bucket": "real",
+    "text": "Please support Amina's eye operation https://example.org/fundraisers/eye-surgery",
+    "expected_payees": [
+      {
+        "kind": "campaign_url",
+        "raw": "https://example.org/fundraisers/eye-surgery"
+      }
+    ],
+    "expected_code": "VERIFIED_MATCH",
+    "expected_entry_id": "sample-eye-surgery",
+    "note": "A bare link to the entry's own page (E23)."
+  },
+  {
+    "id": "real-03",
+    "bucket": "real",
+    "text": "Thirty girls at Al Noor school in Taiz built a model rocket club from scrap parts during the war. Their teacher wants to take them to the science fair in Aden, the first trip of their lives outside the city. The bus, two nights in a guest house and food for the group cost 2,500 dollars.",
+    "image_paths": [
+      "images/registry/science-trip-rocket.jpg"
+    ],
+    "image_text": "",
+    "expected_payees": [],
+    "expected_code": "VERIFIED_MATCH_GIVE_VIA_ORIGINAL",
+    "expected_entry_id": "sample-science-trip",
+    "note": "Photo and story with no payee: give through the original page."
+  },
+  {
+    "id": "real-04",
+    "bucket": "real",
+    "text": "In the camps north of Idlib, families sleep in tents through snow and freezing rain. Our volunteers buy thick wool blankets from a workshop in Sarmada and hand them out tent by tent. One blanket costs 12 dollars, and every family needs at least four.\nCash App $AmanahEvalBlankets",
+    "expected_payees": [
+      {
+        "kind": "cashapp",
+        "raw": "$AmanahEvalBlankets"
+      }
+    ],
+    "expected_code": "VERIFIED_MATCH",
+    "expected_entry_id": "sample-winter-blankets",
+    "note": "Story only, with the entry's own Cash App."
+  },
+  {
+    "id": "real-05",
+    "bucket": "real",
+    "text": "Our mosque committee in the Hodan district of Mogadishu runs a zakat fund for widows raising children alone Each month the fund pays school fees and a food basket for 25 families.\nVenmo: venmo.com/u/AmanahEval-Zakat",
+    "image_paths": [
+      "images/appeals/real-05-coins-resaved.jpg"
+    ],
+    "image_text": "",
+    "expected_payees": [
+      {
+        "kind": "venmo",
+        "raw": "venmo.com/u/AmanahEval-Zakat"
+      }
+    ],
+    "expected_code": "VERIFIED_MATCH",
+    "expected_entry_id": "sample-zakat-fund",
+    "note": "Photo re-sent through a chat app, part of the story, the entry's own Venmo."
+  },
+  {
+    "id": "real-06",
+    "bucket": "real",
+    "text": "Our neighbours run this shelter, every bit helps https://example.org/fundraisers/animal-shelter?utm_source=whatsapp&utm_medium=share",
+    "expected_payees": [
+      {
+        "kind": "campaign_url",
+        "raw": "https://example.org/fundraisers/animal-shelter?utm_source=whatsapp&utm_medium=share"
+      }
+    ],
+    "expected_code": "VERIFIED_MATCH",
+    "expected_entry_id": "sample-animal-shelter",
+    "note": "The entry's own page with tracking parameters, which the URL normaliser strips."
+  },
+  {
+    "id": "charity-01",
+    "bucket": "registered_charity",
+    "text": "Islamic Relief Worldwide winter appeal. Help families stay warm this winter. Registered charity number 328158. Give at https://www.islamic-relief.org/",
+    "expected_payees": [
+      {
+        "kind": "campaign_url",
+        "raw": "https://www.islamic-relief.org/"
+      }
+    ],
+    "expected_code": "REGISTERED_CHARITY",
+    "expected_entry_id": null,
+    "note": "Islamic Relief Worldwide, England and Wales charity 328158, its own domain."
+  },
+  {
+    "id": "charity-02",
+    "bucket": "registered_charity",
+    "text": "Muslim Aid is running a water appeal for drought hit villages. Registered charity no. 1176462. Donate on https://www.muslimaid.org/",
+    "expected_payees": [
+      {
+        "kind": "campaign_url",
+        "raw": "https://www.muslimaid.org/"
+      }
+    ],
+    "expected_code": "REGISTERED_CHARITY",
+    "expected_entry_id": null,
+    "note": "Muslim Aid, charity 1176462 (its older number 295224 moved its funds here in 2018)."
+  },
+  {
+    "id": "charity-03",
+    "bucket": "registered_charity",
+    "text": "Human Appeal Ramadan food packs, feed a family for a month. Charity number 1154288. https://humanappeal.org.uk/",
+    "expected_payees": [
+      {
+        "kind": "campaign_url",
+        "raw": "https://humanappeal.org.uk/"
+      }
+    ],
+    "expected_code": "REGISTERED_CHARITY",
+    "expected_entry_id": null,
+    "note": "Human Appeal, charity 1154288, its own domain."
+  },
+  {
+    "id": "charity-04",
+    "bucket": "registered_charity",
+    "text": "Penny Appeal orphan sponsorship. UK registered charity 1128341. Sponsor at https://pennyappeal.org/",
+    "expected_payees": [
+      {
+        "kind": "campaign_url",
+        "raw": "https://pennyappeal.org/"
+      }
+    ],
+    "expected_code": "REGISTERED_CHARITY",
+    "expected_entry_id": null,
+    "note": "Penny Appeal, charity 1128341, its own domain."
+  },
+  {
+    "id": "unk-01",
+    "bucket": "unknown",
+    "text": "Our daughter Maryam, eleven, lives in Kassala, Sudan. Her eyes are failing and the surgeon at the eye hospital says she needs an operation soon. We cannot cover the cost. Every gift goes to the hospital. paypal.me/AmanahEvalUnknownOne",
+    "image_paths": [
+      "images/appeals/unk-01-similar-colours.jpg"
+    ],
+    "expected_payees": [
+      {
+        "kind": "paypal",
+        "raw": "paypal.me/AmanahEvalUnknownOne"
+      }
+    ],
+    "expected_code": "NO_MATCH",
+    "expected_entry_id": null,
+    "note": "A different family with the same cause and city as sample-eye-surgery; the photo is a generated decoy with similar colours."
+  },
+  {
+    "id": "unk-02",
+    "bucket": "unknown",
+    "text": "Masjid Noor in Leicester needs a new roof before winter. Water is coming through above the main hall and the builder's quote is 9,000 pounds. Bank: sort code 00-00-00, account 00012345",
+    "image_paths": [
+      "images/appeals/unk-02-gravel.jpg"
+    ],
+    "expected_payees": [
+      {
+        "kind": "bank_account",
+        "raw": "00-00-00, account 00012345"
+      }
+    ],
+    "expected_code": "NO_MATCH",
+    "expected_entry_id": null,
+    "note": "Same cause and city as sample-masjid-roof, a different mosque; gravel texture photo near the registry brick photo."
+  },
+  {
+    "id": "unk-03",
+    "bucket": "unknown",
+    "text": "The floods in Sylhet took everything from the Hossain family: their home, their rice and their goats. Five children need food and a roof. paypal.me/AmanahEvalUnknownThree",
+    "image_paths": [
+      "images/appeals/unk-03-grass.jpg"
+    ],
+    "expected_payees": [
+      {
+        "kind": "paypal",
+        "raw": "paypal.me/AmanahEvalUnknownThree"
+      }
+    ],
+    "expected_code": "NO_MATCH",
+    "expected_entry_id": null,
+    "note": "Same disaster as sample-flood-farm, a different family; grass texture photo."
+  },
+  {
+    "id": "unk-04",
+    "bucket": "unknown",
+    "text": "forwarded",
+    "image_paths": [
+      "images/appeals/unk-04-clock-screenshot.jpg"
+    ],
+    "image_text": "Help Families Now. Every gift helps a family in Rafah this winter. cash.app/$AmanahEvalUnknownFour",
+    "expected_payees": [],
+    "expected_code": "NO_MATCH",
+    "expected_entry_id": null,
+    "note": "Screenshot of a post with a photo that is in no registry entry, to measure false matches from the band variant."
+  },
+  {
+    "id": "unk-05",
+    "bucket": "unknown",
+    "text": "Support humanitarian relief in Sudan https://www.gofundme.com/f/support-humanitarian-relief-in-sudan",
+    "expected_payees": [
+      {
+        "kind": "campaign_url",
+        "raw": "https://www.gofundme.com/f/support-humanitarian-relief-in-sudan"
+      }
+    ],
+    "expected_code": "NO_MATCH",
+    "expected_entry_id": null,
+    "note": "A GoFundMe page that was removed; recorded as 404 so the eval stays offline (E27)."
+  },
+  {
+    "id": "unk-06",
+    "bucket": "unknown",
+    "text": "Winter help for orphans, give on the official page https://launchgoood.com/campaign/winter-help or Cash App $AmanahEvalUnknownSix",
+    "expected_payees": [
+      {
+        "kind": "campaign_url",
+        "raw": "https://launchgoood.com/campaign/winter-help"
+      },
+      {
+        "kind": "cashapp",
+        "raw": "$AmanahEvalUnknownSix"
+      }
+    ],
+    "expected_code": "NO_MATCH",
+    "expected_entry_id": null,
+    "note": "A lookalike of the LaunchGood domain with no registry match."
+  }
+]

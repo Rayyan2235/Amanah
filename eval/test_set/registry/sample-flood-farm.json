@@ -1,0 +1,22 @@
+{
+  "id": "sample-flood-farm",
+  "name": "Rebuild the Rahman family farm after the Sylhet floods",
+  "cause": "disaster",
+  "story_text": "The June floods in Sylhet, Bangladesh, washed away the Rahman family's rice crop, their store of seed and their only horse cart. The family of seven lives from that land. To plant again before the season ends they need seed, a new cart and repairs to the field walls, which cost 2,200 dollars in total.",
+  "official_url": "https://example.org/fundraisers/flood-farm",
+  "payees": [
+    "https://example.org/fundraisers/flood-farm",
+    "paypal.me/AmanahEvalFloodFarm"
+  ],
+  "verified_by": "It is a made up sample fundraiser for the eval, not a real appeal.",
+  "verified_source_url": "https://example.org/fundraisers/flood-farm",
+  "images": [
+    {
+      "path": "images/registry/flood-farm-horse.jpg"
+    },
+    {
+      "path": "images/registry/flood-farm-field.jpg"
+    }
+  ],
+  "sample": true
+}
