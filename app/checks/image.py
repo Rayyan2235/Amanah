@@ -11,6 +11,16 @@ import numpy as np
 from numpy.typing import NDArray
 from PIL import Image, ImageChops, ImageOps, ImageStat, UnidentifiedImageError
 
+from app.checks.clip import (
+    CLIP_ALONE_MIN,
+    CLIP_WITH_WEAK_PHASH_MIN,
+    ClipPair,
+    Embedder,
+    IndexedVector,
+    Vector,
+    best_pair,
+    clip_pairs,
+)
 from app.checks.signals import CheckName, EvidenceValue, Outcome, Signal
 from app.extract.schema import Extracted
 from app.registry.models import PhashVariant, RegistryEntry
@@ -46,6 +56,13 @@ class IndexedHash:
 @dataclass(frozen=True)
 class ImageIndex:
     hashes: tuple[IndexedHash, ...]
+    vectors: tuple[IndexedVector, ...] = ()
+
+
+@dataclass(frozen=True)
+class _AppealImage:
+    hashes: dict[AppealVariant, imagehash.ImageHash]
+    vectors: dict[str, Vector]
 
 
 @dataclass(frozen=True)
@@ -187,73 +204,113 @@ def hash_registry_photo(img: Image.Image) -> dict[PhashVariant, str]:
     return {variant: str(h) for variant, h in _registry_hashes(img).items()}
 
 
-def build_image_index(entries: Sequence[RegistryEntry], base_dir: Path) -> ImageIndex:
+def build_image_index(
+    entries: Sequence[RegistryEntry], base_dir: Path, embed: Embedder | None = None
+) -> ImageIndex:
     """Run once at boot. Image paths are relative to base_dir."""
     items: list[IndexedHash] = []
+    vectors: list[IndexedVector] = []
     for entry in entries:
         for image in entry.images:
             ref = image.path or str(image.source_url)
             hashes: dict[PhashVariant, imagehash.ImageHash] = {}
             if image.path is not None:
                 with Image.open(base_dir / image.path) as img:
-                    hashes = _registry_hashes(img)
+                    prepared = prepare(img)
+                hashes = _hash_shapes(_registry_shapes(prepared))
+                if embed is not None:
+                    vectors.append(IndexedVector(entry.id, ref, embed(prepared)))
             for variant, hex_hash in image.phashes.items():
                 hashes[variant] = imagehash.hex_to_hash(hex_hash)
             items.extend(IndexedHash(entry.id, ref, v, h) for v, h in hashes.items())
-    return ImageIndex(tuple(items))
+    return ImageIndex(tuple(items), tuple(vectors))
 
 
-def _hash_files(paths: Sequence[str]) -> tuple[list[dict[AppealVariant, imagehash.ImageHash]], int]:
-    hashed: list[dict[AppealVariant, imagehash.ImageHash]] = []
-    unreadable = 0
+def _read_files(paths: Sequence[str], embed: Embedder | None) -> list[_AppealImage]:
+    read: list[_AppealImage] = []
     for path in paths:
         try:
             with Image.open(path) as img:
-                hashes = _hash_capped(img)
+                read.append(_read_capped(img, embed))
         except (UnidentifiedImageError, Image.DecompressionBombError, OSError):
-            hashes = {}
-        unreadable += not hashes
-        hashed.append(hashes)
-    return hashed, unreadable
+            read.append(_AppealImage({}, {}))
+    return read
 
 
-def _hash_capped(img: Image.Image) -> dict[AppealVariant, imagehash.ImageHash]:
+def _read_capped(img: Image.Image, embed: Embedder | None) -> _AppealImage:
     """Image.open reads only the header, so the size check runs before any decoding (E41)."""
     if img.width * img.height > MAX_PIXELS:
-        return {}
+        return _AppealImage({}, {})
     img.draft("RGB", JPEG_DRAFT)
-    return hash_appeal_image(img)
+    shapes = _appeal_shapes(prepare(img))
+    hashes = _hash_shapes(shapes)
+    if not hashes or embed is None:
+        return _AppealImage(hashes, {})
+    embedded = {v: embed(shape) for v, shape in shapes.items() if v in ("full", "band")}
+    return _AppealImage(hashes, dict(embedded))
 
 
-def check_image(extracted: Extracted, index: ImageIndex) -> Signal:
+def check_image(extracted: Extracted, index: ImageIndex, embed: Embedder | None = None) -> Signal:
+    """pHash first; CLIP, when an embedder is given, catches crops and edits (E12, E18, E19)."""
     if not extracted.image_paths:
         return _signal(Outcome.NO_INPUT, "The appeal has no photo.", None, 0, 0)
-    per_image, unreadable = _hash_files(extracted.image_paths)
-    checked = len(per_image) - unreadable
+    read = _read_files(extracted.image_paths, embed)
+    unreadable = sum(not image.hashes for image in read)
+    checked = len(read) - unreadable
     if not checked:
         reason = "The photos could not be read or carry too little detail to compare."
         return _signal(Outcome.NO_INPUT, reason, None, checked, unreadable)
     pairs = [
         _Pair(int(appeal_hash - item.hash), item, i, variant)
-        for i, hashes in enumerate(per_image)
-        for variant, appeal_hash in hashes.items()
+        for i, image in enumerate(read)
+        for variant, appeal_hash in image.hashes.items()
         for item in index.hashes
     ]
     best = min(pairs, key=_Pair.sort_key, default=None)
-    if best is None or best.distance > WEAK_MAX:
-        reason = "No verified fundraiser photo is close to these photos."
-        return _signal(Outcome.NOT_MATCHED, reason, best, checked, unreadable, entry=False)
-    if best.distance <= STRONG_MAX:
+    clips = clip_pairs([image.vectors for image in read], index.vectors)
+    strength = _strength(best)
+    if best is not None and strength == "strong":
         reason = (
             "A photo matches a verified fundraiser photo "
             f"(pHash distance {best.distance} of {HASH_BITS})."
         )
-        return _signal(Outcome.MATCHED, reason, best, checked, unreadable)
+        support = best_pair(clips, best.item.entry_id)
+        return _signal(Outcome.MATCHED, reason, best, checked, unreadable, clip=support)
+    alone = best_pair(clips)
+    if alone is not None and alone.cosine >= CLIP_ALONE_MIN:
+        return _clip_match(alone, best, checked, unreadable)
+    if best is not None and strength == "weak":
+        support = best_pair(clips, best.item.entry_id)
+        if support is not None and support.cosine >= CLIP_WITH_WEAK_PHASH_MIN:
+            return _clip_match(support, best, checked, unreadable)
+        reason = (
+            "A photo is somewhat similar to a verified fundraiser photo "
+            f"(distance {best.distance} of {HASH_BITS}), which is not enough on its own."
+        )
+        return _signal(Outcome.NOT_MATCHED, reason, best, checked, unreadable, clip=alone)
+    reason = "No verified fundraiser photo is close to these photos."
+    return _signal(Outcome.NOT_MATCHED, reason, best, checked, unreadable, entry=False, clip=alone)
+
+
+def _clip_match(clip: ClipPair, best: _Pair | None, checked: int, unreadable: int) -> Signal:
     reason = (
-        "A photo is somewhat similar to a verified fundraiser photo "
-        f"(distance {best.distance} of {HASH_BITS}), which is not enough on its own."
+        "A photo matches a verified fundraiser photo after cropping or editing "
+        f"({round(clip.cosine * 100)}% similar)."
     )
-    return _signal(Outcome.NOT_MATCHED, reason, best, checked, unreadable)
+    signal = _signal(Outcome.MATCHED, reason, best, checked, unreadable, clip=clip)
+    evidence = signal.evidence | {
+        "appeal_image_index": clip.appeal_index,
+        "appeal_variant": clip.appeal_variant,
+        "registry_image": clip.item.image_ref,
+        "registry_variant": "full",
+    }
+    return signal.model_copy(
+        update={
+            "entry_id": clip.item.entry_id,
+            "score": round(clip.cosine, 3),
+            "evidence": evidence,
+        }
+    )
 
 
 def _strength(best: _Pair | None) -> str:
@@ -269,6 +326,7 @@ def _signal(
     checked: int,
     unreadable: int,
     entry: bool = True,
+    clip: ClipPair | None = None,
 ) -> Signal:
     evidence: dict[str, EvidenceValue] = {
         "phash_distance": best.distance if best else None,
@@ -279,7 +337,7 @@ def _signal(
         "registry_variant": best.item.variant if best else None,
         "images_checked": checked,
         "images_unreadable": unreadable,
-        "clip_cosine": None,
+        "clip_cosine": round(clip.cosine, 4) if clip else None,
     }
     return Signal(
         check=CheckName.IMAGE,
