@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
+from app.checks import image as image_module
 from app.checks.image import (
     ImageIndex,
     IndexedHash,
@@ -224,3 +225,30 @@ def test_13_a_hash_only_registry_photo_matches_and_names_its_source(
 
 def test_registry_hashes_cover_the_three_feed_shapes(photo_a: Image.Image) -> None:
     assert set(hash_registry_photo(photo_a)) == {"full", "square", "portrait"}
+
+
+def test_a_decompression_bomb_is_unreadable_not_a_crash(
+    tmp_path: Path, photo_a: Image.Image, index: ImageIndex
+) -> None:
+    """A 196 megapixel PNG of a few hundred KB trips Pillow's bomb check (E41)."""
+    huge = save(Image.new("1", (14000, 14000)), tmp_path, "huge.png")
+    outcome, entry_id, evidence = check(index, huge, save(photo_a, tmp_path, "c.png"))
+
+    assert (outcome, entry_id, evidence["images_unreadable"]) == (Outcome.MATCHED, "sample-a", 1)
+
+
+def test_images_over_the_pixel_cap_are_refused_before_decoding(
+    tmp_path: Path, photo_a: Image.Image, index: ImageIndex, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(image_module, "MAX_PIXELS", photo_a.width * photo_a.height - 1)
+    signal = check_image(Extracted(text="", image_paths=(save(photo_a, tmp_path, "c.png"),)), index)
+
+    assert (signal.outcome, signal.evidence["images_unreadable"]) == (Outcome.NO_INPUT, 1)
+
+
+def test_a_large_jpeg_still_matches(
+    tmp_path: Path, photo_a: Image.Image, index: ImageIndex
+) -> None:
+    big = save(photo_a.resize((4000, 3000)), tmp_path, "big.jpg", quality=90)
+
+    assert check(index, big)[:2] == (Outcome.MATCHED, "sample-a")

@@ -21,6 +21,8 @@ STRONG_MAX = 6
 WEAK_MAX = 10
 HASH_BITS = 64
 MAX_SIDE = 1024
+MAX_PIXELS = 50_000_000
+JPEG_DRAFT = (2048, 2048)
 MIN_STDDEV = 10.0
 TRIM_TOLERANCE = 12
 TRIM_MIN_AREA = 0.30
@@ -207,12 +209,20 @@ def _hash_files(paths: Sequence[str]) -> tuple[list[dict[AppealVariant, imagehas
     for path in paths:
         try:
             with Image.open(path) as img:
-                hashes = hash_appeal_image(img)
-        except (UnidentifiedImageError, OSError):
+                hashes = _hash_capped(img)
+        except (UnidentifiedImageError, Image.DecompressionBombError, OSError):
             hashes = {}
         unreadable += not hashes
         hashed.append(hashes)
     return hashed, unreadable
+
+
+def _hash_capped(img: Image.Image) -> dict[AppealVariant, imagehash.ImageHash]:
+    """Image.open reads only the header, so the size check runs before any decoding (E41)."""
+    if img.width * img.height > MAX_PIXELS:
+        return {}
+    img.draft("RGB", JPEG_DRAFT)
+    return hash_appeal_image(img)
 
 
 def check_image(extracted: Extracted, index: ImageIndex) -> Signal:
