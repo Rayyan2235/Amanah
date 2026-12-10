@@ -3,7 +3,7 @@
 import json
 from dataclasses import dataclass
 from enum import StrEnum
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter, model_validator
 
@@ -86,7 +86,8 @@ class EvalCase(BaseModel):
 class RecordedResponse(BaseModel):
     """One recorded answer for the fixture http client (E27).
 
-    An address that is not recorded answers 200 at itself.
+    An address that is not recorded answers 200 at itself. body_path, relative to
+    eval/test_set/, names a trimmed copy of the page for checks that read it offline.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -94,6 +95,24 @@ class RecordedResponse(BaseModel):
     url: HttpUrl
     status: int
     final_url: HttpUrl
+    body_path: str | None = None
+
+    @model_validator(mode="after")
+    def _body_stays_in_the_test_set(self) -> "RecordedResponse":
+        if self.body_path is not None and not self.body_path.strip():
+            raise ValueError(f"{self.url}: body_path must name a file; leave it out for no body")
+        windows = PureWindowsPath(self.body_path or "")
+        if self.body_path is not None and (
+            windows.is_absolute() or windows.anchor or ".." in windows.parts
+        ):
+            raise ValueError(f"{self.url}: body_path must be relative to eval/test_set/")
+        return self
+
+    def body(self, test_set_dir: Path = TEST_SET_DIR) -> str | None:
+        """The recorded page text, or None when only the status and final address are recorded."""
+        if self.body_path is None:
+            return None
+        return (test_set_dir / self.body_path).read_text(encoding="utf-8")
 
 
 @dataclass(frozen=True)
@@ -121,6 +140,13 @@ def load_sample_registry() -> list[RegistryEntry]:
 def load_recorded_http() -> dict[str, RecordedResponse]:
     raw = json.loads(RECORDED_HTTP_FILE.read_text(encoding="utf-8"))
     responses = TypeAdapter(list[RecordedResponse]).validate_python(raw)
+    missing = [
+        response.body_path
+        for response in responses
+        if response.body_path is not None and not (TEST_SET_DIR / response.body_path).is_file()
+    ]
+    if missing:
+        raise ValueError(f"recorded bodies missing under eval/test_set/: {missing}")
     return {str(response.url): response for response in responses}
 
 

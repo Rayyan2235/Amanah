@@ -11,9 +11,9 @@
       <p class="small">This takes up to 30 seconds. We are comparing photos, story, payment details and links.</p>
     </div>
     <label class="label" for="appeal-text">The appeal</label>
-    <textarea id="appeal-text" name="text" rows="6" placeholder="Paste the message or link here">{{ text or "" }}</textarea>
-    {% if error %}<p class="form-error small" role="alert">{{ error }}</p>{% endif %}
-    <p class="form-error small" role="alert" data-net-error hidden>That took too long or the connection dropped. Please try again.</p>
+    <textarea id="appeal-text" name="text" rows="6" placeholder="Paste the message or link here"{% if error %} aria-invalid="true" aria-describedby="appeal-error"{% endif %}>{{ text or "" }}</textarea>
+    {% if error %}<p id="appeal-error" class="form-error small" role="alert"><span class="visually-hidden">Error: </span>{{ error }}</p>{% endif %}
+    <p class="form-error small" role="alert" data-net-error hidden><span class="visually-hidden">Error: </span>That took too long or the connection dropped. Please try again.</p>
     <label class="file-row small">
       {% include "icons/image-plus.svg" %}
       <span>Add a screenshot</span>

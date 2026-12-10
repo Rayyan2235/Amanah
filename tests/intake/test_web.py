@@ -112,10 +112,16 @@ class FakePipeline:
         return self.result if result_id == self.result.result_id else None
 
 
-@pytest.fixture
-def client() -> Iterator[TestClient]:
+@pytest.fixture(scope="module")
+def started() -> Iterator[TestClient]:
+    """Starting the app builds the pipeline's indexes, so the module starts it once."""
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def client(started: TestClient) -> Iterator[TestClient]:
+    yield started
     app.state.pipeline = None
 
 
@@ -183,6 +189,8 @@ def test_5_an_empty_form_asks_for_something_to_check(client: TestClient) -> None
 
     assert response.status_code == 422
     assert "Paste a message, a link or a screenshot first." in response.text
+    assert 'aria-describedby="appeal-error"' in response.text
+    assert 'id="appeal-error"' in response.text
 
 
 def test_6_a_9_mb_image_is_too_big(client: TestClient) -> None:

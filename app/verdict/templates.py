@@ -146,6 +146,28 @@ TIPS = (
 )
 
 GIVE_THROUGH_ORIGINAL = "Give through the original"
+# The caller joins "{give}", the general give link, since templates may not import the give layer.
+_GIVE_SAFELY = "\n\nGive safely: {give}"
+WHATSAPP_REPLIES = {
+    "checking": "Checking this appeal now. Your answer follows in a few seconds.",
+    "welcome": (
+        "Forward a donation appeal here, or send a screenshot of one. We compare it with real "
+        "fundraisers and show you a safe place to give."
+    ),
+    "empty": "Send a message, a link or a screenshot to check.",
+    "too_many": "Add up to 3 screenshots at a time.",
+    "wrong_type": "We can read JPG, PNG or WebP screenshots.",
+    "unreadable": (
+        "We could not open that screenshot. Please send it again, or paste the appeal as text."
+        + _GIVE_SAFELY
+    ),
+    "timeout": (
+        "We could not finish checking this in time. Please send it again in a minute."
+        + _GIVE_SAFELY
+    ),
+    "failure": "Something went wrong while checking this. Please send it again." + _GIVE_SAFELY,
+    "off": "WhatsApp checking is not switched on yet.",
+}
 GIVE_LABELS = {
     GiveKind.ORIGINAL_PAGE: "Give on the official page",
     GiveKind.CHARITY_SITE: "Give on the charity's website",
@@ -156,8 +178,8 @@ CAUSE_SUBLINE = "{campaign} on LaunchGood"
 GENERAL_SUBLINE = "A list of campaigns LaunchGood has reviewed"
 
 ABOUT = (
-    "Amanah compares appeals with a list of fundraisers verified by platforms"
-    " and volunteer vetters."
+    "Amanah compares appeals with a list of fundraisers, each screened or listed by its platform"
+    " or tied to a registered charity."
 )
 CHECKED_FOOTER = "Checked by Amanah on {date}. " + ABOUT + " It does not check families itself."
 NOT_VERIFIED_FOOTER = "Not verified by Amanah on {date}. " + ABOUT + " It does not judge people."

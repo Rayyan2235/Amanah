@@ -19,12 +19,14 @@ from app.verdict.templates import REASON_TEXT
 
 VB = "It is a LaunchGood campaign that LaunchGood screens before it goes live."
 CHECKED = (
-    "Checked by Amanah on 10 December 2026. Amanah compares appeals with a list of fundraisers"
-    " verified by platforms and volunteer vetters. It does not check families itself."
+    "Checked by Amanah on 10 December 2026. Amanah compares appeals with a list of fundraisers,"
+    " each screened or listed by its platform or tied to a registered charity."
+    " It does not check families itself."
 )
 NOT_VERIFIED = (
     "Not verified by Amanah on 10 December 2026. Amanah compares appeals with a list of"
-    " fundraisers verified by platforms and volunteer vetters. It does not judge people."
+    " fundraisers, each screened or listed by its platform or tied to a registered charity."
+    " It does not judge people."
 )
 NO_MATCH_HEADLINE = "We could not verify this appeal. That does not mean anything is wrong with it."
 TIPS = (

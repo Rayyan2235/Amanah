@@ -45,9 +45,10 @@ _SORT_CODE_LINES_APART = re.compile(
     r"[^\S\n]*(?:a/c|acc(?:ount)?)(?:\s*(?:no\.?|number))?\W{0,3}(\d{8})(?!\d)",
     re.IGNORECASE,
 )
+# Groups may be split by any run of whitespace, so an IBAN wrapped across lines is found whole.
 _IBAN = re.compile(
-    r"(?<!\w)[A-Z]{2}\d{2}[ \-]?[A-Z0-9]{4}(?:[ \-]?(?![A-Z]{4})[A-Z0-9]{4}){1,7}"
-    r"(?:[ \-]?\d[A-Z0-9]{0,3})?(?!\w)",
+    r"(?<!\w)[A-Z]{2}\d{2}(?:\s+|-)?[A-Z0-9]{4}(?:(?:\s+|-)?(?![A-Z]{4})[A-Z0-9]{4}){1,7}"
+    r"(?:(?:\s+|-)?\d[A-Z0-9]{0,3})?(?!\w)",
     re.IGNORECASE,
 )
 
