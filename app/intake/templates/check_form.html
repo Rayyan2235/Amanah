@@ -2,10 +2,10 @@
   <form class="check-form" action="/check" method="post" enctype="multipart/form-data"
         hx-post="/check" hx-encoding="multipart/form-data" hx-target="#flow" hx-swap="innerHTML"
         hx-indicator="#checking" hx-disabled-elt="find button" hx-request='{"timeout": 35000}'
-        hx-on::before-request="this.querySelector('[data-net-error]').hidden = true"
+        hx-on::before-request="this.querySelectorAll('#appeal-error, [data-net-error], [data-rate-error]').forEach((line) => { line.hidden = true })"
         hx-on::timeout="this.querySelector('[data-net-error]').hidden = false"
         hx-on::send-error="this.querySelector('[data-net-error]').hidden = false"
-        hx-on::response-error="this.querySelector('[data-net-error]').hidden = false">
+        hx-on::response-error="const line = this.querySelector(event.detail.xhr.status === 429 ? '[data-rate-error]' : '[data-net-error]'); const box = this.querySelector('textarea'); line.hidden = false; box.setAttribute('aria-invalid', 'true'); box.setAttribute('aria-describedby', line.id); box.focus()">
     <div id="checking" class="checking">
       <span class="label">Checking</span>
       <p class="small">This takes up to 30 seconds. We are comparing photos, story, payment details and links.</p>
@@ -13,7 +13,8 @@
     <label class="label" for="appeal-text">The appeal</label>
     <textarea id="appeal-text" name="text" rows="4" placeholder="Paste the message or link here"{% if error %} aria-invalid="true" aria-describedby="appeal-error" autofocus{% endif %}>{{ text or "" }}</textarea>
     {% if error %}<p id="appeal-error" class="form-error small" role="alert"><span class="visually-hidden">Error: </span>{{ error }}</p>{% endif %}
-    <p class="form-error small" role="alert" data-net-error hidden><span class="visually-hidden">Error: </span>That took too long or the connection dropped. Please try again.</p>
+    <p id="rate-error" class="form-error small" role="alert" data-rate-error hidden><span class="visually-hidden">Error: </span>{{ rate_limited }}</p>
+    <p id="net-error" class="form-error small" role="alert" data-net-error hidden><span class="visually-hidden">Error: </span>That took too long or the connection dropped. Please try again.</p>
     <div class="composer-actions">
       <div class="attach">
         <label class="file-button small">
