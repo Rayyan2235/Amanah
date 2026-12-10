@@ -212,7 +212,10 @@ def test_5_an_empty_form_asks_for_something_to_check(client: TestClient) -> None
 
     assert response.status_code == 422
     assert "Paste a message, a link or a screenshot first." in response.text
-    assert 'aria-describedby="appeal-error" autofocus' in response.text
+    textarea = re.search(r"<textarea[^>]*>", response.text)
+    assert textarea is not None
+    for wiring in ('aria-describedby="appeal-error"', 'aria-invalid="true"', "autofocus"):
+        assert wiring in textarea.group(0)
     assert 'id="appeal-error"' in response.text
 
 
@@ -537,23 +540,57 @@ def test_9_a_refusal_logs_no_address(client: TestClient, caplog: pytest.LogCaptu
     assert VISITOR not in caplog.text
 
 
-@pytest.mark.parametrize("headers", [HX, {}], ids=["htmx", "plain-post"])
-def test_the_refusal_sits_under_the_textarea_like_other_errors(
-    client: TestClient, headers: dict[str, str]
-) -> None:
+def reach_the_limit(client: TestClient) -> FakePipeline:
     fake = use(card(VerdictCode.NO_MATCH))
     for _ in range(LIMIT):
         client.post("/check", data={"text": "Please help"}, headers=HX)
+    return fake
 
-    response = client.post("/check", data={"text": "Please help"}, headers=headers)
-    html = response.text
+
+def test_an_htmx_refusal_sends_only_the_line_into_the_slot_under_the_textarea(
+    client: TestClient,
+) -> None:
+    """Plan 8.3: the form is not swapped, so the pasted text and any chosen screenshot stay."""
+    fake = reach_the_limit(client)
+
+    response = client.post("/check", data={"text": "Please help"}, headers=HX)
 
     assert response.status_code == 429
-    assert "Too many checks from here in a minute. Please try again shortly." in html
-    assert re.search(r'<textarea[^>]*aria-invalid="true"[^>]*aria-describedby="appeal-error"', html)
-    assert 'id="appeal-error"' in html and 'role="alert"' in html
-    assert not BANNED.search(html)
+    assert response.headers["hx-retarget"] == "#appeal-error-slot"
+    assert response.headers["hx-reswap"] == "innerHTML"
+    assert int(response.headers["retry-after"]) >= 1
+    assert response.text.strip() == (
+        '<p id="appeal-error" class="form-error small" role="alert">'
+        '<span class="visually-hidden">Error: </span>'
+        "Too many checks from here in a minute. Please try again shortly.</p>"
+    )
+    assert "<form" not in response.text and "<textarea" not in response.text
+    assert not BANNED.search(response.text)
     assert len(fake.calls) == LIMIT
+
+
+def test_a_plain_post_refusal_is_the_full_page_with_the_line(client: TestClient) -> None:
+    reach_the_limit(client)
+
+    response = client.post("/check", data={"text": "Please help"})
+    html = response.text
+
+    assert response.status_code == 429 and "hx-retarget" not in response.headers
+    assert "<html" in html
+    assert re.search(r'<textarea[^>]*aria-describedby="appeal-error"[^>]*aria-invalid="true"', html)
+    assert re.search(r'<div id="appeal-error-slot"><p id="appeal-error"[^>]*role="alert"', html)
+    assert "Too many checks from here in a minute. Please try again shortly." in html
+
+
+def test_the_slot_and_the_textarea_wiring_are_always_there(client: TestClient) -> None:
+    """The line htmx swaps in is read with the field, and a new request empties the slot."""
+    html = client.get("/").text
+
+    assert re.search(r'<textarea[^>]*aria-describedby="appeal-error"', html)
+    assert '<div id="appeal-error-slot"></div>' in html
+    assert "this.querySelector('#appeal-error-slot').replaceChildren()" in html
+    # htmx disables the pressed button during the request, which drops focus; 8.3 keeps it there.
+    assert "event.detail.xhr?.status === 429 && pressed) pressed.focus()" in html
 
 
 def test_a_refused_check_reads_no_upload(client: TestClient) -> None:
@@ -578,20 +615,3 @@ def test_another_address_has_its_own_limit(client: TestClient) -> None:
     )
 
     assert other.status_code == 200
-
-
-def test_htmx_keeps_the_pasted_text_on_a_refusal(client: TestClient) -> None:
-    """Plan 8.3: a 429 is not swapped in, so the box keeps its text. The form already holds the
-    line, hidden, and shows it on a 429 with the textarea's error wiring."""
-    html = client.get("/").text
-    config = re.search(r"<meta name=\"htmx-config\" content='([^']*)'>", html)
-    assert config is not None
-    rules = json.loads(config.group(1))["responseHandling"]
-    first_429 = next(rule for rule in rules if re.fullmatch(rule["code"], "429"))
-
-    assert first_429 == {"code": "429", "swap": False, "error": True}
-    line = re.search(r'<p id="rate-error"[^>]*data-rate-error hidden>(.*?)</p>', html)
-    assert line is not None and web.RATE_LIMITED in line.group(1)
-    assert "event.detail.xhr.status === 429" in html
-    assert "box.setAttribute('aria-describedby', line.id)" in html and "box.focus()" in html
-    assert not BANNED.search(line.group(1))

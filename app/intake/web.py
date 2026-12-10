@@ -45,8 +45,6 @@ templates = Jinja2Templates(directory=HERE / "templates")
 MAX_TEXT = 5_000
 # Plan section 4.8: the 429 line, under the textarea like every other intake error.
 RATE_LIMITED = "Too many checks from here in a minute. Please try again shortly."
-# The form holds the line hidden, so htmx can show it on a 429 and keep the pasted text (8.3).
-templates.env.globals["rate_limited"] = RATE_LIMITED
 MAX_BYTES = 8 * 1024 * 1024
 FORMATS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
 THUMB_SIDE = 480
@@ -168,9 +166,7 @@ async def check(
     name = "flow.html" if partial else "index.html"
     refused = limiter.hit(request)
     if refused is not None:
-        response = _page(request, name, 429, error=RATE_LIMITED, text="")
-        response.headers["Retry-After"] = str(refused.retry_after_s)
-        return response
+        return _refused(request, partial, refused.retry_after_s)
     async with request.form() as form:
         return await _check(
             request,
@@ -214,6 +210,20 @@ async def _check(
         shutil.rmtree(folder, ignore_errors=True)
     view = card_view(card, thumbnail=thumbnail, stored=False, truncated=truncated)
     return _page(request, name, card=view)
+
+
+def _refused(request: Request, partial: bool, retry_after_s: int) -> HTMLResponse:
+    """The 429. Under htmx only the error line goes back, into the slot under the textarea, so
+    the pasted text and any chosen screenshot stay in the form (plan 8.3). A plain post cannot
+    keep them without reading the body, so it gets the full page with an empty box."""
+    headers = {"Retry-After": str(retry_after_s)}
+    if not partial:
+        response = _page(request, "index.html", 429, error=RATE_LIMITED, text="")
+        response.headers.update(headers)
+        return response
+    headers |= {"HX-Retarget": "#appeal-error-slot", "HX-Reswap": "innerHTML"}
+    line = templates.get_template("error_line.html").render(error=RATE_LIMITED)
+    return HTMLResponse(line, status_code=429, headers=headers)
 
 
 @router.get("/result/{public_id}", response_class=HTMLResponse)
