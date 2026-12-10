@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import UTC
 from pathlib import Path
 from typing import Annotated, Any, Protocol
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import FileResponse, HTMLResponse, Response
@@ -32,7 +32,7 @@ from app.pipeline import (
 )
 from app.registry.loader import DATA_DIR, Registry
 from app.registry.models import RegistryEntry
-from app.shared.config import MissingSecretError
+from app.shared.config import MissingSecretError, Settings, get_settings
 from app.shared.db import DatabaseError, connect, is_public_id
 from app.shared.logging import get_logger
 from app.shared.web import STATIC_DIR, TEMPLATES_DIR
@@ -45,6 +45,9 @@ templates = Jinja2Templates(directory=[HERE / "templates", TEMPLATES_DIR])
 MAX_TEXT = 5_000
 # Plan section 4.8: the 429 line, under the textarea like every other intake error.
 RATE_LIMITED = "Too many checks from here in a minute. Please try again shortly."
+# Plan 9.8: no verdict, fundraiser, payee or appeal text, so a forwarded link labels nobody.
+SHARE_TEXT = "I checked an appeal with Amanah before giving. See the result: {url}"
+WHATSAPP_SHARE = "https://wa.me/?text="
 # The form holds the line hidden, so htmx can show it on a 429 and keep the pasted text (8.3).
 templates.env.globals["rate_limited"] = RATE_LIMITED
 MAX_BYTES = 8 * 1024 * 1024
@@ -160,7 +163,9 @@ async def home(request: Request) -> HTMLResponse:
 
 @router.post("/check", response_class=HTMLResponse)
 async def check(
-    request: Request, limiter: Annotated[WebLimiter, Depends(web_limiter)]
+    request: Request,
+    limiter: Annotated[WebLimiter, Depends(web_limiter)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> HTMLResponse:
     """The rate limit comes first, before the body is read (plan section 8.3): a refused
     request reads no upload and calls nothing. Example buttons post here too, so they count."""
@@ -175,6 +180,7 @@ async def check(
         return await _check(
             request,
             name,
+            _base(request, settings),
             form.get("text"),
             form.get("example"),
             [item for item in form.getlist("images") if isinstance(item, UploadFile)],
@@ -184,6 +190,7 @@ async def check(
 async def _check(
     request: Request,
     name: str,
+    base: str,
     text_field: object,
     example_field: object,
     images: list[UploadFile],
@@ -212,18 +219,26 @@ async def _check(
         return _page(request, name, error.status, error=error.message, text=text)
     finally:
         shutil.rmtree(folder, ignore_errors=True)
-    view = card_view(card, thumbnail=thumbnail, stored=False, truncated=truncated)
+    view = card_view(card, thumbnail, stored=False, truncated=truncated, base=base)
     return _page(request, name, card=view)
 
 
 @router.get("/result/{public_id}", response_class=HTMLResponse)
-async def result(request: Request, public_id: str) -> HTMLResponse:
+async def result(
+    request: Request, public_id: str, settings: Annotated[Settings, Depends(get_settings)]
+) -> HTMLResponse:
     """Only a random public id is looked up: a sequential number gets the 404 page (E58)."""
     pipeline: WebPipeline | None = getattr(request.app.state, "pipeline", None)
     card = await pipeline.saved(public_id) if pipeline and is_public_id(public_id) else None
     if card is None:
         return _page(request, "result.html", 404, card=None)
-    return _page(request, "result.html", card=card_view(card, None, stored=True, truncated=False))
+    view = card_view(card, None, stored=True, truncated=False, base=_base(request, settings))
+    return _page(request, "result.html", card=view)
+
+
+def _base(request: Request, settings: Settings) -> str:
+    """The address shared links start with: the public one once deployed, else this request's."""
+    return (settings.public_base_url or str(request.base_url)).rstrip("/")
 
 
 @router.get("/registry-images/{entry_id}/{n}")
@@ -289,7 +304,7 @@ def _evidence(signals: tuple[Signal, ...], check: CheckName, key: str) -> object
 
 
 def card_view(
-    card: Card, thumbnail: str | None, *, stored: bool, truncated: bool
+    card: Card, thumbnail: str | None, *, stored: bool, truncated: bool, base: str
 ) -> dict[str, Any]:
     band, icon = BANDS[card.wording.code]
     entry = card.entry
@@ -303,6 +318,10 @@ def card_view(
         "truncated": truncated,
         "compare": None,
     }
+    if card.public_id:
+        view["share_url"] = f"{base}/result/{card.public_id}"
+        text = SHARE_TEXT.format(url=view["share_url"])
+        view["whatsapp_href"] = WHATSAPP_SHARE + quote(text, safe="")
     if card.wording.code is VerdictCode.COPY_DIFFERENT_PAYEE and entry is not None:
         had_photo = bool(_evidence(card.signals, CheckName.IMAGE, "images_checked"))
         payee = _evidence(card.signals, CheckName.PAYEE, "appeal_payee_display") or _evidence(

@@ -8,7 +8,7 @@ import re
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,11 +19,19 @@ from app.checks.signals import CheckName, EvidenceValue, Outcome, Signal
 from app.give.router import GENERAL_FALLBACK
 from app.intake import web
 from app.intake.ratelimit import LIMIT, WebLimiter, web_limiter
-from app.intake.web import EXAMPLES_DIR, MAX_TEXT, Card, LivePipeline, saved_card
+from app.intake.web import (
+    EXAMPLES_DIR,
+    MAX_TEXT,
+    SHARE_TEXT,
+    WHATSAPP_SHARE,
+    Card,
+    LivePipeline,
+    saved_card,
+)
 from app.main import app
 from app.registry.loader import load_registry
 from app.registry.models import RegistryEntry
-from app.shared.config import MissingSecretError
+from app.shared.config import MissingSecretError, Settings, get_settings
 from app.shared.web import STATIC_DIR, TEMPLATES_DIR
 from app.verdict import GiveKind, GiveTarget, VerdictCode, decide, render
 
@@ -380,6 +388,7 @@ def test_an_unsaved_result_gives_through_the_link_itself(client: TestClient) -> 
 
     assert f'href="{GIVE_URL}"' in html
     assert "/give/" not in html and "Link to this result" not in html
+    assert "data-copy" not in html and WHATSAPP_SHARE not in html
 
 
 def test_only_the_example_buttons_mark_a_check_as_an_example(client: TestClient) -> None:
@@ -616,3 +625,59 @@ def test_the_textarea_points_only_at_the_line_on_show(client: TestClient) -> Non
         assert "box.setAttribute('aria-invalid', 'true')" in shown
         assert "box.setAttribute('aria-describedby', line.id)" in shown
     assert re.search(r'<p id="net-error"[^>]*data-net-error hidden>', html)
+
+
+def shared_text(html: str) -> str:
+    """The text the Share on WhatsApp link would send."""
+    share = re.escape(WHATSAPP_SHARE)
+    link = re.search(f'<a href="({share}[^"]*)"([^>]*)>Share on WhatsApp', html)
+    assert link and 'target="_blank" rel="noopener noreferrer"' in link[2]
+    return parse_qs(urlsplit(link[1].replace("&amp;", "&")).query)["text"][0]
+
+
+def test_a_saved_result_offers_copy_link_and_share_on_whatsapp(client: TestClient) -> None:
+    """Plan 9.8: the share text names no verdict, fundraiser or payee; only the page explains."""
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+    url = f"{str(client.base_url).rstrip('/')}/result/{PUBLIC}"
+
+    assert shared_text(html) == SHARE_TEXT.format(url=url)
+    copy = re.search(r"<button[^>]*data-copy=[^>]*>", html)
+    assert copy and f'data-copy="{url}"' in copy[0] and " hidden" in copy[0]
+    assert 'type="button"' in copy[0] and 'role="status"' in html
+
+
+def test_the_result_page_offers_the_same_link(client: TestClient) -> None:
+    use(card(VerdictCode.VERIFIED_MATCH, entry=DEMO))
+    html = client.get(f"/result/{PUBLIC}").text
+
+    assert shared_text(html) == SHARE_TEXT.format(
+        url=f"{str(client.base_url).rstrip('/')}/result/{PUBLIC}"
+    )
+
+
+def test_the_shared_link_uses_the_public_address_when_it_is_set(client: TestClient) -> None:
+    use(card(VerdictCode.VERIFIED_MATCH, entry=DEMO))
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        public_base_url="https://amanah.example/"
+    )
+    try:
+        html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+    finally:
+        del app.dependency_overrides[get_settings]
+
+    assert shared_text(html) == SHARE_TEXT.format(url=f"https://amanah.example/result/{PUBLIC}")
+
+
+def test_the_share_text_is_plain() -> None:
+    assert not BANNED.search(SHARE_TEXT)
+    assert SHARE_TEXT.count("{url}") == 1
+
+
+def test_the_page_loads_only_its_own_two_scripts(client: TestClient) -> None:
+    """Plan 9.1: htmx and one small script of our own, both served by the app."""
+    html = client.get("/").text
+
+    sources = re.findall(r'<script src="([^"]+)"', html)
+    assert sources == ["/static/htmx.min.js", "/static/app.js"]
+    assert client.get("/static/app.js").status_code == 200
