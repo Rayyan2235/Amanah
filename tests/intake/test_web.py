@@ -647,6 +647,17 @@ def test_a_saved_result_offers_copy_link_and_share_on_whatsapp(client: TestClien
     assert 'type="button"' in copy[0] and 'role="status"' in html
 
 
+def test_a_refused_copy_has_words_to_say_so(client: TestClient) -> None:
+    """Plan 9.8: a click that does nothing reads as broken, so a refused copy says what to do."""
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+    copy = re.search(r"<button[^>]*data-copy=[^>]*>", html)
+
+    assert copy and 'data-failed="Could not copy. Use Link to this result."' in copy[0]
+    assert not BANNED.search(copy[0])
+    assert re.search(r"<span[^>]*data-copy-note[^>]*hidden[^>]*></span>", html)
+
+
 def test_the_result_page_offers_the_same_link(client: TestClient) -> None:
     use(card(VerdictCode.VERIFIED_MATCH, entry=DEMO))
     html = client.get(f"/result/{PUBLIC}").text
