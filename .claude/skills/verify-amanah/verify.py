@@ -470,6 +470,21 @@ def read_page(port: int, path: str) -> tuple[int, dict[str, str], str]:
 
 
 STATS_LINK = re.compile(r'<a href="/stats"( aria-current="page")?>Stats</a>')
+# "1 appeal checked." or "1,234 appeals checked.": the headline when there are counts.
+STATS_COUNT = re.compile(r"[\d,]+ appeals? checked\.")
+
+
+def stats_state_passed(page: str, has_database: bool) -> bool:
+    """The one state /stats must show in this setup, so a database error cannot pass as another.
+
+    With a database: a count or "No appeals checked yet.", never the unavailable state. Without
+    one: exactly the unavailable state.
+    """
+    unavailable = "Counts are not available right now." in page and "Checking still works." in page
+    if not has_database:
+        return unavailable
+    counts = STATS_COUNT.search(page) is not None or "No appeals checked yet." in page
+    return counts and not unavailable
 
 
 def stats(run_id: str) -> int:
@@ -502,14 +517,12 @@ def stats(run_id: str) -> int:
             "passed": cache == "public, max-age=60",
         }
     )
-    unavailable = "Counts are not available right now." in page and "Checking still works." in page
-    if launch_settings().database_url.get_secret_value():
+    has_database = bool(launch_settings().database_url.get_secret_value())
+    if has_database:
         step = "with a database, /stats shows counts, not the unavailable state"
-        passed = not unavailable and ("appeals checked" in page or "No appeals checked" in page)
     else:
         step = 'with no database, /stats says counts are not available and "Checking still works."'
-        passed = unavailable
-    steps.append({"step": step, "passed": passed})
+    steps.append({"step": step, "passed": stats_state_passed(page, has_database)})
     steps.append(
         {
             "step": "/stats links back to the check",
