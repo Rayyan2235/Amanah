@@ -1,0 +1,43 @@
+// Amanah's one script of its own (plan 9.1). The page works without it; it only adds comfort.
+
+// Plan 9.8: Copy link shows only where the clipboard can be written. Its words come from the
+// template: the button's own label, its data-copied label and its data-failed line.
+function showCopy(root) {
+  if (!navigator.clipboard) return;
+  root.querySelectorAll("[data-copy]").forEach((button) => {
+    button.hidden = false;
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => showCopy(document));
+document.addEventListener("htmx:load", (event) => showCopy(event.target));
+
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-copy]");
+  if (!button) return;
+  button.dataset.label ??= button.textContent;
+  const status = document.querySelector("[data-copy-status]");
+  const note = button.parentElement.querySelector("[data-copy-note]");
+  let copied = true;
+  try {
+    await navigator.clipboard.writeText(button.dataset.copy);
+  } catch {
+    copied = false; // Refused: say so, and point to the link that still works.
+  }
+  const words = copied ? button.dataset.copied : button.dataset.failed;
+  button.textContent = copied ? words : button.dataset.label;
+  if (note) {
+    note.textContent = copied ? "" : words;
+    note.hidden = copied;
+  }
+  if (status) status.textContent = words;
+  clearTimeout(button.copyTimer);
+  button.copyTimer = setTimeout(
+    () => {
+      button.textContent = button.dataset.label;
+      if (note) note.hidden = true;
+      if (status) status.textContent = "";
+    },
+    copied ? 2000 : 4000,
+  );
+});
