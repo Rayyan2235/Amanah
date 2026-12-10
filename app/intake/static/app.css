@@ -94,6 +94,20 @@ textarea::placeholder { color: var(--ink-muted); }
   color: var(--ink-soft);
 }
 .file-row input { max-width: 100%; font: inherit; color: var(--ink-muted); }
+/* The native picker keeps its label and keyboard; its button becomes Kiln's quiet outlined pill. */
+.file-row input::file-selector-button {
+  min-height: var(--touch);
+  margin-right: var(--space-2);
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--paper-raised);
+  border: var(--line) solid var(--hairline);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.file-row input::file-selector-button:hover { background: var(--paper-sunk); }
 .icon { width: var(--icon); height: var(--icon); flex: none; }
 
 /* Button: the one dark pill with a round arrow chip. */

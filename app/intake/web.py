@@ -5,6 +5,7 @@ import io
 import json
 import shutil
 import tempfile
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC
 from pathlib import Path
@@ -17,7 +18,16 @@ from fastapi.templating import Jinja2Templates
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.checks.signals import CheckName, Signal
-from app.pipeline import Appeal, Channel, PipelineDeps, check_appeal, save_check_result, settle
+from app.give.router import GENERAL_FALLBACK
+from app.pipeline import (
+    MAX_IMAGES,
+    Appeal,
+    Channel,
+    PipelineDeps,
+    check_appeal,
+    save_check_result,
+    settle,
+)
 from app.registry.loader import DATA_DIR, Registry
 from app.registry.models import RegistryEntry
 from app.shared.db import DatabaseError, connect
@@ -30,7 +40,6 @@ EXAMPLES_DIR = HERE / "examples"
 templates = Jinja2Templates(directory=HERE / "templates")
 
 MAX_TEXT = 5_000
-MAX_FILES = 3
 MAX_BYTES = 8 * 1024 * 1024
 FORMATS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
 THUMB_SIDE = 480
@@ -97,18 +106,25 @@ class LivePipeline:
         except DatabaseError as error:
             _LOG.error("result %d not read after %s", result_id, type(error).__name__)
             return None
-        if row is None or row["give_kind"] is None:
-            return None
-        signals = tuple(Signal.model_validate(item) for item in row["signals"])
-        entry = self.deps.registry.get(row["matched_entry_id"] or "")
-        wording = render(
-            decide(signals),
-            entry=entry,
-            give_kind=GiveKind(row["give_kind"]),
-            give_detail=row["give_detail"] or "",
-            checked_on=row["created_at"].astimezone(UTC).date(),
-        )
-        return Card(result_id, wording, signals, entry, "", str(row["give_url"]))
+        return None if row is None else saved_card(result_id, row, self.deps.registry)
+
+
+def saved_card(result_id: int, row: Mapping[str, Any], registry: Registry) -> Card:
+    """Re-render a check_result row. Rows saved before give_kind existed get the general label."""
+    signals = tuple(Signal.model_validate(item) for item in row["signals"])
+    entry = registry.get(row["matched_entry_id"] or "")
+    if row["give_kind"] is None:
+        kind, detail = GiveKind(GENERAL_FALLBACK.kind), GENERAL_FALLBACK.detail
+    else:
+        kind, detail = GiveKind(row["give_kind"]), row["give_detail"] or ""
+    wording = render(
+        decide(signals),
+        entry=entry,
+        give_kind=kind,
+        give_detail=detail,
+        checked_on=row["created_at"].astimezone(UTC).date(),
+    )
+    return Card(result_id, wording, signals, entry, "", str(row["give_url"]))
 
 
 class InputError(Exception):
@@ -152,7 +168,7 @@ async def check(
         text = text.strip()
         if not text and not photos:
             raise InputError(422, "Paste a message, a link or a screenshot first.")
-        if len(photos) > MAX_FILES:
+        if len(photos) > MAX_IMAGES:
             raise InputError(422, "Add up to 3 screenshots at a time.")
         pipeline: WebPipeline | None = getattr(request.app.state, "pipeline", None)
         if pipeline is None:

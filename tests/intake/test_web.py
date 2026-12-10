@@ -5,7 +5,7 @@ import io
 import json
 import re
 from collections.abc import Iterator
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -13,8 +13,11 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from app import pipeline
 from app.checks.signals import CheckName, EvidenceValue, Outcome, Signal
-from app.intake.web import EXAMPLES_DIR, MAX_TEXT, STATIC_DIR, Card, LivePipeline
+from app.give.router import GENERAL_FALLBACK
+from app.intake import web
+from app.intake.web import EXAMPLES_DIR, MAX_TEXT, STATIC_DIR, Card, LivePipeline, saved_card
 from app.main import app
 from app.registry.loader import load_registry
 from app.registry.models import RegistryEntry
@@ -160,7 +163,10 @@ def test_1_the_paste_page_has_one_form_one_textarea_and_one_pill(client: TestCli
 def test_the_paste_page_counts_only_real_fundraisers(client: TestClient) -> None:
     real = sum(1 for e in load_registry() if not e.sample)
 
-    assert f"We compare it with {real} fundraisers verified" in client.get("/").text
+    html = client.get("/").text
+
+    assert f"We compare it with {real} real fundraisers, each screened" in html
+    assert "volunteer vetters" not in html
 
 
 def test_2_a_copy_comes_back_as_a_partial_card(client: TestClient) -> None:
@@ -195,7 +201,7 @@ def test_5_an_empty_form_asks_for_something_to_check(client: TestClient) -> None
 
     assert response.status_code == 422
     assert "Paste a message, a link or a screenshot first." in response.text
-    assert 'aria-describedby="appeal-error"' in response.text
+    assert 'aria-describedby="appeal-error" autofocus' in response.text
     assert 'id="appeal-error"' in response.text
 
 
@@ -364,3 +370,45 @@ def test_the_app_starts_with_the_live_pipeline() -> None:
     with TestClient(app):
         assert isinstance(app.state.pipeline, LivePipeline)
     app.state.pipeline = None
+
+
+def test_the_screenshot_cap_is_the_pipelines() -> None:
+    assert web.MAX_IMAGES is pipeline.MAX_IMAGES
+
+
+def saved_row(shown: Card, give_kind: str | None) -> dict[str, object]:
+    return {
+        "signals": [signal.model_dump(mode="json") for signal in shown.signals],
+        "matched_entry_id": DEMO.id,
+        "give_url": GIVE_URL,
+        "give_kind": give_kind,
+        "give_detail": "example.org" if give_kind else None,
+        "created_at": datetime(2026, 12, 10, 12, tzinfo=UTC),
+    }
+
+
+def test_a_saved_row_renders_the_card_it_was_saved_from() -> None:
+    shown = card(VerdictCode.VERIFIED_MATCH, entry=DEMO)
+    again = saved_card(7, saved_row(shown, "original_page"), load_registry())
+
+    assert again.wording == shown.wording and again.give_url == GIVE_URL
+
+
+def test_a_row_saved_before_give_kind_gets_the_general_give_label() -> None:
+    shown = card(VerdictCode.VERIFIED_MATCH, entry=DEMO)
+    again = saved_card(7, saved_row(shown, None), load_registry())
+
+    assert again.wording.headline == shown.wording.headline
+    assert again.wording.give_subline == GENERAL_FALLBACK.detail
+
+
+def test_the_different_tag_needs_a_payee(client: TestClient) -> None:
+    shown = card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO)
+    use(Card(7, shown.wording, shown.signals[:1], DEMO, "Please help", GIVE_URL))
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+
+    assert "Not found in the message" in html and "Different</span>" not in html
+
+
+def test_the_page_names_its_icon_so_no_favicon_request_is_made(client: TestClient) -> None:
+    assert '<link rel="icon" href="data:,">' in client.get("/").text

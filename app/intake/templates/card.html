@@ -15,7 +15,7 @@
       {% else %}<blockquote class="small quote">{{ c.appeal_quote }}</blockquote>{% endif %}
       <p class="label">PAYS TO</p>
       <p class="small payee">{{ c.appeal_payee or "Not found in the message" }}</p>
-      <span class="tag label"><span class="dot" aria-hidden="true"></span>Different</span>
+      {% if c.appeal_payee %}<span class="tag label"><span class="dot" aria-hidden="true"></span>Different</span>{% endif %}
     </div>
     <div class="side">
       <p class="label">VERIFIED ORIGINAL</p>
