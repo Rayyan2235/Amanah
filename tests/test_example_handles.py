@@ -101,7 +101,6 @@ def test_payment_handles_in_tests_and_eval_start_with_example_or_demo() -> None:
     unsafe = [
         f"{path.relative_to(ROOT)}: {match.group(0)}"
         for path in scanned_files()
-        if path != Path(__file__)
         for pattern in HANDLE_PATTERNS
         for match in pattern.finditer(path.read_text(encoding="utf-8"))
         if not match.group(1).lower().startswith(SAFE_PREFIXES)
@@ -182,7 +181,6 @@ def test_made_up_domains_in_tests_and_eval_are_reserved() -> None:
     unsafe = [
         f"{path.relative_to(ROOT)}: {host}"
         for path in scanned_files()
-        if path != Path(__file__)
         for host in hosts_in(path.read_text(encoding="utf-8"))
         if not is_allowed_host(host)
     ]
@@ -190,31 +188,45 @@ def test_made_up_domains_in_tests_and_eval_are_reserved() -> None:
     assert unsafe == []
 
 
+def joined(*parts: str) -> str:
+    """Build a bad example at run time, so this file holds no bad literal for the scans."""
+    return "".join(parts)
+
+
+LOOKALIKE = joined("gofundme-help", ".xyz")
+APP_SUBDOMAIN = joined("app.gofundme-help", ".xyz")
+TESTS_SUBDOMAIN = joined("tests.donate-help", ".org")
+
+
 def test_domain_guard_refuses_a_registrable_lookalike() -> None:
-    assert not is_allowed_host("gofundme-help.xyz")
+    assert not is_allowed_host(LOOKALIKE)
     assert is_allowed_host("gofundme-help.example")
     assert is_allowed_host("www.gofundme.com")
     assert not is_reserved_host("www.gofundme.com")
 
 
 def test_domain_guard_reads_bare_hosts_and_skips_ports_ips_and_placeholders() -> None:
+    capitals = joined("GOFUNDME-HELP", ".COM")
+    country = joined("donate-help", ".my")
+    link_tld = joined("appeal-help", ".link")
+    eval_prefix = joined("evaluate-donate", ".my")
     text = (
         '"https://site.example:8443/x" http://[::1]:80 https://{PUBLIC_IP}/ '
-        'http://127.0.0.1:9 one.example:{port} "\\ngofundme-help.xyz/f/x" logging.INFO'
-        " GOFUNDME-HELP.COM/f/x donate-help.my CheckName.LINK"
-        " appeal-help.link evaluate-donate.my app.gofundme-help.xyz tests.donate-help.org"
+        f'http://127.0.0.1:9 one.example:{{port}} "\\n{LOOKALIKE}/f/x" logging.INFO'
+        f" {capitals}/f/x {country} CheckName.LINK"
+        f" {link_tld} {eval_prefix} {APP_SUBDOMAIN} {TESTS_SUBDOMAIN}"
     )
 
     assert list(hosts_in(text)) == [
         "site.example",
         "one.example",
-        "gofundme-help.xyz",
-        "GOFUNDME-HELP.COM",
-        "donate-help.my",
-        "appeal-help.link",
-        "evaluate-donate.my",
-        "app.gofundme-help.xyz",
-        "tests.donate-help.org",
+        LOOKALIKE,
+        capitals,
+        country,
+        link_tld,
+        eval_prefix,
+        APP_SUBDOMAIN,
+        TESTS_SUBDOMAIN,
     ]
 
 
@@ -223,7 +235,6 @@ def test_paths_on_real_platforms_start_with_example_or_demo() -> None:
     unsafe = [
         f"{path.relative_to(ROOT)}: {link}"
         for path in scanned_files()
-        if path != Path(__file__)
         for link in unclaimed_real_paths(path.read_text(encoding="utf-8"))
     ]
 
@@ -231,20 +242,25 @@ def test_paths_on_real_platforms_start_with_example_or_demo() -> None:
 
 
 def test_platform_path_guard_reads_names_after_structure_and_skips_own_pages() -> None:
+    fundraiser = joined("gofundme.com/f/", "help-amina")
+    pool = joined("paypal.com/pools/c/", "8xPool")
+    short_code = joined("bit.ly/", "3xYz")
+    two_letter_handle = joined("paypal.me/", "jo")
+    two_letter_slug = joined("gofundme.com/f/", "ab-cd")
     text = (
-        "gofundme.com/f/help-amina www.gofundme.com/en-gb/f/example-appeal "
-        "paypal.com/pools/c/8xPool cash.app/$ExampleHelp bit.ly/3xYz venmo.com/u/demo-zakat "
+        f"{fundraiser} www.gofundme.com/en-gb/f/example-appeal "
+        f"{pool} cash.app/$ExampleHelp {short_code} venmo.com/u/demo-zakat "
         "help.gofundme.com/hc/en-us www.gofundme.com/c/safety/giving-guarantee "
         "launchgood.com/discover paypal.com/donate/?hosted_button_id=AB12 humanappeal.org.uk/"
-        " www.launchgood.com/campaign/{slug} paypal.me/jo gofundme.com/f/ab-cd"
+        f" www.launchgood.com/campaign/{{slug}} {two_letter_handle} {two_letter_slug}"
     )
 
     assert list(unclaimed_real_paths(text)) == [
-        "gofundme.com/f/help-amina",
-        "paypal.com/pools/c/8xPool",
-        "bit.ly/3xYz",
-        "paypal.me/jo",
-        "gofundme.com/f/ab-cd",
+        fundraiser,
+        pool,
+        short_code,
+        two_letter_handle,
+        two_letter_slug,
     ]
 
 
@@ -255,6 +271,6 @@ def test_domain_guard_skips_only_real_repo_modules(
     (tmp_path / "app" / "checks" / "link.py").write_text("", encoding="utf-8")
     monkeypatch.setattr(sys.modules[__name__], "ROOT", tmp_path)
 
-    text = "import app.checks.link app.gofundme-help.xyz tests.donate-help.org"
+    text = joined("import app.checks", ".link ", APP_SUBDOMAIN, " ", TESTS_SUBDOMAIN)
 
-    assert list(hosts_in(text)) == ["app.gofundme-help.xyz", "tests.donate-help.org"]
+    assert list(hosts_in(text)) == [APP_SUBDOMAIN, TESTS_SUBDOMAIN]
