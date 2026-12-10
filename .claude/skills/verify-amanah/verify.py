@@ -5,6 +5,8 @@ uv run python .claude/skills/verify-amanah/verify.py doctor <run-id>
 uv run python .claude/skills/verify-amanah/verify.py get <run-id> health health
 uv run python .claude/skills/verify-amanah/verify.py cleanup <run-id>
 
+uv run python .claude/skills/verify-amanah/verify.py give <run-id>
+
 uv run python .claude/skills/verify-amanah/verify.py launch-whatsapp   -> prints the run id
 uv run python .claude/skills/verify-amanah/verify.py whatsapp <run-id>
 
@@ -30,6 +32,10 @@ import urllib.request
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+
+from app.give.router import GENERAL_FALLBACK
+from app.shared.config import Settings
+from app.shared.db import is_local_database
 
 ROOT = Path(__file__).resolve().parents[3]
 SKILL_DIR = Path(__file__).resolve().parent
@@ -69,6 +75,24 @@ def fetch(port: int, path: str) -> tuple[int, str]:
         return error.code, error.read().decode("utf-8")
 
 
+DATABASE_REFUSED = (
+    "Not started: DATABASE_URL names a database that is not on this machine (E51), so this run "
+    "would save real check results and count real give taps. Unset DATABASE_URL, or point it "
+    "at a local Postgres on localhost, 127.0.0.1 or ::1, then launch again."
+)
+
+
+def launch_settings() -> Settings:
+    """The settings the app will read: .env in the repo root, then the environment."""
+    return Settings(_env_file=ROOT / ".env")
+
+
+def database_refusal(settings: Settings) -> str | None:
+    """Why a run must not start, or None. Uses the same local rule as the tests (E51)."""
+    url = settings.database_url.get_secret_value()
+    return None if not url or is_local_database(url) else DATABASE_REFUSED
+
+
 def launch() -> int:
     return start_server(
         lambda folder, port: [
@@ -99,6 +123,10 @@ def launch_whatsapp() -> int:
 
 
 def start_server(command: Callable[[Path, int], list[str]], ready_timeout_s: float) -> int:
+    refusal = database_refusal(launch_settings())
+    if refusal is not None:
+        sys.stderr.write(refusal + "\n")
+        return 2
     run_id = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     folder = run_dir(run_id)
     folder.mkdir(parents=True, exist_ok=True)
@@ -349,6 +377,84 @@ def whatsapp(run_id: str) -> int:
     return 0 if all(step["passed"] for step in steps) else 1
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args: object, **kwargs: object) -> None:
+        return None
+
+
+def request_once(port: int, path: str, form: dict[str, str] | None = None) -> tuple[int, str, str]:
+    """One request with no redirect followed: status, Location header and body."""
+    data = urllib.parse.urlencode(form).encode() if form is not None else None
+    opener = urllib.request.build_opener(NoRedirect)
+    try:
+        with opener.open(f"http://127.0.0.1:{port}{path}", data=data, timeout=60) as response:
+            return response.status, response.headers.get("location", ""), response.read().decode()
+    except urllib.error.HTTPError as error:
+        return error.code, error.headers.get("location", ""), error.read().decode()
+
+
+def give(run_id: str) -> int:
+    """Give safely over HTTP, the doors a donor's browser uses, saved as give-safely.json.
+
+    The example copy's card shows the status label, headline, give pill and comparison in that
+    order, and its pill goes to /give/<id> (with a database) or straight to an https page
+    (without one). /give and /result answer 404 to ids that are not random public ids. A random
+    id nobody saved must get exactly 404 with a database, and exactly the general fallback
+    without one, so a database error cannot pass as either. The give_taps count needs a
+    database: see the feature file.
+    """
+    folder = run_dir(run_id)
+    port = server_info(run_id)["port"]
+    steps: list[dict[str, object]] = []
+
+    status, _, card = request_once(port, "/check", {"example": "copy"})
+    marks = ['class="status"', 'id="card-headline"', 'class="give"', 'class="compare"']
+    places = [card.find(mark) for mark in marks]
+    pill = re.search(r'<div class="give">\s*<a class="pill pill-primary" href="([^"]+)"', card)
+    href = pill.group(1) if pill else ""
+    steps.append(
+        {
+            "step": "the copy card shows label, headline, give pill, comparison, in that order",
+            "status": status,
+            "positions": dict(zip(marks, places, strict=True)),
+            "give_href": href,
+            "passed": status == 200
+            and -1 not in places
+            and places == sorted(places)
+            and (href.startswith("https://") or bool(re.fullmatch(r"/give/[\w-]{16}", href))),
+        }
+    )
+
+    for path in ("/give/1", "/result/1", "/result/abc"):
+        status, location, _ = request_once(port, path)
+        steps.append(
+            {
+                "step": f"{path} is not a public id and gets 404",
+                "status": status,
+                "location": location,
+                "passed": status == 404 and not location,
+            }
+        )
+
+    unknown = "/give/" + secrets.token_urlsafe(12)
+    status, location, _ = request_once(port, unknown)
+    if launch_settings().database_url.get_secret_value():
+        step, passed = "a random id nobody saved gets 404", status == 404 and not location
+    else:
+        step = "with no database, a random id goes to the general fallback"
+        passed = status == 302 and location == GENERAL_FALLBACK.url
+    steps.append(
+        {"step": step, "path": unknown, "status": status, "location": location, "passed": passed}
+    )
+
+    target = folder / "give-safely.json"
+    target.write_text(json.dumps({"run_id": run_id, "steps": steps}, indent=2), "utf-8")
+    for step in steps:
+        sys.stdout.write(f"{'PASS' if step['passed'] else 'FAIL'}: {step['step']}\n")
+    sys.stdout.write(f"evidence -> {target.relative_to(ROOT)}\n")
+    return 0 if all(step["passed"] for step in steps) else 1
+
+
 def cleanup(run_id: str) -> int:
     info = server_info(run_id)
     kept = run_dir(run_id).relative_to(ROOT)
@@ -378,6 +484,8 @@ def main(argv: list[str]) -> int:
             return launch_whatsapp()
         case ["whatsapp", run_id]:
             return whatsapp(run_id)
+        case ["give", run_id]:
+            return give(run_id)
         case ["doctor", run_id]:
             return doctor(run_id)
         case ["get", run_id, path, name]:
