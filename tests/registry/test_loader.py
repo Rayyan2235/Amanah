@@ -52,14 +52,32 @@ def test_verified_by_must_be_a_full_sentence(tmp_path: Path) -> None:
         load_registry(tmp_path)
 
 
+def test_official_url_must_be_one_of_the_payees(tmp_path: Path) -> None:
+    """Otherwise an appeal linking the real page reads as a different payee (E39)."""
+    write(tmp_path, entry(payees=["https://example.net/pay/demo-test"]))
+
+    with pytest.raises(RegistryError, match="official_url"):
+        load_registry(tmp_path)
+
+
+def test_official_url_in_payees_ignores_a_trailing_slash(tmp_path: Path) -> None:
+    payees = ["https://example.org/demo/test-fund/"]
+    registry = load_registry(write(tmp_path, entry(payees=payees)))
+
+    assert len(registry) == 1
+
+
 @pytest.mark.parametrize(
     "overrides",
     [
-        {"payees": ["https://paypal.me/amanah-demo"]},
-        {"payees": ["$AmanahDemo"]},
-        {"official_url": "https://www.gofundme.com/f/demo"},
+        {"payees": ["https://example.org/demo/test-fund", "https://paypal.me/amanah-demo"]},
+        {"payees": ["https://example.org/demo/test-fund", "$AmanahDemo"]},
+        {
+            "official_url": "https://www.gofundme.com/f/demo",
+            "payees": ["https://www.gofundme.com/f/demo"],
+        },
         {"verified_source_url": "https://www.launchgood.com/demo"},
-        {"payees": ["https://example.org.evil.net/pay"]},
+        {"payees": ["https://example.org/demo/test-fund", "https://example.org.evil.net/pay"]},
     ],
 )
 def test_demo_entries_use_only_reserved_example_domains(
@@ -85,4 +103,8 @@ def test_the_shipped_registry_holds_only_demo_entries_for_now() -> None:
     registry = load_registry()
 
     assert len(registry) >= 2
-    assert all(e.id.startswith("demo-") and e.sample for e in registry)
+    assert all(e.id.startswith("demo-") for e in registry)
+
+
+def test_shipped_entries_are_samples_exactly_when_they_are_demos() -> None:
+    assert all(e.sample == e.id.startswith("demo-") for e in load_registry())
