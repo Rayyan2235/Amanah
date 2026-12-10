@@ -6,6 +6,11 @@
     {% if card.demo %}<span class="tag label">Demo fundraiser</span>{% endif %}
   </div>
   <h1 id="card-headline" class="heading-2" tabindex="-1" autofocus>{{ w.headline }}</h1>
+  <div class="give">
+    <a class="pill pill-primary" href="{{ card.give_href }}" target="_blank" rel="noopener noreferrer">{{ w.give_label }}<span class="visually-hidden"> (opens in a new tab)</span> <span class="chip">{% include "icons/arrow-up-right.svg" %}</span></a>
+    <p class="label muted">{{ w.give_subline }}</p>
+  </div>
+  {% if card.demo %}<p class="small muted">This is a made up fundraiser used to show how Amanah works.</p>{% endif %}
   {% if card.compare %}{% set c = card.compare %}
   <div class="compare">
     <div class="side">
@@ -27,11 +32,6 @@
     </div>
   </div>
   {% endif %}
-  <div class="give">
-    <a class="pill pill-primary" href="{{ card.give_href }}" target="_blank" rel="noopener noreferrer">{{ w.give_label }}<span class="visually-hidden"> (opens in a new tab)</span> <span class="chip">{% include "icons/arrow-up-right.svg" %}</span></a>
-    <p class="label muted">{{ w.give_subline }}</p>
-  </div>
-  {% if card.demo %}<p class="small muted">This is a made up fundraiser used to show how Amanah works.</p>{% endif %}
   {% if card.truncated %}<p class="small muted">We checked the first 5,000 characters.</p>{% endif %}
   <ul class="rows body reasons">
     {% for reason in w.reasons %}<li>{{ reason }}</li>{% endfor %}

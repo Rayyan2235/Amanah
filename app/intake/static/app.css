@@ -85,21 +85,18 @@ textarea {
 }
 textarea::placeholder { color: var(--ink-muted); }
 .form-error { color: var(--danger); }
-.file-row {
-  display: flex;
-  flex-wrap: wrap;
+/* The composer: the screenshot button and the submit pill share one row inside the sheet. */
+.composer-actions { display: flex; flex-direction: column; gap: var(--space-3); }
+.attach, .submit { display: flex; flex-direction: column; gap: var(--space-2); }
+.submit .pill { align-self: stretch; justify-content: center; }
+/* Kiln's quiet outlined pill. The real file input inside stays reachable by keyboard. */
+.file-button {
+  display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: var(--space-2);
   min-height: var(--touch);
-  color: var(--ink-soft);
-}
-.file-row input { max-width: 100%; font: inherit; color: var(--ink-muted); }
-/* The native picker keeps its label and keyboard; its button becomes Kiln's quiet outlined pill. */
-.file-row input::file-selector-button {
-  min-height: var(--touch);
-  margin-right: var(--space-2);
   padding: 0 var(--space-3);
-  font: inherit;
   font-weight: 500;
   color: var(--ink);
   background: var(--paper-raised);
@@ -107,7 +104,10 @@ textarea::placeholder { color: var(--ink-muted); }
   border-radius: var(--radius-pill);
   cursor: pointer;
 }
-.file-row input::file-selector-button:hover { background: var(--paper-sunk); }
+.file-button span { white-space: nowrap; }
+.file-button:hover { background: var(--paper-sunk); }
+.file-button:focus-within { outline: var(--ring) solid var(--accent); outline-offset: var(--ring-offset); }
+[data-files]:empty { display: none; }
 .icon { width: var(--icon); height: var(--icon); flex: none; }
 
 /* Button: the one dark pill with a round arrow chip. */
@@ -228,6 +228,9 @@ textarea::placeholder { color: var(--ink-muted); }
   .topbar { padding: var(--space-3) var(--space-6); }
   .sheet { padding: var(--space-5); }
   .card { padding-top: calc(var(--space-5) + var(--band)); }
+  .composer-actions { flex-direction: row; justify-content: space-between; align-items: flex-start; }
+  .submit { align-items: flex-end; text-align: right; }
+  .submit .pill { align-self: auto; }
 }
 
 /* Read by screen readers only, as in the GOV.UK error message. */

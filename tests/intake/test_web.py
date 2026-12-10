@@ -21,6 +21,7 @@ from app.intake.web import EXAMPLES_DIR, MAX_TEXT, STATIC_DIR, Card, LivePipelin
 from app.main import app
 from app.registry.loader import load_registry
 from app.registry.models import RegistryEntry
+from app.shared.config import MissingSecretError
 from app.verdict import GiveKind, GiveTarget, VerdictCode, decide, render
 
 IM, ST, PA, LI, CH = (
@@ -412,3 +413,47 @@ def test_the_different_tag_needs_a_payee(client: TestClient) -> None:
 
 def test_the_page_names_its_icon_so_no_favicon_request_is_made(client: TestClient) -> None:
     assert '<link rel="icon" href="data:,">' in client.get("/").text
+
+
+def test_the_star_strip_sits_above_the_headline(client: TestClient) -> None:
+    html = client.get("/").text
+
+    assert html.index('class="backdrop"') < html.index('class="headline"')
+
+
+def test_the_screenshot_button_and_the_pill_sit_inside_the_composer(client: TestClient) -> None:
+    html = client.get("/").text
+    sheet, end = html.index('<div id="check" class="sheet">'), html.index("</form>")
+    upload = re.search(r'<input class="visually-hidden" type="file" name="images"[^>]*>', html)
+
+    assert upload and sheet < html.index('class="file-button') < upload.start() < end
+    assert sheet < html.index('class="pill pill-primary" type="submit"') < end
+
+
+def test_on_the_card_the_give_pill_comes_before_the_comparison(client: TestClient) -> None:
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+
+    assert (
+        html.index('class="heading-2"')
+        < html.index('href="/give/7"')
+        < html.index('class="compare"')
+    )
+
+
+def test_a_result_id_that_is_not_a_number_gets_the_not_found_page(client: TestClient) -> None:
+    response = client.get("/result/abc")
+
+    assert response.status_code == 404 and "text/html" in response.headers["content-type"]
+
+
+@pytest.mark.anyio
+async def test_a_result_with_no_database_set_up_is_not_found(
+    started: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def no_database() -> None:
+        raise MissingSecretError("database_url")
+
+    monkeypatch.setattr(web, "connect", no_database)
+
+    assert started and await LivePipeline(app.state.deps).saved(7) is None

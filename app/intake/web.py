@@ -30,6 +30,7 @@ from app.pipeline import (
 )
 from app.registry.loader import DATA_DIR, Registry
 from app.registry.models import RegistryEntry
+from app.shared.config import MissingSecretError
 from app.shared.db import DatabaseError, connect
 from app.shared.logging import get_logger
 from app.verdict import GiveKind, VerdictCode, Wording, decide, render
@@ -103,7 +104,7 @@ class LivePipeline:
                     (result_id,),
                 )
                 row = await cursor.fetchone()
-        except DatabaseError as error:
+        except (DatabaseError, MissingSecretError) as error:
             _LOG.error("result %d not read after %s", result_id, type(error).__name__)
             return None
         return None if row is None else saved_card(result_id, row, self.deps.registry)
@@ -187,9 +188,10 @@ async def check(
 
 
 @router.get("/result/{result_id}", response_class=HTMLResponse)
-async def result(request: Request, result_id: int) -> HTMLResponse:
+async def result(request: Request, result_id: str) -> HTMLResponse:
     pipeline: WebPipeline | None = getattr(request.app.state, "pipeline", None)
-    card = await pipeline.saved(result_id) if pipeline else None
+    is_id = result_id.isascii() and result_id.isdigit()
+    card = await pipeline.saved(int(result_id)) if pipeline and is_id else None
     if card is None:
         return _page(request, "result.html", 404, card=None)
     return _page(request, "result.html", card=card_view(card, None, stored=True, truncated=False))

@@ -14,13 +14,21 @@
     <textarea id="appeal-text" name="text" rows="4" placeholder="Paste the message or link here"{% if error %} aria-invalid="true" aria-describedby="appeal-error" autofocus{% endif %}>{{ text or "" }}</textarea>
     {% if error %}<p id="appeal-error" class="form-error small" role="alert"><span class="visually-hidden">Error: </span>{{ error }}</p>{% endif %}
     <p class="form-error small" role="alert" data-net-error hidden><span class="visually-hidden">Error: </span>That took too long or the connection dropped. Please try again.</p>
-    <label class="file-row small">
-      {% include "icons/image-plus.svg" %}
-      <span>Add a screenshot</span>
-      <input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple>
-    </label>
-    <button class="pill pill-primary" type="submit">Check this appeal <span class="chip">{% include "icons/arrow-right.svg" %}</span></button>
-    <p class="small muted">No sign in. We delete your screenshot right after the check.</p>
+    <div class="composer-actions">
+      <div class="attach">
+        <label class="file-button small">
+          {% include "icons/image-plus.svg" %}
+          <span>Add a screenshot</span>
+          <input class="visually-hidden" type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple
+                 onchange="this.form.querySelector('[data-files]').textContent = Array.from(this.files, f => f.name).join(', ')">
+        </label>
+        <p class="small muted" data-files aria-live="polite"></p>
+      </div>
+      <div class="submit">
+        <button class="pill pill-primary" type="submit">Check this appeal <span class="chip">{% include "icons/arrow-right.svg" %}</span></button>
+        <p class="small muted">No sign in. We delete your screenshot right after the check.</p>
+      </div>
+    </div>
     <p class="small examples">Try an example:
       <button class="text-link" type="submit" name="example" value="copy">a copy</button>,
       <button class="text-link" type="submit" name="example" value="verified">a verified appeal</button>,
