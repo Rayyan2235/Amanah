@@ -104,7 +104,13 @@ def create_app(run_dir: Path, port: int) -> FastAPI:
     )
     secrets_file = run_dir / "whatsapp.json"
     secrets_file.write_text(
-        json.dumps({"auth_token": settings.twilio_auth_token.get_secret_value()}), "utf-8"
+        json.dumps(
+            {
+                "auth_token": settings.twilio_auth_token.get_secret_value(),
+                "account_sid": settings.twilio_account_sid.get_secret_value(),
+            }
+        ),
+        "utf-8",
     )
     jobs = MemoryJobs(run_dir / "jobs.jsonl")
 
