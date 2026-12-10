@@ -1,6 +1,9 @@
 import re
+import sys
 from collections.abc import Iterator
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).parent.parent
 SCANNED = [ROOT / "tests", ROOT / "eval"]
@@ -93,6 +96,7 @@ def test_payment_handles_in_tests_and_eval_start_with_example_or_demo() -> None:
     unsafe = [
         f"{path.relative_to(ROOT)}: {match.group(0)}"
         for path in scanned_files()
+        if path != Path(__file__)
         for pattern in HANDLE_PATTERNS
         for match in pattern.finditer(path.read_text(encoding="utf-8"))
         if not match.group(1).lower().startswith(SAFE_PREFIXES)
@@ -144,7 +148,12 @@ def unclaimed_real_paths(text: str) -> Iterator[str]:
             for domain, prefix in PLATFORM_OWN_PAGES
         )
         segments = [s for s in re.split(r"[/?#]", path.split("?")[0]) if s]
-        names = [s for s in segments if s.lower() not in PATH_STRUCTURE and not LOCALE.fullmatch(s)]
+        leading_locale = len(segments) > 1 and bool(LOCALE.fullmatch(segments[0]))
+        names = [
+            s
+            for i, s in enumerate(segments)
+            if s.lower() not in PATH_STRUCTURE and not (i == 0 and leading_locale)
+        ]
         placeholder = bool(names) and names[0].startswith("{")
         safe = not names or names[0].lstrip("$").lower().startswith(SAFE_PREFIXES)
         if not own_page and not placeholder and not safe:
@@ -187,7 +196,7 @@ def test_domain_guard_reads_bare_hosts_and_skips_ports_ips_and_placeholders() ->
     text = (
         '"https://site.example:8443/x" http://[::1]:80 https://{PUBLIC_IP}/ '
         'http://127.0.0.1:9 one.example:{port} "\\ngofundme-help.xyz/f/x" logging.INFO'
-        " GOFUNDME-HELP.COM/f/x donate-help.my CheckName.LINK import app.checks.payee"
+        " GOFUNDME-HELP.COM/f/x donate-help.my CheckName.LINK"
         " appeal-help.link evaluate-donate.my app.gofundme-help.xyz tests.donate-help.org"
     )
 
@@ -222,11 +231,25 @@ def test_platform_path_guard_reads_names_after_structure_and_skips_own_pages() -
         "paypal.com/pools/c/8xPool cash.app/$ExampleHelp bit.ly/3xYz venmo.com/u/demo-zakat "
         "help.gofundme.com/hc/en-us www.gofundme.com/c/safety/giving-guarantee "
         "launchgood.com/discover paypal.com/donate/?hosted_button_id=AB12 humanappeal.org.uk/"
-        " www.launchgood.com/campaign/{slug}"
+        " www.launchgood.com/campaign/{slug} paypal.me/jo gofundme.com/f/ab-cd"
     )
 
     assert list(unclaimed_real_paths(text)) == [
         "gofundme.com/f/help-amina",
         "paypal.com/pools/c/8xPool",
         "bit.ly/3xYz",
+        "paypal.me/jo",
+        "gofundme.com/f/ab-cd",
     ]
+
+
+def test_domain_guard_skips_only_real_repo_modules(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "app" / "checks").mkdir(parents=True)
+    (tmp_path / "app" / "checks" / "link.py").write_text("", encoding="utf-8")
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", tmp_path)
+
+    text = "import app.checks.link app.gofundme-help.xyz tests.donate-help.org"
+
+    assert list(hosts_in(text)) == ["app.gofundme-help.xyz", "tests.donate-help.org"]
