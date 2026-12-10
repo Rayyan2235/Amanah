@@ -14,6 +14,7 @@ from PIL import Image, ImageChops, ImageOps, ImageStat, UnidentifiedImageError
 from app.checks.clip import (
     CLIP_ALONE_MIN,
     CLIP_WITH_WEAK_PHASH_MIN,
+    EMBED_ERRORS,
     ClipPair,
     Embedder,
     IndexedVector,
@@ -24,6 +25,9 @@ from app.checks.clip import (
 from app.checks.signals import CheckName, EvidenceValue, Outcome, Signal
 from app.extract.schema import Extracted
 from app.registry.models import PhashVariant, RegistryEntry
+from app.shared.logging import get_logger
+
+log = get_logger("checks.image")
 
 AppealVariant = Literal["full", "trimmed", "band", "mirror"]
 
@@ -228,16 +232,16 @@ def build_image_index(
 
 def _read_files(paths: Sequence[str], embed: Embedder | None) -> list[_AppealImage]:
     read: list[_AppealImage] = []
-    for path in paths:
+    for i, path in enumerate(paths):
         try:
             with Image.open(path) as img:
-                read.append(_read_capped(img, embed))
+                read.append(_read_capped(img, embed, i))
         except (UnidentifiedImageError, Image.DecompressionBombError, OSError):
             read.append(_AppealImage({}, {}))
     return read
 
 
-def _read_capped(img: Image.Image, embed: Embedder | None) -> _AppealImage:
+def _read_capped(img: Image.Image, embed: Embedder | None, i: int) -> _AppealImage:
     """Image.open reads only the header, so the size check runs before any decoding (E41)."""
     if img.width * img.height > MAX_PIXELS:
         return _AppealImage({}, {})
@@ -246,8 +250,12 @@ def _read_capped(img: Image.Image, embed: Embedder | None) -> _AppealImage:
     hashes = _hash_shapes(shapes)
     if not hashes or embed is None:
         return _AppealImage(hashes, {})
-    embedded = {v: embed(shape) for v, shape in shapes.items() if v in ("full", "band")}
-    return _AppealImage(hashes, dict(embedded))
+    try:
+        vectors = {v: embed(shape) for v, shape in shapes.items() if v in ("full", "band")}
+    except EMBED_ERRORS:
+        log.warning("CLIP could not embed appeal photo %d; it is checked with pHash only.", i)
+        vectors = {}
+    return _AppealImage(hashes, dict(vectors))
 
 
 def check_image(extracted: Extracted, index: ImageIndex, embed: Embedder | None = None) -> Signal:
@@ -278,11 +286,13 @@ def check_image(extracted: Extracted, index: ImageIndex, embed: Embedder | None 
         return _signal(Outcome.MATCHED, reason, best, checked, unreadable, clip=support)
     alone = best_pair(clips)
     if alone is not None and alone.cosine >= CLIP_ALONE_MIN:
-        return _clip_match(alone, best, checked, unreadable)
-    if best is not None and strength == "weak":
-        support = best_pair(clips, best.item.entry_id)
+        return _clip_match(alone, pairs, checked, unreadable)
+    weak = sorted((p for p in pairs if _strength(p) == "weak"), key=_Pair.sort_key)
+    for pair in weak:
+        support = best_pair(clips, pair.item.entry_id)
         if support is not None and support.cosine >= CLIP_WITH_WEAK_PHASH_MIN:
-            return _clip_match(support, best, checked, unreadable)
+            return _clip_match(support, pairs, checked, unreadable)
+    if best is not None and strength == "weak":
         reason = (
             "A photo is somewhat similar to a verified fundraiser photo "
             f"(distance {best.distance} of {HASH_BITS}), which is not enough on its own."
@@ -292,11 +302,14 @@ def check_image(extracted: Extracted, index: ImageIndex, embed: Embedder | None 
     return _signal(Outcome.NOT_MATCHED, reason, best, checked, unreadable, entry=False, clip=alone)
 
 
-def _clip_match(clip: ClipPair, best: _Pair | None, checked: int, unreadable: int) -> Signal:
+def _clip_match(clip: ClipPair, pairs: list[_Pair], checked: int, unreadable: int) -> Signal:
+    """The pHash fields come from the CLIP entry's own best pHash pair, if it has one."""
     reason = (
-        "A photo matches a verified fundraiser photo after cropping or editing "
-        f"({round(clip.cosine * 100)}% similar)."
+        "A photo shows the same picture as a verified fundraiser photo, "
+        f"possibly cropped or edited ({round(clip.cosine * 100)}% similar)."
     )
+    own = [p for p in pairs if p.item.entry_id == clip.item.entry_id]
+    best = min(own, key=_Pair.sort_key, default=None)
     signal = _signal(Outcome.MATCHED, reason, best, checked, unreadable, clip=clip)
     evidence = signal.evidence | {
         "appeal_image_index": clip.appeal_index,

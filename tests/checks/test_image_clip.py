@@ -1,5 +1,6 @@
 """E12 and E18 rules for CLIP, with a fake embedder. Real model tests join with the model (T1.4)."""
 
+import logging
 import math
 from pathlib import Path
 
@@ -43,11 +44,16 @@ def saved(img: Image.Image, tmp_path: Path, name: str = "appeal.png") -> str:
     return str(path)
 
 
+def hash_off_by(img: Image.Image, flipped: int) -> imagehash.ImageHash:
+    """A registry hash `flipped` bits from the appeal's full hash."""
+    bits = hash_appeal_image(img)["full"].hash.copy()
+    bits.flat[:flipped] = ~bits.flat[:flipped]
+    return imagehash.ImageHash(bits)
+
+
 def weak_hash_for(img: Image.Image) -> imagehash.ImageHash:
     """A registry hash 8 bits from the appeal's full hash: a weak pHash match."""
-    bits = hash_appeal_image(img)["full"].hash.copy()
-    bits.flat[:8] = ~bits.flat[:8]
-    return imagehash.ImageHash(bits)
+    return hash_off_by(img, 8)
 
 
 def index_of(hashes: tuple[IndexedHash, ...], vectors: dict[str, float]) -> ImageIndex:
@@ -68,9 +74,9 @@ def test_clip_alone_at_095_or_more_is_a_match(tmp_path: Path) -> None:
 
     assert (outcome, entry_id) == (Outcome.MATCHED, "sample-b")
     assert evidence["clip_cosine"] == pytest.approx(0.96, abs=1e-4)
-    assert (
-        reason
-        == "A photo matches a verified fundraiser photo after cropping or editing (96% similar)."
+    assert reason == (
+        "A photo shows the same picture as a verified fundraiser photo, "
+        "possibly cropped or edited (96% similar)."
     )
 
 
@@ -92,6 +98,77 @@ def test_weak_phash_with_clip_090_on_the_same_entry_is_a_match(tmp_path: Path) -
 
     assert (outcome, entry_id, evidence["phash_strength"]) == (Outcome.MATCHED, "sample-a", "weak")
     assert evidence["clip_cosine"] == pytest.approx(0.92, abs=1e-4)
+
+
+def test_each_weak_entry_is_tried_best_distance_first(tmp_path: Path) -> None:
+    img = noise(2)
+    near = IndexedHash("sample-a", "a.jpg", "full", hash_off_by(img, 8))
+    far = IndexedHash("sample-b", "b.jpg", "full", hash_off_by(img, 9))
+    index = index_of((near, far), {"sample-a": 0.50, "sample-b": 0.92})
+    outcome, entry_id, evidence, _ = run(index, saved(img, tmp_path))
+
+    assert (outcome, entry_id) == (Outcome.MATCHED, "sample-b")
+    assert (evidence["phash_distance"], evidence["registry_image"]) == (9, "sample-b.jpg")
+
+
+def test_the_nearer_weak_entry_wins_when_both_pass_clip(tmp_path: Path) -> None:
+    img = noise(2)
+    near = IndexedHash("sample-b", "b.jpg", "full", hash_off_by(img, 8))
+    far = IndexedHash("sample-a", "a.jpg", "full", hash_off_by(img, 9))
+    index = index_of((near, far), {"sample-a": 0.94, "sample-b": 0.91})
+    outcome, entry_id, _, _ = run(index, saved(img, tmp_path))
+
+    assert (outcome, entry_id) == (Outcome.MATCHED, "sample-b")
+
+
+def test_a_clip_match_reports_the_phash_pair_of_its_own_entry(tmp_path: Path) -> None:
+    img = noise(2)
+    weak = IndexedHash("sample-a", "a.jpg", "full", weak_hash_for(img))
+    far = IndexedHash("sample-b", "b.jpg", "full", hash_off_by(img, 30))
+    index = index_of((weak, far), {"sample-a": 0.10, "sample-b": 0.97})
+    outcome, entry_id, evidence, _ = run(index, saved(img, tmp_path))
+
+    assert (outcome, entry_id) == (Outcome.MATCHED, "sample-b")
+    assert evidence["phash_distance"] == 30
+    assert evidence["phash_strength"] == "none"
+    assert evidence["registry_image"] == "sample-b.jpg"
+
+
+def test_a_clip_match_with_no_phash_pair_on_its_entry_reports_none(tmp_path: Path) -> None:
+    img = noise(2)
+    weak = IndexedHash("sample-a", "a.jpg", "full", weak_hash_for(img))
+    index = index_of((weak,), {"sample-a": 0.10, "sample-b": 0.97})
+    outcome, entry_id, evidence, _ = run(index, saved(img, tmp_path))
+
+    assert (outcome, entry_id) == (Outcome.MATCHED, "sample-b")
+    assert (evidence["phash_distance"], evidence["appeal_variant"]) == (None, "full")
+    assert evidence["registry_image"] == "sample-b.jpg"
+
+
+def test_an_embedder_failure_leaves_that_photo_to_phash(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    calls = 0
+
+    def flaky(shape: Image.Image) -> Vector:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("model crashed")
+        return APPEAL
+
+    paths = (saved(noise(3), tmp_path, "first.png"), saved(noise(6), tmp_path, "second.png"))
+    with caplog.at_level(logging.WARNING):
+        signal = check_image(
+            Extracted(text="", image_paths=paths), index_of((), {"sample-b": 0.99}), flaky
+        )
+
+    assert (signal.outcome, signal.entry_id) == (Outcome.MATCHED, "sample-b")
+    assert signal.evidence["appeal_image_index"] == 1
+    assert (signal.evidence["images_checked"], signal.evidence["images_unreadable"]) == (2, 0)
+    assert [r.getMessage() for r in caplog.records] == [
+        "CLIP could not embed appeal photo 0; it is checked with pHash only."
+    ]
 
 
 def test_weak_phash_and_clip_on_different_entries_is_not_a_match(tmp_path: Path) -> None:

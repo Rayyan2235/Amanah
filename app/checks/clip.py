@@ -11,6 +11,8 @@ Vector = NDArray[np.float32]
 Embedder = Callable[[Image.Image], Vector]
 
 CLIP_ALONE_MIN = 0.95
+# What a failing embedder raises (model runtime, bad input, memory). C1 then uses pHash only.
+EMBED_ERRORS = (RuntimeError, ValueError, OSError, MemoryError)
 CLIP_WITH_WEAK_PHASH_MIN = 0.90
 
 
