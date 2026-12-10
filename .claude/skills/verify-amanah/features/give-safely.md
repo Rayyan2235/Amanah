@@ -46,6 +46,6 @@ Read the `give_taps` count through the stats page once it lands, not from the da
 
 ## Gotchas
 
-* `launch` reads `.env`, which may hold the production `DATABASE_URL`. A run with it set saves real check results and counts real taps. Unset it before running anything but a deliberate run against a local database.
+* `launch` refuses to start when `DATABASE_URL` (from `.env` or the environment) names a database that is not on this machine, because a run would save real check results and count real taps (E51). To prove the tap count by hand, point it at a local Postgres.
 * Demo entries link only to reserved example domains, so the copy example's pill goes to `https://example.org/demo/surgery-fund`.
 * The give pill opens a new tab, so check its `href` rather than following it in the same tab.

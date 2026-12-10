@@ -1,6 +1,8 @@
 import re
 import secrets
 from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import psycopg
 from psycopg.rows import DictRow, dict_row
@@ -24,6 +26,37 @@ def new_public_id() -> str:
 def is_public_id(text: str) -> bool:
     """True only for the shape new_public_id makes, so anything else is refused before a query."""
     return _PUBLIC_ID.fullmatch(text) is not None
+
+
+LOCAL_DATABASE_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def database_hosts(conninfo: str, **params: Any) -> list[str] | None:
+    """Every host and host address the connection could reach, or None if it is not clear."""
+    url = urlsplit(conninfo)
+    if url.scheme not in ("postgresql", "postgres"):
+        return None
+    query = parse_qs(url.query)
+    if "service" in query or "service" in params:
+        return None
+    hosts: list[str] = []
+    for host_port in url.netloc.rpartition("@")[2].split(","):
+        host = host_port[1:].partition("]")[0] if host_port.startswith("[") else host_port
+        hosts.append(host.partition(":")[0] if not host_port.startswith("[") else host)
+    for key in ("host", "hostaddr"):
+        for value in [*query.get(key, []), *([params[key]] if key in params else [])]:
+            hosts.extend(str(value).split(","))
+    return [host.lower() for host in hosts]
+
+
+def is_local_database(conninfo: str, **params: Any) -> bool:
+    """True only for a postgresql:// URL whose every host is on this machine (E51).
+
+    The one rule for tests (tests/conftest.py) and the verify launcher: a URL that is unclear,
+    names a service or has no host counts as not local.
+    """
+    hosts = database_hosts(conninfo, **params)
+    return bool(hosts) and all(host in LOCAL_DATABASE_HOSTS for host in hosts or ())
 
 
 async def connect(settings: Settings | None = None) -> Connection:

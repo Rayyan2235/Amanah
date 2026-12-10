@@ -33,6 +33,9 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
+from app.shared.config import Settings
+from app.shared.db import is_local_database
+
 ROOT = Path(__file__).resolve().parents[3]
 SKILL_DIR = Path(__file__).resolve().parent
 VERIFY_DIR = ROOT / ".verify"
@@ -71,6 +74,24 @@ def fetch(port: int, path: str) -> tuple[int, str]:
         return error.code, error.read().decode("utf-8")
 
 
+DATABASE_REFUSED = (
+    "Not started: DATABASE_URL names a database that is not on this machine (E51), so this run "
+    "would save real check results and count real give taps. Unset DATABASE_URL, or point it "
+    "at a local Postgres on localhost, 127.0.0.1 or ::1, then launch again."
+)
+
+
+def launch_settings() -> Settings:
+    """The settings the app will read: .env in the repo root, then the environment."""
+    return Settings(_env_file=ROOT / ".env")
+
+
+def database_refusal(settings: Settings) -> str | None:
+    """Why a run must not start, or None. Uses the same local rule as the tests (E51)."""
+    url = settings.database_url.get_secret_value()
+    return None if not url or is_local_database(url) else DATABASE_REFUSED
+
+
 def launch() -> int:
     return start_server(
         lambda folder, port: [
@@ -101,6 +122,10 @@ def launch_whatsapp() -> int:
 
 
 def start_server(command: Callable[[Path, int], list[str]], ready_timeout_s: float) -> int:
+    refusal = database_refusal(launch_settings())
+    if refusal is not None:
+        sys.stderr.write(refusal + "\n")
+        return 2
     run_id = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     folder = run_dir(run_id)
     folder.mkdir(parents=True, exist_ok=True)
