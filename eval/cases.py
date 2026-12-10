@@ -1,4 +1,4 @@
-"""The labelled eval set (E13): sample registry, 32 appeal cases, recorded http answers."""
+"""The labelled eval set (E13): sample registry, 34 appeal cases, recorded http answers."""
 
 import json
 from dataclasses import dataclass
@@ -32,6 +32,8 @@ class Alteration(StrEnum):
     SCREENSHOT_OF_SCREENSHOT = "screenshot_of_screenshot"
     MIRROR = "mirror"
     SQUARE_CROP = "square_crop"
+    SCREENSHOT = "screenshot"
+    BORDER_REMOVED = "border_removed"
 
 
 class Need(StrEnum):

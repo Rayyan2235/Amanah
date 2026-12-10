@@ -20,6 +20,7 @@ from eval.cases import TEST_SET_DIR
 
 MAX_SIDE = 640
 JPEG_QUALITY = 88
+BORDER = 48
 
 Rgb = tuple[int, int, int]
 
@@ -46,6 +47,32 @@ def generated_photo(seed: int, palette: list[Rgb]) -> Image.Image:
         shape = draw.ellipse if rng.random() < 0.5 else draw.rectangle
         shape((x, y, x + w, y + h), fill=rng.choice(palette))
     return image.filter(ImageFilter.GaussianBlur(1.5))
+
+
+def white_sky_photo(seed: int) -> Image.Image:
+    """Rooftops under a large white sky, which merges with the white chrome of a screenshot."""
+    rng = random.Random(seed)
+    width, height = 640, 480
+    image = Image.new("RGB", (width, height), (250, 250, 248))
+    draw = ImageDraw.Draw(image)
+    horizon = int(height * 0.6)
+    stone: list[Rgb] = [(150, 120, 90), (110, 90, 70), (180, 160, 130), (90, 80, 75)]
+    x = 0
+    while x < width:
+        w, top = rng.randrange(40, 110), rng.randrange(horizon - 120, horizon - 10)
+        draw.rectangle((x, top, x + w, height), fill=rng.choice(stone))
+        for wy in range(top + 12, height - 20, 28):
+            draw.rectangle((x + 8, wy, x + 18, wy + 12), fill=(40, 40, 50))
+        x += w
+    return image.filter(ImageFilter.GaussianBlur(1.0))
+
+
+def with_white_border(image: Image.Image) -> Image.Image:
+    return ImageOps.expand(image, border=BORDER, fill=(255, 255, 255))
+
+
+def without_border(image: Image.Image) -> Image.Image:
+    return image.crop((BORDER, BORDER, image.width - BORDER, image.height - BORDER))
 
 
 def palette_near(image: Image.Image, seed: int) -> list[Rgb]:
@@ -150,6 +177,8 @@ def build_images(out_dir: Path) -> list[Path]:
         "telescope-hubble.jpg": lambda: from_array(data.hubble_deep_field()),
         "masjid-roof-brick.jpg": lambda: from_array(data.brick()),
         "winter-blankets.jpg": lambda: generated_photo(4, wool),
+        "winter-blankets-framed.jpg": lambda: with_white_border(generated_photo(6, wool)),
+        "masjid-roof-sky.jpg": lambda: white_sky_photo(7),
     }
     built = [save(make(), registry_dir / name) for name, make in registry_sources.items()]
 
@@ -184,6 +213,15 @@ def build_images(out_dir: Path) -> list[Path]:
         ),
         "alt-05-coins-mirror.jpg": lambda: ImageOps.mirror(registry("zakat-fund-coins.jpg")),
         "alt-06-horse-square.jpg": lambda: square_crop(registry("flood-farm-horse.jpg")),
+        "alt-07-sky-screenshot.jpg": lambda: phone_screenshot(
+            registry("masjid-roof-sky.jpg"),
+            "Leicester Neighbours",
+            "Our masjid roof is leaking. Send to paypal.me/ExampleAltSeven",
+            dark=False,
+        ),
+        "alt-08-blankets-unframed.jpg": lambda: without_border(
+            registry("winter-blankets-framed.jpg")
+        ),
         "unk-01-similar-colours.jpg": lambda: generated_photo(
             5, palette_near(registry("eye-surgery-retina.jpg"), 5)
         ),

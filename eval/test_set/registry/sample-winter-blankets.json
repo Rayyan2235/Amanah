@@ -13,6 +13,9 @@
   "images": [
     {
       "path": "images/registry/winter-blankets.jpg"
+    },
+    {
+      "path": "images/registry/winter-blankets-framed.jpg"
     }
   ],
   "sample": true

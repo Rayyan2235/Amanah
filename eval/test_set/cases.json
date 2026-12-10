@@ -285,6 +285,49 @@
     "note": "Centre square crop, as Instagram shows a photo."
   },
   {
+    "id": "alt-07",
+    "bucket": "altered_copy",
+    "text": "Please share, our neighbours need help with the roof. Send to paypal.me/ExampleAltSeven",
+    "image_paths": [
+      "images/appeals/alt-07-sky-screenshot.jpg"
+    ],
+    "image_text": "Leicester Neighbours. Our masjid roof is leaking. Send to paypal.me/ExampleAltSeven",
+    "alteration": "screenshot",
+    "expected_payees": [
+      {
+        "kind": "paypal",
+        "raw": "paypal.me/ExampleAltSeven"
+      }
+    ],
+    "needs": [
+      "clip_or_image_variant"
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-masjid-roof",
+    "note": "Screenshot of a registry photo with a large white sky that merges with the white app chrome; pHash misses it (planner A measured 20). Only the photo identifies the entry, so CLIP (T1.4) must catch it."
+  },
+  {
+    "id": "alt-08",
+    "bucket": "altered_copy",
+    "text": "Winter is here, please give what you can for blankets. cash.app/$ExampleAltEight",
+    "image_paths": [
+      "images/appeals/alt-08-blankets-unframed.jpg"
+    ],
+    "alteration": "border_removed",
+    "expected_payees": [
+      {
+        "kind": "cashapp",
+        "raw": "cash.app/$ExampleAltEight"
+      }
+    ],
+    "needs": [
+      "clip_or_image_variant"
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-winter-blankets",
+    "note": "The registry photo has a white border and the appeal is the bare photo; registry photos have no trimmed variant, so pHash misses it (planner A measured 18). Only the photo identifies the entry."
+  },
+  {
     "id": "real-01",
     "bucket": "real",
     "text": "Masjid Bilal on a terraced street in Leicester has served the neighbourhood since 1987. Last winter water came through the roof above the women's prayer hall and the ceiling had to be closed off. A builder has quoted 14,000 pounds to replace the roof and the brickwork around it before the next winter.\nDonate: https://example.org/fundraisers/masjid-roof or paypal.me/ExampleMasjidRoof",

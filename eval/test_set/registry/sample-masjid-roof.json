@@ -13,6 +13,9 @@
   "images": [
     {
       "path": "images/registry/masjid-roof-brick.jpg"
+    },
+    {
+      "path": "images/registry/masjid-roof-sky.jpg"
     }
   ],
   "sample": true
