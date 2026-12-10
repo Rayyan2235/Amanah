@@ -57,6 +57,7 @@ REAL_DOMAINS_NAMED_ON_PURPOSE = (
     "gofundraise.com.au",
     "gofundme.co.uk",
     "charitycommission.gov.uk",
+    "muslimhands.org.uk",
 )
 REAL_HOST_PATH = re.compile(
     r"(?<![\w.-])((?:[\w-]+\.)*(?:"
