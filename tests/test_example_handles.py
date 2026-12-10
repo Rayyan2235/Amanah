@@ -1,6 +1,9 @@
 import re
+import sys
 from collections.abc import Iterator
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).parent.parent
 SCANNED = [ROOT / "tests", ROOT / "eval"]
@@ -142,7 +145,7 @@ def test_domain_guard_reads_bare_hosts_and_skips_ports_ips_and_placeholders() ->
     text = (
         '"https://site.example:8443/x" http://[::1]:80 https://{PUBLIC_IP}/ '
         'http://127.0.0.1:9 one.example:{port} "\\ngofundme-help.xyz/f/x" logging.INFO'
-        " GOFUNDME-HELP.COM/f/x donate-help.my CheckName.LINK import app.checks.payee"
+        " GOFUNDME-HELP.COM/f/x donate-help.my CheckName.LINK"
         " appeal-help.link evaluate-donate.my app.gofundme-help.xyz tests.donate-help.org"
     )
 
@@ -157,3 +160,15 @@ def test_domain_guard_reads_bare_hosts_and_skips_ports_ips_and_placeholders() ->
         "app.gofundme-help.xyz",
         "tests.donate-help.org",
     ]
+
+
+def test_domain_guard_skips_only_real_repo_modules(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "app" / "checks").mkdir(parents=True)
+    (tmp_path / "app" / "checks" / "link.py").write_text("", encoding="utf-8")
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", tmp_path)
+
+    text = "import app.checks.link app.gofundme-help.xyz tests.donate-help.org"
+
+    assert list(hosts_in(text)) == ["app.gofundme-help.xyz", "tests.donate-help.org"]
