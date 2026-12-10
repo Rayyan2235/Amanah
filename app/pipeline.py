@@ -192,11 +192,15 @@ async def check_appeal(appeal: Appeal, deps: PipelineDeps) -> CheckResult:
     return result
 
 
-async def save_check_result(result: CheckResult, channel: Channel) -> int:
-    """Write one appeal row and one check_result row; return the check_result id."""
+async def save_check_result(result: CheckResult, channel: Channel, *, example: bool = False) -> int:
+    """Write one appeal row and one check_result row; return the check_result id.
+
+    example is True for the web page's example buttons, which the stats page leaves out.
+    """
     async with await connect() as conn:
         cursor = await conn.execute(
-            "insert into appeal (channel) values (%s) returning id", (channel.value,)
+            "insert into appeal (channel, example) values (%s, %s) returning id",
+            (channel.value, example),
         )
         appeal_row = await cursor.fetchone()
         if appeal_row is None:
