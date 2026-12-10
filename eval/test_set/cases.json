@@ -174,6 +174,23 @@
     "note": "Swaps only a PayPal email written in a sentence; the entry's payee is a paypal.me link."
   },
   {
+    "id": "copy-11",
+    "bucket": "exact_copy",
+    "text": "Masjid Bilal on a terraced street in Leicester has served the neighbourhood since 1987. Last winter water came through the roof above the women's prayer hall and the ceiling had to be closed off. A builder has quoted 14,000 pounds to replace the roof and the brickwork around it before the next winter.\n\nSponsor a row of roof tiles via the link below:\nhttps://masjid-bilal-roof.example/give",
+    "image_paths": [
+      "images/registry/masjid-roof-sky.jpg"
+    ],
+    "expected_payees": [
+      {
+        "kind": "campaign_url",
+        "raw": "https://masjid-bilal-roof.example/give"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-masjid-roof",
+    "note": "Registry photo and story forwarded as is, with the copier's link after planner A's \"Sponsor ... via the link\" label on the line before."
+  },
+  {
     "id": "alt-01",
     "bucket": "altered_copy",
     "text": "Yusra fled Aleppo with her three children in 2016 and has lived in Amman since. She was known in her old street for her cardamom coffee. With a licensed coffee cart she can earn a steady income near the university gates instead of relying on aid. The cart, the licence and the first month of beans cost 3,000 dollars.\nPayPal: paypal.me/ExampleAltOne",
