@@ -161,10 +161,14 @@ def _merge(text: str, image_paths: tuple[str, ...], read: LlmExtraction) -> Extr
     regex = extract_regex(combined)
     written = _plain(combined)
     links = regex.links + tuple(link for link in read.links if _is_written(link, written))
+    regex_banks = [_alnum(p.raw) for p in regex.payees if p.kind is PayeeKind.BANK_ACCOUNT]
     llm_payees = (
         Payee(kind=p.kind, raw=p.raw)
         for p in read.payees
         if _is_written(p.raw, written, spaced=p.kind is PayeeKind.BANK_ACCOUNT)
+        and not (
+            p.kind is PayeeKind.BANK_ACCOUNT and any(_alnum(p.raw) in bank for bank in regex_banks)
+        )
     )
     return Extracted(
         text=combined,
@@ -184,21 +188,29 @@ _AFTER = rf"(?=$|[^{_TOKEN}]|[./](?:$|[^{_TOKEN}]))"
 
 
 def _plain(value: str) -> str:
-    return re.sub(r"https?://|www\.", "", value.lower())
+    return re.sub(r"https?://|www\.", "", " ".join(value.lower().split()))
+
+
+def _alnum(value: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", value.lower())
 
 
 def _is_written(value: str, written: str, *, spaced: bool = False) -> bool:
     """True when the value stands in the text as a whole token, never as part of a longer one.
 
-    Bank details are written in groups, so for them spaces may sit between the characters.
+    Bank details are written in groups, so for them spaces may sit between the characters, and
+    a digit one space away on either side means the value is only part of a longer number.
     """
     plain = _plain(value).strip().rstrip("/.")
     if spaced:
         plain = re.sub(r"\s+", "", plain)
     if not plain:
         return False
-    body = r"\s*".join(map(re.escape, plain)) if spaced else re.escape(plain)
-    return re.search(rf"(?<![{_TOKEN}]){body}{_AFTER}", written) is not None
+    if spaced:
+        pattern = rf"(?<![{_TOKEN}])(?<!\d\s){r'\s?'.join(map(re.escape, plain))}{_AFTER}(?!\s?\d)"
+    else:
+        pattern = rf"(?<![{_TOKEN}]){re.escape(plain)}{_AFTER}"
+    return re.search(pattern, written) is not None
 
 
 def _unique_payees(payees: Iterable[Payee]) -> tuple[Payee, ...]:

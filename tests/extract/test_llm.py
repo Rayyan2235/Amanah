@@ -2,6 +2,7 @@
 
 import base64
 import io
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -291,3 +292,41 @@ async def test_a_payee_at_the_end_of_a_sentence_or_with_a_slash_is_kept() -> Non
     extracted = await llm.extract(text, ())
 
     assert {payee.kind for payee in extracted.payees} >= {PayeeKind.VENMO, PayeeKind.PAYPAL}
+
+
+IBAN_TEXT = "Please send to IBAN GB29 NWBK 6016 1331 9268 19 for the family."
+
+
+@pytest.mark.parametrize(
+    ("text", "fragment"),
+    [
+        (IBAN_TEXT, "6016 1331 9268 19"),
+        (IBAN_TEXT, "NWBK 6016 1331 9268 19"),
+        (IBAN_TEXT, "GB29 NWBK 6016 1331"),
+        ("Account 12 34 56 78, sort code 12-34-56", "34 56 78"),
+    ],
+)
+async def test_a_fragment_of_a_spaced_bank_number_is_not_kept(text: str, fragment: str) -> None:
+    part = LlmPayee(kind=PayeeKind.BANK_ACCOUNT, raw=fragment)
+    llm, _ = extractor(ok(reads(payees=[part])))
+
+    extracted = await llm.extract(text, ())
+
+    assert fragment not in {payee.raw for payee in extracted.payees}
+
+
+@pytest.mark.parametrize(
+    ("text", "number"),
+    [
+        ("Account 12345678 sort code 12-34-56", "12345678"),
+        (IBAN_TEXT, "GB29 NWBK 6016 1331 9268 19"),
+    ],
+)
+async def test_a_whole_bank_number_is_kept(text: str, number: str) -> None:
+    whole = LlmPayee(kind=PayeeKind.BANK_ACCOUNT, raw=number)
+    llm, _ = extractor(ok(reads(payees=[whole])))
+
+    extracted = await llm.extract(text, ())
+
+    keys = {re.sub(r"\s", "", payee.raw) for payee in extracted.payees}
+    assert re.sub(r"\s", "", number) in "".join(keys)
