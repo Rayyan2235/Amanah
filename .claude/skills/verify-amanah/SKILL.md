@@ -19,6 +19,14 @@ Starts `uvicorn app.main:app` on a free port on 127.0.0.1, waits until `GET /hea
 
 If launch fails, read `.verify/<run-id>/server.log`, then run Cleanup.
 
+For WhatsApp, launch this instead:
+
+```
+uv run python .claude/skills/verify-amanah/verify.py launch-whatsapp
+```
+
+It starts `whatsapp_app.py`: the app's own webhook, worker and pipeline, with settings made for the run, a fake Twilio and an in-memory job table. It allows up to 180 s, because the pipeline's indexes load at start up. Doctor and Cleanup work the same on it. See `features/forward-on-whatsapp.md`.
+
 ## Doctor
 
 ```
@@ -37,6 +45,18 @@ uv run python .claude/skills/verify-amanah/verify.py get <run-id> health health
 
 The arguments are the path (leading slash optional) and the evidence name. Today the app serves only `/health` and FastAPI's `/docs`.
 
+WhatsApp, the way Twilio posts a forwarded message:
+
+```
+uv run python .claude/skills/verify-amanah/verify.py whatsapp <run-id>
+```
+
+It runs four steps and saves `whatsapp-transcript.json`:
+* a signed text appeal gets "Checking..." and then its card;
+* four screenshots get the 3 image cap reply and no job;
+* a bad signature gets 403 and no job;
+* no log line holds the sender's number.
+
 The web flow (paste an appeal, read the result card, tap give safely) is not built yet (T3.2, T3.3). When it lands, drive it in a real browser at `http://127.0.0.1:<port>/` with the built-in browser pane, at 375 by 812 first, and save a screenshot of each screen. Write those steps into the feature files in the same change.
 
 ## Evidence
@@ -45,6 +65,7 @@ Everything for one run goes into `.verify/<run-id>/` (git ignores `.verify/`):
 
 * `server.json`, `server.log`: what was started and what it printed.
 * `<name>.json` from `get`: path, status, body and time.
+* From a WhatsApp run: `whatsapp-transcript.json`, `sent.jsonl` (what would have gone to Twilio) and `jobs.jsonl` (the jobs saved and finished).
 * Screenshots from the browser, named after the feature and step (`check-an-appeal-1-paste.png`).
 
 Use the doors a donor uses: the web page or the WhatsApp webhook. Never a test only route or a direct database write. When a feature has a side effect (a saved check result, a `give_taps` count), check it and save what you saw.
@@ -63,9 +84,11 @@ For random exploration of the web page against properties (every result has a gi
 
 ## Helpers
 
-`verify.py`: launch, doctor, get and cleanup. Standard library only, so it runs before any feature exists.
+* `verify.py`: launch, doctor, get, cleanup, launch-whatsapp and whatsapp. It uses the standard library only.
+* `whatsapp_app.py`: the local WhatsApp app that `launch-whatsapp` starts.
 
 ## Not verified yet
 
 * The Replit deployment and a phone browser: nothing deployed yet.
-* The web flow, give safely and WhatsApp: not built yet (see the feature files).
+* The web flow and give safely: see their feature files.
+* WhatsApp on a real phone through Twilio's sandbox: needs Rayyan's sandbox (see `features/forward-on-whatsapp.md`).
