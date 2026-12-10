@@ -104,6 +104,8 @@ def launch() -> int:
             "127.0.0.1",
             "--port",
             str(port),
+            # The deploy's own flag (.replit, E55, E57): no client addresses in server.log.
+            "--no-access-log",
         ],
         READY_TIMEOUT_S,
     )
