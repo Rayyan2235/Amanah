@@ -30,7 +30,9 @@ GENERAL_FALLBACK = GiveLink(
 )
 # Places first, then topics: the first hit wins. Words that hide inside other words
 # (registration, breadwinner, laden, cooperation) match whole, with an optional plural.
-_HOSTNAME = re.compile(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+")
+_LABEL = r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+# Labels never start or end with a hyphen, and the last one has a letter, so no IP address.
+_HOSTNAME = re.compile(rf"(?:{_LABEL}\.)+(?=[a-z0-9-]*[a-z]){_LABEL}")
 _KEYWORDS: tuple[tuple[CauseWord, str], ...] = (
     ("palestine", r"gaza|palestin|west bank|rafah|khan younis"),
     ("sudan", r"sudan|darfur|khartoum|el fasher"),
