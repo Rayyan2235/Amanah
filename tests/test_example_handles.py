@@ -57,6 +57,34 @@ REAL_DOMAINS_NAMED_ON_PURPOSE = (
     "gofundraise.com.au",
     "gofundme.co.uk",
 )
+REAL_HOST_PATH = re.compile(
+    r"(?<![\w.-])((?:[\w-]+\.)*(?:"
+    + "|".join(re.escape(domain) for domain in REAL_DOMAINS_NAMED_ON_PURPOSE)
+    + r"))(/[^\s\"'<>)\]]*)",
+    re.IGNORECASE,
+)
+PATH_STRUCTURE = {
+    "f",
+    "u",
+    "c",
+    "campaign",
+    "crowdfunding",
+    "fundraising",
+    "page",
+    "project",
+    "v4",
+    "paypalme",
+    "pools",
+    "current-funds",
+}
+LOCALE = re.compile(r"[a-z]{2}(?:-[a-z]{2})?", re.IGNORECASE)
+PLATFORM_OWN_PAGES = (
+    ("help.gofundme.com", "/hc"),
+    ("gofundme.com", "/c/"),
+    ("launchgood.com", "/discover"),
+    ("paypal.com", "/donate"),
+    ("paypal.com", "/us/"),
+)
 
 
 def scanned_files() -> list[Path]:
@@ -73,6 +101,7 @@ def test_payment_handles_in_tests_and_eval_start_with_example_or_demo() -> None:
     unsafe = [
         f"{path.relative_to(ROOT)}: {match.group(0)}"
         for path in scanned_files()
+        if path != Path(__file__)
         for pattern in HANDLE_PATTERNS
         for match in pattern.finditer(path.read_text(encoding="utf-8"))
         if not match.group(1).lower().startswith(SAFE_PREFIXES)
@@ -112,6 +141,28 @@ def hosts_in(text: str) -> Iterator[str]:
         repo_import_path = module.with_suffix(".py").is_file() or module.is_dir()
         if not constant_attribute and not repo_import_path:
             yield host
+
+
+def unclaimed_real_paths(text: str) -> Iterator[str]:
+    """Links on a real platform whose fundraiser, handle or short code is not example or demo."""
+    text = STRING_ESCAPE.sub(" ", text)
+    for match in REAL_HOST_PATH.finditer(text):
+        host, path = match.group(1).lower(), match.group(2)
+        own_page = any(
+            (host == domain or host.endswith("." + domain)) and path.lower().startswith(prefix)
+            for domain, prefix in PLATFORM_OWN_PAGES
+        )
+        segments = [s for s in re.split(r"[/?#]", path.split("?")[0]) if s]
+        leading_locale = len(segments) > 1 and bool(LOCALE.fullmatch(segments[0]))
+        names = [
+            s
+            for i, s in enumerate(segments)
+            if s.lower() not in PATH_STRUCTURE and not (i == 0 and leading_locale)
+        ]
+        placeholder = bool(names) and names[0].startswith("{")
+        safe = not names or names[0].lstrip("$").lower().startswith(SAFE_PREFIXES)
+        if not own_page and not placeholder and not safe:
+            yield host + path
 
 
 def test_email_addresses_in_tests_and_eval_use_reserved_domains() -> None:
@@ -164,6 +215,36 @@ def test_domain_guard_reads_bare_hosts_and_skips_ports_ips_and_placeholders() ->
         "evaluate-donate.my",
         "app.gofundme-help.xyz",
         "tests.donate-help.org",
+    ]
+
+
+def test_paths_on_real_platforms_start_with_example_or_demo() -> None:
+    """A real platform's unclaimed fundraiser, handle or short code can be claimed by anyone."""
+    unsafe = [
+        f"{path.relative_to(ROOT)}: {link}"
+        for path in scanned_files()
+        if path != Path(__file__)
+        for link in unclaimed_real_paths(path.read_text(encoding="utf-8"))
+    ]
+
+    assert unsafe == []
+
+
+def test_platform_path_guard_reads_names_after_structure_and_skips_own_pages() -> None:
+    text = (
+        "gofundme.com/f/help-amina www.gofundme.com/en-gb/f/example-appeal "
+        "paypal.com/pools/c/8xPool cash.app/$ExampleHelp bit.ly/3xYz venmo.com/u/demo-zakat "
+        "help.gofundme.com/hc/en-us www.gofundme.com/c/safety/giving-guarantee "
+        "launchgood.com/discover paypal.com/donate/?hosted_button_id=AB12 humanappeal.org.uk/"
+        " www.launchgood.com/campaign/{slug} paypal.me/jo gofundme.com/f/ab-cd"
+    )
+
+    assert list(unclaimed_real_paths(text)) == [
+        "gofundme.com/f/help-amina",
+        "paypal.com/pools/c/8xPool",
+        "bit.ly/3xYz",
+        "paypal.me/jo",
+        "gofundme.com/f/ab-cd",
     ]
 
 

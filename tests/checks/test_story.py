@@ -248,7 +248,7 @@ def test_evidence_records_the_runner_up_and_the_threshold() -> None:
 
 
 def test_links_and_hosts_go_but_a_missing_space_after_a_full_stop_stays() -> None:
-    text = "Help the families.They need food. Visit gofundme.com, bit.ly/abc or example.org/x now."
+    text = "Help the families.They need food. Visit gofundme.com, bit.ly/demo or example.org/x now."
 
     assert normalize(text) == "help the families they need food visit or now"
 
