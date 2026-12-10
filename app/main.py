@@ -12,6 +12,7 @@ from app.pipeline import build_deps
 from app.registry.loader import load_registry
 from app.shared.config import get_settings
 from app.shared.web import STATIC_DIR
+from app.stats import routes as stats_routes
 
 
 @asynccontextmanager
@@ -40,6 +41,7 @@ app = FastAPI(
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.include_router(web.router)
 app.include_router(give_routes.router)
+app.include_router(stats_routes.router)
 app.include_router(whatsapp.router)
 
 
