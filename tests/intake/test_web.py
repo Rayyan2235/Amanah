@@ -616,3 +616,38 @@ def test_the_textarea_points_only_at_the_line_on_show(client: TestClient) -> Non
         assert "box.setAttribute('aria-invalid', 'true')" in shown
         assert "box.setAttribute('aria-describedby', line.id)" in shown
     assert re.search(r'<p id="net-error"[^>]*data-net-error hidden>', html)
+
+
+def copy_paying(client: TestClient, display: str) -> str:
+    shown = card(VerdictCode.COPY_DIFFERENT_PAYEE)
+    payee = sig(PA, NM, ENTRY.id, appeal_payee_display=display)
+    use(Card(PUBLIC, shown.wording, five(payee), ENTRY, "Please help", GIVE_URL))
+    return client.post("/check", data={"text": "Please help"}, headers=HX).text
+
+
+def test_the_payee_rows_come_before_the_photos_with_the_difference_marked(
+    client: TestClient,
+) -> None:
+    """Plan 9.6: like with like, so two web addresses are marked where they differ."""
+    html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
+    rows = html[html.index('class="payees"') : html.index('class="compare"')]
+
+    assert "This appeal pays to" in rows and "The verified fundraiser pays to" in rows
+    assert "example.<mark>net</mark>/fundraisers/example-surgery-fund" in rows
+    assert "example.<mark>org</mark>/fundraisers/example-surgery-fund" in rows
+    assert "Different</span>" in rows
+
+
+def test_a_payee_with_markup_is_escaped_inside_its_marks(client: TestClient) -> None:
+    html = copy_paying(client, "example.net/<script>alert(1)</script>")
+
+    shown = html.replace("<mark>", "").replace("</mark>", "")
+
+    assert "<script" not in html
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in shown
+
+
+def test_the_same_payee_on_both_rows_gets_no_mark_and_no_tag(client: TestClient) -> None:
+    html = copy_paying(client, "example.org/fundraisers/example-surgery-fund")
+
+    assert "<mark>" not in html and "Different</span>" not in html

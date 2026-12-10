@@ -20,6 +20,7 @@ from starlette.datastructures import UploadFile
 
 from app.checks.signals import CheckName, Signal
 from app.give.router import GENERAL_FALLBACK
+from app.intake.compare import payee_rows
 from app.intake.ratelimit import WebLimiter, web_limiter
 from app.pipeline import (
     MAX_IMAGES,
@@ -309,15 +310,21 @@ def card_view(
             card.signals, CheckName.LINK, "worst_domain"
         )
         official = urlsplit(str(entry.official_url))
+        entry_payee = f"{official.hostname}{official.path}"
+        if isinstance(payee, str) and payee:
+            appeal_pieces, entry_pieces, differs = payee_rows(payee, entry_payee)
+        else:
+            appeal_pieces, entry_pieces, differs = None, [(entry_payee, False)], False
         photo = entry.sample and entry.images and entry.images[0].path
         view["compare"] = {
             "thumbnail": thumbnail,
             "not_stored": stored and had_photo,
             "appeal_quote": _quote(card.appeal_text),
-            "appeal_payee": payee,
             "entry_photo": f"/registry-images/{entry.id}/0" if photo else None,
             "entry_quote": _quote(entry.story_text),
-            "entry_payee": f"{official.hostname}{official.path}",
+            "appeal_pieces": appeal_pieces,
+            "entry_pieces": entry_pieces,
+            "differs": differs,
             "entry_name": entry.name,
             "verified_by": entry.verified_by,
         }
