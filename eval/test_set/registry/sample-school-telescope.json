@@ -1,0 +1,18 @@
+{
+  "id": "sample-school-telescope",
+  "name": "A telescope for the astronomy club in Khan Younis",
+  "cause": "gaza",
+  "story_text": "Before the war, the astronomy club at a girls' secondary school in Khan Younis met on the roof every Thursday night. Their telescope was destroyed with the school. The students now meet in a tent and still keep a sky diary. A sturdy telescope and a star atlas for the club cost 900 dollars.",
+  "official_url": "https://example.org/fundraisers/school-telescope",
+  "payees": [
+    "https://example.org/fundraisers/school-telescope"
+  ],
+  "verified_by": "It is a made up sample fundraiser for the eval, not a real appeal.",
+  "verified_source_url": "https://example.org/fundraisers/school-telescope",
+  "images": [
+    {
+      "path": "images/registry/telescope-hubble.jpg"
+    }
+  ],
+  "sample": true
+}
