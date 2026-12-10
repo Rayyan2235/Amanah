@@ -578,3 +578,20 @@ def test_another_address_has_its_own_limit(client: TestClient) -> None:
     )
 
     assert other.status_code == 200
+
+
+def test_htmx_keeps_the_pasted_text_on_a_refusal(client: TestClient) -> None:
+    """Plan 8.3: a 429 is not swapped in, so the box keeps its text. The form already holds the
+    line, hidden, and shows it on a 429 with the textarea's error wiring."""
+    html = client.get("/").text
+    config = re.search(r"<meta name=\"htmx-config\" content='([^']*)'>", html)
+    assert config is not None
+    rules = json.loads(config.group(1))["responseHandling"]
+    first_429 = next(rule for rule in rules if re.fullmatch(rule["code"], "429"))
+
+    assert first_429 == {"code": "429", "swap": False, "error": True}
+    line = re.search(r'<p id="rate-error"[^>]*data-rate-error hidden>(.*?)</p>', html)
+    assert line is not None and web.RATE_LIMITED in line.group(1)
+    assert "event.detail.xhr.status === 429" in html
+    assert "box.setAttribute('aria-describedby', line.id)" in html and "box.focus()" in html
+    assert not BANNED.search(line.group(1))

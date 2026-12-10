@@ -45,6 +45,8 @@ templates = Jinja2Templates(directory=HERE / "templates")
 MAX_TEXT = 5_000
 # Plan section 4.8: the 429 line, under the textarea like every other intake error.
 RATE_LIMITED = "Too many checks from here in a minute. Please try again shortly."
+# The form holds the line hidden, so htmx can show it on a 429 and keep the pasted text (8.3).
+templates.env.globals["rate_limited"] = RATE_LIMITED
 MAX_BYTES = 8 * 1024 * 1024
 FORMATS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
 THUMB_SIDE = 480
