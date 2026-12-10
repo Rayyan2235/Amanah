@@ -6,6 +6,7 @@ uv run python .claude/skills/verify-amanah/verify.py get <run-id> health health
 uv run python .claude/skills/verify-amanah/verify.py cleanup <run-id>
 
 uv run python .claude/skills/verify-amanah/verify.py give <run-id>
+uv run python .claude/skills/verify-amanah/verify.py stats <run-id>
 
 uv run python .claude/skills/verify-amanah/verify.py launch-whatsapp   -> prints the run id
 uv run python .claude/skills/verify-amanah/verify.py whatsapp <run-id>
@@ -104,6 +105,8 @@ def launch() -> int:
             "127.0.0.1",
             "--port",
             str(port),
+            # The deploy's own flag (.replit, E55, E57): no client addresses in server.log.
+            "--no-access-log",
         ],
         READY_TIMEOUT_S,
     )
@@ -455,6 +458,84 @@ def give(run_id: str) -> int:
     return 0 if all(step["passed"] for step in steps) else 1
 
 
+def read_page(port: int, path: str) -> tuple[int, dict[str, str], str]:
+    """A GET the way a browser makes it: status, headers (lower case names) and body."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=60) as response:
+            headers = {name.lower(): value for name, value in response.headers.items()}
+            return response.status, headers, response.read().decode()
+    except urllib.error.HTTPError as error:
+        headers = {name.lower(): value for name, value in error.headers.items()}
+        return error.code, headers, error.read().decode()
+
+
+STATS_LINK = re.compile(r'<a href="/stats"( aria-current="page")?>Stats</a>')
+
+
+def stats(run_id: str) -> int:
+    """The stats page over HTTP, saved as stats.json.
+
+    /stats answers 200 with the Stats nav link marked aria-current, and the home page does not
+    mark it. With no database the page must say "Counts are not available right now." and
+    "Checking still works."; with one it must show a count or "No appeals checked yet.", never
+    the unavailable state, so a database error cannot pass. The page is cached for 60 s.
+    """
+    folder = run_dir(run_id)
+    port = server_info(run_id)["port"]
+    steps: list[dict[str, object]] = []
+
+    status, headers, page = read_page(port, "/stats")
+    link = STATS_LINK.search(page)
+    steps.append(
+        {
+            "step": "/stats answers 200 with the Stats nav link marked aria-current",
+            "status": status,
+            "nav_link": link.group(0) if link else "",
+            "passed": status == 200 and link is not None and link.group(1) is not None,
+        }
+    )
+    cache = headers.get("cache-control", "")
+    steps.append(
+        {
+            "step": "/stats is cached for 60 seconds",
+            "cache_control": cache,
+            "passed": cache == "public, max-age=60",
+        }
+    )
+    unavailable = "Counts are not available right now." in page and "Checking still works." in page
+    if launch_settings().database_url.get_secret_value():
+        step = "with a database, /stats shows counts, not the unavailable state"
+        passed = not unavailable and ("appeals checked" in page or "No appeals checked" in page)
+    else:
+        step = 'with no database, /stats says counts are not available and "Checking still works."'
+        passed = unavailable
+    steps.append({"step": step, "passed": passed})
+    steps.append(
+        {
+            "step": "/stats links back to the check",
+            "passed": '<a class="pill pill-primary" href="/">Check an appeal' in page,
+        }
+    )
+
+    status, _, home = read_page(port, "/")
+    link = STATS_LINK.search(home)
+    steps.append(
+        {
+            "step": "the home page links to /stats without marking it current",
+            "status": status,
+            "nav_link": link.group(0) if link else "",
+            "passed": status == 200 and link is not None and link.group(1) is None,
+        }
+    )
+
+    target = folder / "stats.json"
+    target.write_text(json.dumps({"run_id": run_id, "steps": steps}, indent=2), "utf-8")
+    for step in steps:
+        sys.stdout.write(f"{'PASS' if step['passed'] else 'FAIL'}: {step['step']}\n")
+    sys.stdout.write(f"evidence -> {target.relative_to(ROOT)}\n")
+    return 0 if all(step["passed"] for step in steps) else 1
+
+
 def cleanup(run_id: str) -> int:
     info = server_info(run_id)
     kept = run_dir(run_id).relative_to(ROOT)
@@ -486,6 +567,8 @@ def main(argv: list[str]) -> int:
             return whatsapp(run_id)
         case ["give", run_id]:
             return give(run_id)
+        case ["stats", run_id]:
+            return stats(run_id)
         case ["doctor", run_id]:
             return doctor(run_id)
         case ["get", run_id, path, name]:
