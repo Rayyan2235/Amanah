@@ -1,10 +1,19 @@
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
+from numpy.typing import NDArray
+from PIL import Image
 from pydantic import ValidationError
 
 import app.pipeline
+from app.checks.signals import Signal
+from app.extract.schema import Extracted
+from app.pipeline import build_deps, charity_not_built
+from app.registry.loader import Registry
+from app.shared.config import Settings
 from app.verdict.codes import VerdictCode
 from eval import run_eval
 from eval.cases import (
@@ -15,6 +24,7 @@ from eval.cases import (
     RecordedResponse,
     load_cases,
     load_recorded_http,
+    load_sample_registry,
 )
 
 
@@ -59,7 +69,7 @@ def test_pending_mode_cannot_happen_once_the_entry_point_exists(
     except RuntimeError:
         exit_code = None
     assert exit_code != 0
-    assert "pending" not in capsys.readouterr().out
+    assert "cases pending" not in capsys.readouterr().out
 
 
 def test_all_cases_right_passes_and_prints_the_confusion_table(
@@ -160,6 +170,74 @@ def test_recorded_http_answers_unrecorded_addresses_with_200_at_themselves() -> 
     assert missing.status == 404
     assert unknown.status == 200
     assert str(unknown.final_url) == "https://example.org/fundraisers/eye-surgery"
+
+
+CLIP = Need.CLIP_OR_IMAGE_VARIANT
+NEEDS_CLIP = next(
+    case
+    for case in load_cases()
+    if case.expected_code is VerdictCode.COPY_DIFFERENT_PAYEE and CLIP in case.needs
+)
+MISSED = run_eval.Got(code=VerdictCode.NO_MATCH, entry_id=None)
+
+
+def test_a_missed_copy_waiting_on_an_unbuilt_check_is_pending(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert run_eval.main(runner_that_changes(NEEDS_CLIP, MISSED), frozenset({CLIP})) == 0
+    out = capsys.readouterr().out
+    assert f"pending: {NEEDS_CLIP.id}: expected" in out
+    assert "pending: 1 cases wait on checks not built yet (clip_or_image_variant)" in out
+
+
+def test_the_same_missed_copy_fails_once_the_check_is_built() -> None:
+    assert run_eval.main(runner_that_changes(NEEDS_CLIP, MISSED), frozenset()) == 1
+
+
+def test_an_unbuilt_check_that_the_case_does_not_need_changes_nothing() -> None:
+    assert Need.CHARITY_CHECK not in NEEDS_CLIP.needs
+    unbuilt = frozenset({Need.CHARITY_CHECK})
+    assert run_eval.main(runner_that_changes(NEEDS_CLIP, MISSED), unbuilt) == 1
+
+
+def test_a_charity_case_with_no_match_is_pending_while_the_charity_check_is_unbuilt(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    charity = next(case for case in load_cases() if Need.CHARITY_CHECK in case.needs)
+    missed = run_eval.Got(code=VerdictCode.NO_MATCH, entry_id=None)
+
+    assert run_eval.main(runner_that_changes(charity, missed), frozenset({Need.CHARITY_CHECK})) == 0
+    out = capsys.readouterr().out
+    assert f"pending: {charity.id}: expected" in out
+    assert "(charity_check)" in out
+
+
+@pytest.mark.parametrize("code", [VerdictCode.VERIFIED_MATCH, VerdictCode.COPY_DIFFERENT_PAYEE])
+def test_wrong_verified_and_wrong_copy_fail_even_when_a_need_is_unbuilt(
+    code: VerdictCode,
+) -> None:
+    needy = next(case for case in load_cases() if case.needs and case.expected_code is not code)
+    wrong = run_eval.Got(code=code, entry_id="sample-not-this-one")
+    assert run_eval.main(runner_that_changes(needy, wrong), frozenset(Need)) == 1
+
+
+def test_unbuilt_needs_come_from_the_pipeline_deps() -> None:
+    deps = build_deps(
+        Settings(),
+        Registry(load_sample_registry()),
+        run_eval.RecordedHttp(),
+        image_dir=TEST_SET_DIR,
+    )
+    assert run_eval.unbuilt_needs(deps) == frozenset(Need)
+
+    async def charity(extracted: Extracted) -> Signal:
+        return await charity_not_built(extracted)
+
+    def embed(image: Image.Image) -> NDArray[np.float32]:
+        return np.zeros(4, dtype=np.float32)
+
+    built = replace(deps, image_embedder=embed, checks=replace(deps.checks, charity=charity))
+    assert run_eval.unbuilt_needs(built) == frozenset()
 
 
 def test_a_recorded_page_is_read_from_its_file_under_the_test_set(tmp_path: Path) -> None:

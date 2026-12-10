@@ -12,7 +12,7 @@ from app.registry.loader import load_registry
 from app.registry.models import RegistryEntry
 from app.shared.http import BlockedAddress, FetchError, FetchResult
 from eval.cases import Bucket, EvalCase, load_cases, load_sample_registry
-from eval.run_eval import recorded_http_answer
+from eval.run_eval import RecordedHttp
 
 GOFUNDME_ENTRY = "https://www.gofundme.com/f/example-appeal"
 LAUNCHGOOD_ENTRY = "https://www.launchgood.com/campaign/example_wells"
@@ -395,15 +395,6 @@ async def test_payee_links_are_checked_too() -> None:
     signal = await link.check_link(extracted, ENTRIES, StubHttp())
     assert signal.evidence["finding"] == LinkFinding.LOOKALIKE_DOMAIN
     assert signal.evidence["links_checked"] == 1
-
-
-class RecordedHttp:
-    """The eval's fixture answers (E27), so the eval cases run offline."""
-
-    async def fetch_public(self, url: str) -> FetchResult:
-        answer = recorded_http_answer(url)
-        final = str(answer.final_url)
-        return FetchResult(answer.status, final, tuple(dict.fromkeys((url, final))), b"")
 
 
 EVAL_CASES = [case for case in load_cases() if extract_regex(case.text).links]
