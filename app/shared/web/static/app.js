@@ -43,7 +43,8 @@ document.addEventListener("click", async (event) => {
 });
 
 // Plan 9.5: a seconds counter while the check runs. It is aria-hidden, so a screen reader hears
-// "Checking" once. Its words come from the template; it stops on any end of the request.
+// "Checking" once. Its words come from the template; it stops on any end of the request. The
+// block sits below the composer, so it is scrolled to as little as needed; focus stays put.
 let counterTimer;
 
 function stopCounter() {
@@ -63,6 +64,13 @@ document.addEventListener("htmx:beforeRequest", (event) => {
   stopCounter();
   show();
   counterTimer = setInterval(show, 1000);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // The block shows once htmx marks the request, so scroll on the next frame.
+  requestAnimationFrame(() =>
+    counter
+      .closest(".checking")
+      .scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" }),
+  );
 });
 
 for (const name of ["htmx:afterRequest", "htmx:timeout", "htmx:sendError", "htmx:sendAbort"]) {
