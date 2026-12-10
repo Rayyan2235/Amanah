@@ -57,14 +57,14 @@ Each row names the source, the behavior, and where it goes in Amanah.
 
 10. **Color only for meaning.** Linear keeps structure gray and spends color on status. On the card, only the band, the status tag and the "Different" dot carry color, and each also has words and an icon.
 11. **The answer, then the action, in the first screen.** Have I Been Pwned shows its answer right under the field on the same page. On a phone the order is: status label, headline, give safely pill, then the comparison, then the reasons. The headline is the one loud moment, in the display face.
-12. **Comparison as rows with the difference marked.** Wise's result is rows of a label and one bold value. On phones, show the payee comparison as two rows ("This appeal pays to", "The verified fundraiser pays to") before any photos. Mark the exact characters that differ with an `accent-fill` background and a "Different" tag, so a swapped digit is visible at a glance. The marked spans are built on the server and tested.
+12. **Comparison as rows with the difference marked.** Wise's result is rows of a label and one bold value. On phones, show the payee comparison as two rows ("This appeal pays to", "The verified fundraiser pays to") before any photos. When both payees are the same kind (two web addresses, or two masked bank accounts), mark the characters that differ in bold with an `accent-fill` background, beside the "Different" tag, so a swapped digit is visible at a glance and never by color alone. When the kinds differ (a bank account against a web address), show the "Different" tag only. Never show more of a payee than the card already shows (E44). The marked spans are built on the server and tested.
 13. **The button says what happens.** GiveDirectly's button names the result of pressing it. The give pill already names the destination. Keep the host in mono under it.
 14. **Details on request.** Notion shows the core first and lets people go deeper. Put "How we checked" in a native `details` element under the reasons. It needs no script.
-15. **Send the answer back to the group.** Appeals arrive from group chats. Next to "Link to this result", add a copy button that confirms in words ("Copied"), and a "Share on WhatsApp" link that opens WhatsApp with the result link. The share text comes from the templates and passes the banned word test. It is a plain link, so no outside script loads (E48).
+15. **Send the answer back to the group.** Appeals arrive from group chats. Next to "Link to this result", add a copy button that confirms in words ("Copied"), and a "Share on WhatsApp" link that opens WhatsApp with the result link. The share text comes from the templates, names no verdict, fundraiser or payee, and passes the banned word test. It is a plain link, so no outside script loads (E48). Build this only after result links use a random public id (E58): a link that can be guessed must never be made easy to pass around.
 
 ### Motion
 
-16. **One entrance.** Use Kiln's WordReveal once, on the verdict headline. Nothing else on the card animates in.
+16. **One entrance.** The card's view transition (item 9) is the only entrance. Do not reveal the verdict headline word by word: Kiln keeps WordReveal for display lines under 14 words, the verdict headlines run longer, and a safety message must never be held back.
 17. **Hover and press.** Keep the pill's gap and chip nudge at `--dur-quick`. Give the thumbnails, tags and the copy button the same timing.
 
 ## Leave
@@ -75,13 +75,14 @@ Each row names the source, the behavior, and where it goes in Amanah.
 * Photos of people in need (GiveDirectly, charity: water). Amanah has no such photos of its own, and an appeal checker should not borrow anyone's face.
 * Mascots and confetti (Family). A worried donor needs calm.
 * Cookie banners. Amanah sets no tracking cookie, so it needs none.
-* Sticky bars, carousels, tilt cards and smooth scroll libraries. The only script on the page stays htmx.
+* Sticky bars, carousels, tilt cards and smooth scroll libraries.
+* Any script from another host. The page runs htmx and one small `static/app.js` of our own, and it still works with scripts turned off.
 * A step by step progress that the server cannot back.
 
 ## Order of work
 
 * **In T3.2 (PR #30), because they are already review findings:** items 1, 2 (the styled screenshot button only), 3 and 11.
-* **In the design pass (T5.2), after the shell moves to `app/shared/web` (E54):** items 2 (drop and paste), 5 to 9, and 12 to 17.
+* **In the design pass (T5.2), after the shell moves to `app/shared/web` (E54):** items 2 (drop and paste), 5 to 9, and 12 to 17. Item 15 waits for random result ids (E58).
 
 Each item ships with its proof in Chrome at 375 and 1280 (SKILL.md, section 5).
 
