@@ -5,25 +5,43 @@ uv run python .claude/skills/verify-amanah/verify.py doctor <run-id>
 uv run python .claude/skills/verify-amanah/verify.py get <run-id> health health
 uv run python .claude/skills/verify-amanah/verify.py cleanup <run-id>
 
+uv run python .claude/skills/verify-amanah/verify.py launch-whatsapp   -> prints the run id
+uv run python .claude/skills/verify-amanah/verify.py whatsapp <run-id>
+
 Each run lives in .verify/<run-id>/: server.json (pid, port), server.log and the evidence.
 Cleanup stops only the server this run started and leaves the folder in place.
 """
 
+import base64
+import hashlib
+import hmac
 import json
 import os
+import secrets
 import signal
 import socket
 import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+SKILL_DIR = Path(__file__).resolve().parent
 VERIFY_DIR = ROOT / ".verify"
 READY_TIMEOUT_S = 30.0
+WHATSAPP_READY_TIMEOUT_S = 180.0
+CARD_TIMEOUT_S = 60.0
+# A made up number in the 555-01xx range that is never assigned.
+SENDER = "15550100123"
+APPEAL = (
+    "Please help my neighbour, her son needs an operation next month and the family cannot pay."
+    " Every pound helps, send what you can to her account today."
+)
 
 
 def run_dir(run_id: str) -> Path:
@@ -50,13 +68,8 @@ def fetch(port: int, path: str) -> tuple[int, str]:
 
 
 def launch() -> int:
-    run_id = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-    folder = run_dir(run_id)
-    folder.mkdir(parents=True, exist_ok=True)
-    port = free_port()
-    log = (folder / "server.log").open("w", encoding="utf-8")
-    server = subprocess.Popen(
-        [
+    return start_server(
+        lambda folder, port: [
             sys.executable,
             "-m",
             "uvicorn",
@@ -66,12 +79,32 @@ def launch() -> int:
             "--port",
             str(port),
         ],
-        cwd=ROOT,
-        stdout=log,
-        stderr=subprocess.STDOUT,
+        READY_TIMEOUT_S,
     )
+
+
+def launch_whatsapp() -> int:
+    """The real webhook and worker, with a fake Twilio and an in-memory job table."""
+    return start_server(
+        lambda folder, port: [
+            sys.executable,
+            str(SKILL_DIR / "whatsapp_app.py"),
+            str(folder),
+            str(port),
+        ],
+        WHATSAPP_READY_TIMEOUT_S,
+    )
+
+
+def start_server(command: Callable[[Path, int], list[str]], ready_timeout_s: float) -> int:
+    run_id = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    folder = run_dir(run_id)
+    folder.mkdir(parents=True, exist_ok=True)
+    port = free_port()
+    log = (folder / "server.log").open("w", encoding="utf-8")
+    server = subprocess.Popen(command(folder, port), cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
     (folder / "server.json").write_text(json.dumps({"pid": server.pid, "port": port}), "utf-8")
-    deadline = time.monotonic() + READY_TIMEOUT_S
+    deadline = time.monotonic() + ready_timeout_s
     while time.monotonic() < deadline:
         if server.poll() is not None:
             sys.stderr.write(
@@ -85,7 +118,7 @@ def launch() -> int:
         except OSError:
             pass
         time.sleep(0.3)
-    sys.stderr.write(f"server not ready after {READY_TIMEOUT_S:.0f} s; run cleanup {run_id}\n")
+    sys.stderr.write(f"server not ready after {ready_timeout_s:.0f} s; run cleanup {run_id}\n")
     return 1
 
 
@@ -121,6 +154,130 @@ def get(run_id: str, path: str, name: str) -> int:
     return 0 if status < 400 else 1
 
 
+def twilio_signature(auth_token: str, url: str, form: dict[str, str]) -> str:
+    """Twilio's webhook signature: HMAC-SHA1 over the URL and the sorted fields, base64.
+
+    Written out here because only app/intake/whatsapp.py may import twilio; the app's own
+    RequestValidator is what checks it, so a wrong signature here fails the first step.
+    """
+    signed = url + "".join(key + form[key] for key in sorted(form))
+    digest = hmac.new(auth_token.encode(), signed.encode(), hashlib.sha1).digest()
+    return base64.b64encode(digest).decode()
+
+
+def post_whatsapp(port: int, form: dict[str, str], signature: str) -> tuple[int, str]:
+    request = urllib.request.Request(
+        f"http://127.0.0.1:{port}/whatsapp",
+        data=urllib.parse.urlencode(form).encode(),
+        headers={
+            "content-type": "application/x-www-form-urlencoded",
+            "x-twilio-signature": signature,
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return response.status, response.read().decode("utf-8")
+    except urllib.error.HTTPError as error:
+        return error.code, error.read().decode("utf-8")
+
+
+def read_jsonl(path: Path) -> list[dict[str, object]]:
+    if not path.is_file():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+
+
+def whatsapp_form(body: str, media: int = 0) -> dict[str, str]:
+    form = {
+        "MessageSid": "SM" + secrets.token_hex(16),
+        "From": f"whatsapp:+{SENDER}",
+        "WaId": SENDER,
+        "Body": body,
+        "NumMedia": str(media),
+    }
+    for i in range(media):
+        form[f"MediaUrl{i}"] = f"https://api.twilio.com/2010-04-01/media/{i}"
+        form[f"MediaContentType{i}"] = "image/png"
+    return form
+
+
+def whatsapp(run_id: str) -> int:
+    """Drive the webhook as Twilio does and save the transcript as evidence.
+
+    Four steps: a text appeal gets "Checking..." and then its card; four screenshots get the
+    3 image cap reply and no job; a bad signature gets 403 and no job; no log line holds the
+    sender's number.
+    """
+    folder = run_dir(run_id)
+    port = server_info(run_id)["port"]
+    token = json.loads((folder / "whatsapp.json").read_text(encoding="utf-8"))["auth_token"]
+    url = f"http://127.0.0.1:{port}/whatsapp"
+    jobs_file, sent_file = folder / "jobs.jsonl", folder / "sent.jsonl"
+    steps: list[dict[str, object]] = []
+
+    def saved_job(sid: str) -> bool:
+        return any(job.get("message_sid") == sid for job in read_jsonl(jobs_file))
+
+    appeal = whatsapp_form(APPEAL)
+    status, reply = post_whatsapp(port, appeal, twilio_signature(token, url, appeal))
+    deadline = time.monotonic() + CARD_TIMEOUT_S
+    cards: list[dict[str, object]] = []
+    while not cards and time.monotonic() < deadline:
+        cards = [m for m in read_jsonl(sent_file) if m.get("to") == appeal["From"]]
+        time.sleep(0.5)
+    steps.append(
+        {
+            "step": "a text appeal gets Checking..., then its card",
+            "status": status,
+            "first_reply": reply,
+            "card": cards[0]["body"] if cards else None,
+            "passed": status == 200 and "Checking this appeal now" in reply and bool(cards),
+        }
+    )
+
+    many = whatsapp_form("", media=4)
+    status, reply = post_whatsapp(port, many, twilio_signature(token, url, many))
+    steps.append(
+        {
+            "step": "four screenshots get the 3 image cap reply and no job",
+            "status": status,
+            "first_reply": reply,
+            "job_saved": saved_job(many["MessageSid"]),
+            "passed": "Add up to 3 screenshots" in reply and not saved_job(many["MessageSid"]),
+        }
+    )
+
+    forged = whatsapp_form(APPEAL)
+    status, reply = post_whatsapp(port, forged, "not-a-twilio-signature")
+    steps.append(
+        {
+            "step": "a bad signature gets 403 and no job",
+            "status": status,
+            "job_saved": saved_job(forged["MessageSid"]),
+            "passed": status == 403 and not saved_job(forged["MessageSid"]),
+        }
+    )
+
+    log = (folder / "server.log").read_text(encoding="utf-8")
+    leaks = [line for line in log.splitlines() if SENDER in line]
+    steps.append(
+        {
+            "step": "no log line holds the sender's number",
+            "log_lines": len(log.splitlines()),
+            "lines_with_number": leaks,
+            "passed": appeal["MessageSid"] in log and not leaks,
+        }
+    )
+
+    target = folder / "whatsapp-transcript.json"
+    target.write_text(json.dumps({"run_id": run_id, "steps": steps}, indent=2), "utf-8")
+    for step in steps:
+        sys.stdout.write(f"{'PASS' if step['passed'] else 'FAIL'}: {step['step']}\n")
+    sys.stdout.write(f"transcript -> {target.relative_to(ROOT)}\n")
+    return 0 if all(step["passed"] for step in steps) else 1
+
+
 def cleanup(run_id: str) -> int:
     info = server_info(run_id)
     kept = run_dir(run_id).relative_to(ROOT)
@@ -146,6 +303,10 @@ def main(argv: list[str]) -> int:
     match argv:
         case ["launch"]:
             return launch()
+        case ["launch-whatsapp"]:
+            return launch_whatsapp()
+        case ["whatsapp", run_id]:
+            return whatsapp(run_id)
         case ["doctor", run_id]:
             return doctor(run_id)
         case ["get", run_id, path, name]:
