@@ -185,14 +185,25 @@ async def test_9_a_large_image_is_sent_at_most_1568_px(tmp_path: Path) -> None:
     assert max(sent.size) == MAX_IMAGE_SIDE == 1568
 
 
-async def test_at_most_three_images_are_sent(tmp_path: Path) -> None:
+async def test_three_images_are_sent(tmp_path: Path) -> None:
     llm, recorded = extractor(ok(reads()))
-    shots = tuple(png(tmp_path, (100, 100), f"shot{i}.png") for i in range(5))
+    shots = tuple(png(tmp_path, (100, 100), f"shot{i}.png") for i in range(3))
 
     await llm.extract("", shots)
 
     blocks = recorded.calls[0]["messages"][0]["content"]
     assert [block["type"] for block in blocks] == ["image", "image", "image", "text"]
+
+
+async def test_more_images_than_it_reads_raises_so_the_payee_stays_unfinished(
+    tmp_path: Path,
+) -> None:
+    llm, recorded = extractor(ok(reads()))
+    shots = tuple(png(tmp_path, (100, 100), f"shot{i}.png") for i in range(4))
+
+    with pytest.raises(ValueError, match="screenshots"):
+        await llm.extract("", shots)
+    assert recorded.calls == []
 
 
 async def test_10_names_amounts_cause_and_charity_are_mapped() -> None:
@@ -233,3 +244,50 @@ async def test_a_payee_found_by_both_is_kept_once_in_the_regex_form() -> None:
     extracted = await llm.extract(text, ())
 
     assert extracted.payees == (Payee(kind=PayeeKind.PAYPAL, raw="paypal.me/ExampleFamily"),)
+
+
+@pytest.mark.parametrize(
+    ("text", "kind", "fragment"),
+    [
+        ("Send to paypal.me/example-verified-1", PayeeKind.PAYPAL, "paypal.me/example-verified"),
+        ("Bank account 12345678, sort code 12-34-56", PayeeKind.BANK_ACCOUNT, "2345678"),
+        ("Send to paypal.me/example joe", PayeeKind.PAYPAL, "paypal.me/examplejoe"),
+        (
+            "launchgood.com/campaign/example_wells_2",
+            PayeeKind.CAMPAIGN_URL,
+            "launchgood.com/campaign/example_wells",
+        ),
+    ],
+)
+async def test_a_fragment_of_a_written_payee_is_not_kept(
+    text: str, kind: PayeeKind, fragment: str
+) -> None:
+    llm, _ = extractor(ok(reads(payees=[LlmPayee(kind=kind, raw=fragment)], links=[fragment])))
+
+    extracted = await llm.extract(text, ())
+
+    assert fragment not in {payee.raw for payee in extracted.payees}
+    assert fragment not in extracted.links
+
+
+async def test_an_iban_written_in_groups_is_kept() -> None:
+    text = "IBAN: GB33 BUKB 2020 1555 5555 55. Jazakallah khair."
+    iban = LlmPayee(kind=PayeeKind.BANK_ACCOUNT, raw="GB33BUKB20201555555555")
+    llm, _ = extractor(ok(reads(payees=[iban])))
+
+    extracted = await llm.extract(text, ())
+
+    assert PayeeKind.BANK_ACCOUNT in {payee.kind for payee in extracted.payees}
+
+
+async def test_a_payee_at_the_end_of_a_sentence_or_with_a_slash_is_kept() -> None:
+    text = "Please send to venmo.com/example-family. Or paypal.me/example-mum/ today"
+    found = [
+        LlmPayee(kind=PayeeKind.VENMO, raw="venmo.com/example-family"),
+        LlmPayee(kind=PayeeKind.PAYPAL, raw="paypal.me/example-mum"),
+    ]
+    llm, _ = extractor(ok(reads(payees=found)))
+
+    extracted = await llm.extract(text, ())
+
+    assert {payee.kind for payee in extracted.payees} >= {PayeeKind.VENMO, PayeeKind.PAYPAL}

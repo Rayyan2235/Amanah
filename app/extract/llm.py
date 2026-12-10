@@ -110,7 +110,10 @@ class LlmExtractor:
 
     async def extract(self, text: str, image_paths: tuple[str, ...]) -> Extracted:
         """Raises on any failure; the pipeline then uses regex (D7)."""
-        images = [_image_block(Path(path)) for path in image_paths[:MAX_IMAGES]]
+        if len(image_paths) > MAX_IMAGES:
+            # A screenshot the LLM never saw must not count as read (E30), so regex takes over.
+            raise ValueError(f"{len(image_paths)} screenshots, more than the {MAX_IMAGES} read")
+        images = [_image_block(Path(path)) for path in image_paths]
         reply = await self._parse(
             model=self._model,
             max_tokens=MAX_TOKENS,
@@ -156,9 +159,13 @@ def _merge(text: str, image_paths: tuple[str, ...], read: LlmExtraction) -> Extr
     """Plan section 5.4: regex first, then only what the LLM read that is really written."""
     combined = "\n\n".join(part for part in (text, read.image_text) if part)
     regex = extract_regex(combined)
-    written = _squash(combined)
-    links = regex.links + tuple(link for link in read.links if _squash(link) in written)
-    llm_payees = (Payee(kind=p.kind, raw=p.raw) for p in read.payees if _squash(p.raw) in written)
+    written = _plain(combined)
+    links = regex.links + tuple(link for link in read.links if _is_written(link, written))
+    llm_payees = (
+        Payee(kind=p.kind, raw=p.raw)
+        for p in read.payees
+        if _is_written(p.raw, written, spaced=p.kind is PayeeKind.BANK_ACCOUNT)
+    )
     return Extracted(
         text=combined,
         links=tuple(dict.fromkeys(links)),
@@ -171,10 +178,27 @@ def _merge(text: str, image_paths: tuple[str, ...], read: LlmExtraction) -> Extr
     )
 
 
-def _squash(value: str) -> str:
-    """Lower case, no spaces, no scheme, no www, no trailing slash: how 'written' is compared."""
-    squashed = re.sub(r"https?://|www\.", "", re.sub(r"\s+", "", value.lower()))
-    return squashed.rstrip("/") or "\0"
+_TOKEN = r"a-z0-9_$@./-"
+# A value ends where the next character is outside a token, or is a closing dot or slash.
+_AFTER = rf"(?=$|[^{_TOKEN}]|[./](?:$|[^{_TOKEN}]))"
+
+
+def _plain(value: str) -> str:
+    return re.sub(r"https?://|www\.", "", value.lower())
+
+
+def _is_written(value: str, written: str, *, spaced: bool = False) -> bool:
+    """True when the value stands in the text as a whole token, never as part of a longer one.
+
+    Bank details are written in groups, so for them spaces may sit between the characters.
+    """
+    plain = _plain(value).strip().rstrip("/.")
+    if spaced:
+        plain = re.sub(r"\s+", "", plain)
+    if not plain:
+        return False
+    body = r"\s*".join(map(re.escape, plain)) if spaced else re.escape(plain)
+    return re.search(rf"(?<![{_TOKEN}]){body}{_AFTER}", written) is not None
 
 
 def _unique_payees(payees: Iterable[Payee]) -> tuple[Payee, ...]:
