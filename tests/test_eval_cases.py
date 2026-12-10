@@ -18,7 +18,7 @@ def test_test_set_has_the_fd_buckets_plus_planner_a_copies() -> None:
     counts = Counter(case.bucket for case in load_cases())
 
     assert counts == {
-        Bucket.EXACT_COPY: 10,
+        Bucket.EXACT_COPY: 11,
         Bucket.ALTERED_COPY: 8,
         Bucket.REAL: 6,
         Bucket.REGISTERED_CHARITY: 4,

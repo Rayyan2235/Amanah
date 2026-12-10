@@ -73,21 +73,22 @@ def _mask(text: str) -> str:
 def _shown_key(norm: NormalizedPayee, hint: PayeeKind | None = None) -> str:
     """A key safe to log: no full account or card number (E44)."""
     prefix, _, value = norm.key.partition(":")
-    return f"{prefix}:...{_last_four(value)}" if _is_bank(norm, hint) else _mask(norm.key)
+    if _is_bank(norm, hint):
+        return f"{prefix}:...{_last_four(value)}"
+    return _mask(norm.key) if prefix == "other" else norm.key
 
 
 def _display(payee: Payee, norm: NormalizedPayee) -> str:
-    """The payee as a donor should see it, with no full account or card number (E44)."""
-    return _mask(_plain_display(payee, norm))
+    """The payee as a donor should see it, with no full account or card number (E44).
 
-
-def _plain_display(payee: Payee, norm: NormalizedPayee) -> str:
+    Only an "other" payee can be a card: wallets, handles and links keep their own form.
+    """
     prefix, _, value = norm.key.partition(":")
     if _is_bank(norm, payee.kind):
         return f"a bank account ending {_last_four(value)}"
-    card = _LONG_NUMBER.search(payee.raw)
-    if card:
-        return f"a card or account number ending {_last_four(card.group())}"
+    if prefix == "other":
+        card = _LONG_NUMBER.search(payee.raw)
+        return f"a card or account number ending {_last_four(card.group())}" if card else payee.raw
     if prefix == "crypto":
         return f"{value[:6]}...{value[-4:]}"
     if prefix == "cashapp":
