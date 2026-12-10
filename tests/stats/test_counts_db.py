@@ -113,3 +113,20 @@ async def test_12_an_example_submission_is_saved_as_one() -> None:
         rows = await cursor.fetchall()
 
     assert [(row["id"], row["example"]) for row in rows] == [(example_id, True), (real_id, False)]
+
+
+async def test_create_schema_adds_example_to_an_older_appeal_table() -> None:
+    """One transaction, rolled back: DDL is transactional, so no saved check is ever lost."""
+    async with await connect() as conn:
+        await create_schema(conn)
+        await conn.execute("insert into appeal (channel) values ('web')")
+        await conn.execute("alter table appeal drop column example")
+        await create_schema(conn)
+        cursor = await conn.execute(
+            "select bool_and(not example) as all_real, count(*) as n from appeal"
+        )
+        row = await cursor.fetchone()
+        await conn.rollback()
+    assert row is not None
+    assert row["all_real"] is True
+    assert row["n"] >= 1
