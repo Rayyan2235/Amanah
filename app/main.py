@@ -19,6 +19,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.registry = load_registry()
     # The one PipelineDeps: the web page and the WhatsApp worker share it, so the indexes load once.
     app.state.deps = await asyncio.to_thread(build_deps, settings, app.state.registry)
+    app.state.pipeline = web.LivePipeline(app.state.deps)
     tasks, app.state.wake_worker = await worker.start(settings, app.state.deps)
     yield
     for task in tasks:

@@ -6,6 +6,7 @@ import json
 import shutil
 import tempfile
 from dataclasses import dataclass
+from datetime import UTC
 from pathlib import Path
 from typing import Annotated, Any, Protocol
 from urllib.parse import urlsplit
@@ -16,9 +17,12 @@ from fastapi.templating import Jinja2Templates
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.checks.signals import CheckName, Signal
+from app.pipeline import Appeal, Channel, PipelineDeps, check_appeal, save_check_result, settle
 from app.registry.loader import DATA_DIR, Registry
 from app.registry.models import RegistryEntry
-from app.verdict import VerdictCode, Wording
+from app.shared.db import DatabaseError, connect
+from app.shared.logging import get_logger
+from app.verdict import GiveKind, VerdictCode, Wording, decide, render
 
 HERE = Path(__file__).parent
 STATIC_DIR = HERE / "static"
@@ -41,25 +45,70 @@ BANDS = {
 }
 
 router = APIRouter()
+_LOG = get_logger(__name__)
 
 
 @dataclass(frozen=True)
 class Card:
-    """What the card shows: T3.1's CheckResult plus the id save_check_result gave it."""
+    """What the card shows: a CheckResult plus the id save_check_result gave it.
 
-    result_id: int
+    result_id is None when saving failed; the give pill then links straight to give_url.
+    """
+
+    result_id: int | None
     wording: Wording
     signals: tuple[Signal, ...]
     entry: RegistryEntry | None
     appeal_text: str
+    give_url: str
 
 
 class WebPipeline(Protocol):
-    """Set on app.state.pipeline. Wraps check_appeal and save_check_result once T3.1 lands."""
+    """Set on app.state.pipeline: LivePipeline in the app, a fake in tests."""
 
-    async def check(self, text: str, image_paths: tuple[str, ...]) -> Card: ...
+    async def check(self, text: str, image_paths: tuple[str, ...], example: bool) -> Card: ...
 
     async def saved(self, result_id: int) -> Card | None: ...
+
+
+class LivePipeline:
+    def __init__(self, deps: PipelineDeps) -> None:
+        self.deps = deps
+
+    async def check(self, text: str, image_paths: tuple[str, ...], example: bool) -> Card:
+        appeal = Appeal(text=text, image_paths=image_paths, channel=Channel.WEB)
+        result = await check_appeal(appeal, self.deps)
+        saved = await settle(save_check_result(result, Channel.WEB, example=example))
+        if isinstance(saved, Exception):
+            _LOG.error("web result not saved after %s", type(saved).__name__)
+        result_id = None if isinstance(saved, Exception) else saved
+        return Card(result_id, result.wording, result.signals, result.entry, text, result.give_url)
+
+    async def saved(self, result_id: int) -> Card | None:
+        """Re-render a saved result from its signals. The appeal text is never stored."""
+        try:
+            async with await connect() as conn:
+                cursor = await conn.execute(
+                    "select signals, matched_entry_id, give_url, give_kind, give_detail, created_at"
+                    " from check_result where id = %s",
+                    (result_id,),
+                )
+                row = await cursor.fetchone()
+        except DatabaseError as error:
+            _LOG.error("result %d not read after %s", result_id, type(error).__name__)
+            return None
+        if row is None or row["give_kind"] is None:
+            return None
+        signals = tuple(Signal.model_validate(item) for item in row["signals"])
+        entry = self.deps.registry.get(row["matched_entry_id"] or "")
+        wording = render(
+            decide(signals),
+            entry=entry,
+            give_kind=GiveKind(row["give_kind"]),
+            give_detail=row["give_detail"] or "",
+            checked_on=row["created_at"].astimezone(UTC).date(),
+        )
+        return Card(result_id, wording, signals, entry, "", str(row["give_url"]))
 
 
 class InputError(Exception):
@@ -111,7 +160,7 @@ async def check(
         truncated = len(text) > MAX_TEXT
         paths = tuple(_save(folder, i, photo) for i, photo in enumerate(photos))
         thumbnail = _thumbnail(photos[0]) if photos else None
-        card = await pipeline.check(text[:MAX_TEXT], paths)
+        card = await pipeline.check(text[:MAX_TEXT], paths, example=bool(example))
     except InputError as error:
         name = "flow.html" if partial else "index.html"
         return _page(request, name, error.status, error=error.message, text=text)
@@ -199,6 +248,7 @@ def card_view(
     entry = card.entry
     view: dict[str, Any] = {
         "id": card.result_id,
+        "give_href": f"/give/{card.result_id}" if card.result_id else card.give_url,
         "w": card.wording,
         "band": band,
         "icon": icon,

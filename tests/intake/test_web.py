@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app.checks.signals import CheckName, EvidenceValue, Outcome, Signal
-from app.intake.web import EXAMPLES_DIR, MAX_TEXT, STATIC_DIR, Card
+from app.intake.web import EXAMPLES_DIR, MAX_TEXT, STATIC_DIR, Card, LivePipeline
 from app.main import app
 from app.registry.loader import load_registry
 from app.registry.models import RegistryEntry
@@ -81,7 +81,10 @@ def signals_for(code: VerdictCode, entry_id: str) -> tuple[Signal, ...]:
     }[code]
 
 
-def card(code: VerdictCode, entry: RegistryEntry = ENTRY, result_id: int = 7) -> Card:
+GIVE_URL = "https://example.org/demo/give"
+
+
+def card(code: VerdictCode, entry: RegistryEntry = ENTRY, result_id: int | None = 7) -> Card:
     signals = signals_for(code, entry.id)
     decision = decide(signals)
     assert decision.code is code
@@ -94,17 +97,19 @@ def card(code: VerdictCode, entry: RegistryEntry = ENTRY, result_id: int = 7) ->
     wording = render(
         decision, entry=chosen, give_kind=kind, give_detail=detail, checked_on=date(2026, 12, 10)
     )
-    return Card(result_id, wording, signals, chosen, f"Please help. Send to {COPIER}")
+    return Card(result_id, wording, signals, chosen, f"Please help. Send to {COPIER}", GIVE_URL)
 
 
 class FakePipeline:
     def __init__(self, result: Card) -> None:
         self.result = result
         self.calls: list[tuple[str, tuple[str, ...]]] = []
+        self.examples: list[bool] = []
         self.files_existed: list[bool] = []
 
-    async def check(self, text: str, image_paths: tuple[str, ...]) -> Card:
+    async def check(self, text: str, image_paths: tuple[str, ...], example: bool) -> Card:
         self.calls.append((text, image_paths))
+        self.examples.append(example)
         self.files_existed.extend(Path(p).is_file() for p in image_paths)
         return self.result
 
@@ -121,6 +126,7 @@ def started() -> Iterator[TestClient]:
 
 @pytest.fixture
 def client(started: TestClient) -> Iterator[TestClient]:
+    app.state.pipeline = None
     yield started
     app.state.pipeline = None
 
@@ -336,3 +342,25 @@ def test_examples_use_only_demo_entries_and_reserved_domains() -> None:
         assert hosts <= {"example.org", "example.net", "example.com"}, path.name
         assert not BANNED.search(example["text"])
     assert sorted(p.stem for p in EXAMPLES_DIR.glob("*.json")) == ["copy", "unknown", "verified"]
+
+
+def test_an_unsaved_result_gives_through_the_link_itself(client: TestClient) -> None:
+    use(card(VerdictCode.VERIFIED_MATCH, result_id=None))
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+
+    assert f'href="{GIVE_URL}"' in html
+    assert "/give/" not in html and "Link to this result" not in html
+
+
+def test_only_the_example_buttons_mark_a_check_as_an_example(client: TestClient) -> None:
+    fake = use(card(VerdictCode.NO_MATCH))
+    client.post("/check", data={"text": "Please help"}, headers=HX)
+    client.post("/check", data={"example": "unknown"}, headers=HX)
+
+    assert fake.examples == [False, True]
+
+
+def test_the_app_starts_with_the_live_pipeline() -> None:
+    with TestClient(app):
+        assert isinstance(app.state.pipeline, LivePipeline)
+    app.state.pipeline = None
