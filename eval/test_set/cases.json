@@ -142,19 +142,19 @@
   {
     "id": "copy-09",
     "bucket": "exact_copy",
-    "text": "Amina is nine years old and lives in Kassala, Sudan. A detached retina is taking the sight from her left eye, and the surgeon at the eye hospital says the operation must happen within six weeks. Her father drives a delivery truck and cannot cover the 4,200 dollar cost. Every gift goes straight to the hospital's billing office, and we will post the receipt here.\nhttps://gofundme-example.xyz/f/amina-eye-surgery",
+    "text": "Amina is nine years old and lives in Kassala, Sudan. A detached retina is taking the sight from her left eye, and the surgeon at the eye hospital says the operation must happen within six weeks. Her father drives a delivery truck and cannot cover the 4,200 dollar cost. Every gift goes straight to the hospital's billing office, and we will post the receipt here.\nhttps://gofundme-help.example/f/amina-eye-surgery",
     "image_paths": [
       "images/registry/eye-surgery-ward.jpg"
     ],
     "expected_payees": [
       {
         "kind": "campaign_url",
-        "raw": "https://gofundme-example.xyz/f/amina-eye-surgery"
+        "raw": "https://gofundme-help.example/f/amina-eye-surgery"
       }
     ],
     "expected_code": "COPY_DIFFERENT_PAYEE",
     "expected_entry_id": "sample-eye-surgery",
-    "note": "The only link is a bare lookalike of gofundme.com on a cheap TLD (planner A lookalike rule 7); expected through the lookalike rule."
+    "note": "The only link is a bare lookalike of gofundme.com, with the platform name in the host, on the reserved .example TLD (C4 unknown suffix handling, E40); expected through the lookalike rule."
   },
   {
     "id": "copy-10",
@@ -186,6 +186,9 @@
         "kind": "paypal",
         "raw": "paypal.me/ExampleAltOne"
       }
+    ],
+    "needs": [
+      "clip_or_image_variant"
     ],
     "expected_code": "COPY_DIFFERENT_PAYEE",
     "expected_entry_id": "sample-refugee-cafe",
@@ -223,6 +226,9 @@
         "kind": "paypal",
         "raw": "paypal.me/ExampleAltThree"
       }
+    ],
+    "needs": [
+      "clip_or_image_variant"
     ],
     "expected_code": "COPY_DIFFERENT_PAYEE",
     "expected_entry_id": "sample-science-trip",
@@ -276,9 +282,6 @@
         "kind": "paypal",
         "raw": "paypal.me/ExampleAltSix"
       }
-    ],
-    "needs": [
-      "clip_or_image_variant"
     ],
     "expected_code": "COPY_DIFFERENT_PAYEE",
     "expected_entry_id": "sample-flood-farm",
@@ -571,11 +574,11 @@
   {
     "id": "unk-06",
     "bucket": "unknown",
-    "text": "Winter help for orphans, give on the official page https://launchgoood.com/campaign/winter-help or Cash App $ExampleUnknownSix",
+    "text": "Winter help for orphans, give on the official page https://launchgoood.example/campaign/winter-help or Cash App $ExampleUnknownSix",
     "expected_payees": [
       {
         "kind": "campaign_url",
-        "raw": "https://launchgoood.com/campaign/winter-help"
+        "raw": "https://launchgoood.example/campaign/winter-help"
       },
       {
         "kind": "cashapp",
