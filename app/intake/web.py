@@ -31,7 +31,7 @@ from app.pipeline import (
 from app.registry.loader import DATA_DIR, Registry
 from app.registry.models import RegistryEntry
 from app.shared.config import MissingSecretError
-from app.shared.db import DatabaseError, connect
+from app.shared.db import DatabaseError, connect, is_public_id
 from app.shared.logging import get_logger
 from app.verdict import GiveKind, VerdictCode, Wording, decide, render
 
@@ -60,12 +60,12 @@ _LOG = get_logger(__name__)
 
 @dataclass(frozen=True)
 class Card:
-    """What the card shows: a CheckResult plus the id save_check_result gave it.
+    """What the card shows: a CheckResult plus the public id save_check_result gave it.
 
-    result_id is None when saving failed; the give pill then links straight to give_url.
+    public_id is None when saving failed; the give pill then links straight to give_url.
     """
 
-    result_id: int | None
+    public_id: str | None
     wording: Wording
     signals: tuple[Signal, ...]
     entry: RegistryEntry | None
@@ -78,7 +78,7 @@ class WebPipeline(Protocol):
 
     async def check(self, text: str, image_paths: tuple[str, ...], example: bool) -> Card: ...
 
-    async def saved(self, result_id: int) -> Card | None: ...
+    async def saved(self, public_id: str) -> Card | None: ...
 
 
 class LivePipeline:
@@ -91,26 +91,26 @@ class LivePipeline:
         saved = await settle(save_check_result(result, Channel.WEB, example=example))
         if isinstance(saved, Exception):
             _LOG.error("web result not saved after %s", type(saved).__name__)
-        result_id = None if isinstance(saved, Exception) else saved
-        return Card(result_id, result.wording, result.signals, result.entry, text, result.give_url)
+        public_id = None if isinstance(saved, Exception) else saved
+        return Card(public_id, result.wording, result.signals, result.entry, text, result.give_url)
 
-    async def saved(self, result_id: int) -> Card | None:
+    async def saved(self, public_id: str) -> Card | None:
         """Re-render a saved result from its signals. The appeal text is never stored."""
         try:
             async with await connect() as conn:
                 cursor = await conn.execute(
                     "select signals, matched_entry_id, give_url, give_kind, give_detail, created_at"
-                    " from check_result where id = %s",
-                    (result_id,),
+                    " from check_result where public_id = %s",
+                    (public_id,),
                 )
                 row = await cursor.fetchone()
         except (DatabaseError, MissingSecretError) as error:
-            _LOG.error("result %d not read after %s", result_id, type(error).__name__)
+            _LOG.error("saved result not read after %s", type(error).__name__)
             return None
-        return None if row is None else saved_card(result_id, row, self.deps.registry)
+        return None if row is None else saved_card(public_id, row, self.deps.registry)
 
 
-def saved_card(result_id: int, row: Mapping[str, Any], registry: Registry) -> Card:
+def saved_card(public_id: str, row: Mapping[str, Any], registry: Registry) -> Card:
     """Re-render a check_result row. Rows saved before give_kind existed get the general label."""
     signals = tuple(Signal.model_validate(item) for item in row["signals"])
     entry = registry.get(row["matched_entry_id"] or "")
@@ -125,7 +125,7 @@ def saved_card(result_id: int, row: Mapping[str, Any], registry: Registry) -> Ca
         give_detail=detail,
         checked_on=row["created_at"].astimezone(UTC).date(),
     )
-    return Card(result_id, wording, signals, entry, "", str(row["give_url"]))
+    return Card(public_id, wording, signals, entry, "", str(row["give_url"]))
 
 
 class InputError(Exception):
@@ -187,11 +187,11 @@ async def check(
     return _page(request, "flow.html" if partial else "index.html", card=view)
 
 
-@router.get("/result/{result_id}", response_class=HTMLResponse)
-async def result(request: Request, result_id: str) -> HTMLResponse:
+@router.get("/result/{public_id}", response_class=HTMLResponse)
+async def result(request: Request, public_id: str) -> HTMLResponse:
+    """Only a random public id is looked up: a sequential number gets the 404 page (E58)."""
     pipeline: WebPipeline | None = getattr(request.app.state, "pipeline", None)
-    is_id = result_id.isascii() and result_id.isdigit()
-    card = await pipeline.saved(int(result_id)) if pipeline and is_id else None
+    card = await pipeline.saved(public_id) if pipeline and is_public_id(public_id) else None
     if card is None:
         return _page(request, "result.html", 404, card=None)
     return _page(request, "result.html", card=card_view(card, None, stored=True, truncated=False))
@@ -265,8 +265,8 @@ def card_view(
     band, icon = BANDS[card.wording.code]
     entry = card.entry
     view: dict[str, Any] = {
-        "id": card.result_id,
-        "give_href": f"/give/{card.result_id}" if card.result_id else card.give_url,
+        "id": card.public_id,
+        "give_href": f"/give/{card.public_id}" if card.public_id else card.give_url,
         "w": card.wording,
         "band": band,
         "icon": icon,

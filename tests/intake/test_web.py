@@ -86,9 +86,11 @@ def signals_for(code: VerdictCode, entry_id: str) -> tuple[Signal, ...]:
 
 
 GIVE_URL = "https://example.org/demo/give"
+# The shape secrets.token_urlsafe(12) makes: what result and give links carry (E58).
+PUBLIC = "aB3dE5fG7hJ9kL1m"
 
 
-def card(code: VerdictCode, entry: RegistryEntry = ENTRY, result_id: int | None = 7) -> Card:
+def card(code: VerdictCode, entry: RegistryEntry = ENTRY, public_id: str | None = PUBLIC) -> Card:
     signals = signals_for(code, entry.id)
     decision = decide(signals)
     assert decision.code is code
@@ -101,7 +103,7 @@ def card(code: VerdictCode, entry: RegistryEntry = ENTRY, result_id: int | None 
     wording = render(
         decision, entry=chosen, give_kind=kind, give_detail=detail, checked_on=date(2026, 12, 10)
     )
-    return Card(result_id, wording, signals, chosen, f"Please help. Send to {COPIER}", GIVE_URL)
+    return Card(public_id, wording, signals, chosen, f"Please help. Send to {COPIER}", GIVE_URL)
 
 
 class FakePipeline:
@@ -110,6 +112,7 @@ class FakePipeline:
         self.calls: list[tuple[str, tuple[str, ...]]] = []
         self.examples: list[bool] = []
         self.files_existed: list[bool] = []
+        self.looked_up: list[str] = []
 
     async def check(self, text: str, image_paths: tuple[str, ...], example: bool) -> Card:
         self.calls.append((text, image_paths))
@@ -117,8 +120,9 @@ class FakePipeline:
         self.files_existed.extend(Path(p).is_file() for p in image_paths)
         return self.result
 
-    async def saved(self, result_id: int) -> Card | None:
-        return self.result if result_id == self.result.result_id else None
+    async def saved(self, public_id: str) -> Card | None:
+        self.looked_up.append(public_id)
+        return self.result if public_id == self.result.public_id else None
 
 
 @pytest.fixture(scope="module")
@@ -177,14 +181,14 @@ def test_2_a_copy_comes_back_as_a_partial_card(client: TestClient) -> None:
     assert "<html" not in html
     for words in ("Different payment details", "THIS APPEAL", "VERIFIED ORIGINAL", COPIER):
         assert words in html
-    assert 'href="/give/7"' in html
+    assert f'href="/give/{PUBLIC}"' in html
 
 
 def test_3_without_htmx_the_full_page_holds_the_same_card(client: TestClient) -> None:
     use(card(VerdictCode.COPY_DIFFERENT_PAYEE))
     html = client.post("/check", data={"text": "Please help"}).text
 
-    assert "<html" in html and "VERIFIED ORIGINAL" in html and 'href="/give/7"' in html
+    assert "<html" in html and "VERIFIED ORIGINAL" in html and f'href="/give/{PUBLIC}"' in html
 
 
 def test_4_no_match_is_calm(client: TestClient) -> None:
@@ -262,7 +266,7 @@ def test_the_thumbnail_is_small_and_carries_no_exif(client: TestClient) -> None:
 def test_9_a_saved_result_has_the_same_headline_and_no_photo(client: TestClient) -> None:
     result = card(VerdictCode.COPY_DIFFERENT_PAYEE)
     use(result)
-    html = client.get("/result/7").text
+    html = client.get(f"/result/{PUBLIC}").text
 
     assert result.wording.headline in html
     assert "Your photo is not stored." in html
@@ -278,8 +282,8 @@ def test_10_every_card_is_clean_and_has_one_give_pill(
 
     assert not BANNED.search(html)
     pills = PILL.findall(html)
-    assert len(pills) == 1 and 'href="/give/7"' in pills[0]
-    assert html.index('href="/give/7"') < html.index('class="rows body reasons"')
+    assert len(pills) == 1 and f'href="/give/{PUBLIC}"' in pills[0]
+    assert html.index(f'href="/give/{PUBLIC}"') < html.index('class="rows body reasons"')
 
 
 def test_11_the_copy_example_shows_the_demo_tag(client: TestClient) -> None:
@@ -314,11 +318,23 @@ def test_page_text_has_no_banned_word() -> None:
 
 
 def test_12_an_unknown_result_is_404(client: TestClient) -> None:
-    use(card(VerdictCode.NO_MATCH))
-    response = client.get("/result/999999")
+    fake = use(card(VerdictCode.NO_MATCH))
+    response = client.get("/result/zZ9yY8xX7wW6vV5u")
 
     assert response.status_code == 404
     assert "We could not find that result." in response.text
+    assert fake.looked_up == ["zZ9yY8xX7wW6vV5u"]
+
+
+@pytest.mark.parametrize("walked", ["1", "2", "7", "999999"])
+def test_a_sequential_number_is_never_looked_up(client: TestClient, walked: str) -> None:
+    """E58: before public ids, /result/1, /result/2 and on read other donors' results."""
+    fake = use(card(VerdictCode.NO_MATCH))
+    response = client.get(f"/result/{walked}")
+
+    assert response.status_code == 404 and "text/html" in response.headers["content-type"]
+    assert "We could not find that result." in response.text
+    assert fake.looked_up == []
 
 
 def test_long_text_is_cut_and_the_card_says_so(client: TestClient) -> None:
@@ -352,7 +368,7 @@ def test_examples_use_only_demo_entries_and_reserved_domains() -> None:
 
 
 def test_an_unsaved_result_gives_through_the_link_itself(client: TestClient) -> None:
-    use(card(VerdictCode.VERIFIED_MATCH, result_id=None))
+    use(card(VerdictCode.VERIFIED_MATCH, public_id=None))
     html = client.post("/check", data={"text": "Please help"}, headers=HX).text
 
     assert f'href="{GIVE_URL}"' in html
@@ -390,14 +406,14 @@ def saved_row(shown: Card, give_kind: str | None) -> dict[str, object]:
 
 def test_a_saved_row_renders_the_card_it_was_saved_from() -> None:
     shown = card(VerdictCode.VERIFIED_MATCH, entry=DEMO)
-    again = saved_card(7, saved_row(shown, "original_page"), load_registry())
+    again = saved_card(PUBLIC, saved_row(shown, "original_page"), load_registry())
 
     assert again.wording == shown.wording and again.give_url == GIVE_URL
 
 
 def test_a_row_saved_before_give_kind_gets_the_general_give_label() -> None:
     shown = card(VerdictCode.VERIFIED_MATCH, entry=DEMO)
-    again = saved_card(7, saved_row(shown, None), load_registry())
+    again = saved_card(PUBLIC, saved_row(shown, None), load_registry())
 
     assert again.wording.headline == shown.wording.headline
     assert again.wording.give_subline == GENERAL_FALLBACK.detail
@@ -405,7 +421,7 @@ def test_a_row_saved_before_give_kind_gets_the_general_give_label() -> None:
 
 def test_the_different_tag_needs_a_payee(client: TestClient) -> None:
     shown = card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO)
-    use(Card(7, shown.wording, shown.signals[:1], DEMO, "Please help", GIVE_URL))
+    use(Card(PUBLIC, shown.wording, shown.signals[:1], DEMO, "Please help", GIVE_URL))
     html = client.post("/check", data={"text": "Please help"}, headers=HX).text
 
     assert "Not found in the message" in html and "Different</span>" not in html
@@ -436,15 +452,22 @@ def test_on_the_card_the_give_pill_comes_before_the_comparison(client: TestClien
 
     assert (
         html.index('class="heading-2"')
-        < html.index('href="/give/7"')
+        < html.index(f'href="/give/{PUBLIC}"')
         < html.index('class="compare"')
     )
 
 
-def test_a_result_id_that_is_not_a_number_gets_the_not_found_page(client: TestClient) -> None:
-    response = client.get("/result/abc")
+@pytest.mark.parametrize(
+    "not_an_id", ["abc", PUBLIC + "x", PUBLIC[:-1] + "!", PUBLIC[:-1] + "\u00e9"]
+)
+def test_a_result_id_of_another_shape_gets_the_not_found_page(
+    client: TestClient, not_an_id: str
+) -> None:
+    fake = use(card(VerdictCode.NO_MATCH))
+    response = client.get(f"/result/{not_an_id}")
 
     assert response.status_code == 404 and "text/html" in response.headers["content-type"]
+    assert fake.looked_up == []
 
 
 @pytest.mark.anyio
@@ -456,4 +479,19 @@ async def test_a_result_with_no_database_set_up_is_not_found(
 
     monkeypatch.setattr(web, "connect", no_database)
 
-    assert started and await LivePipeline(app.state.deps).saved(7) is None
+    assert started and await LivePipeline(app.state.deps).saved(PUBLIC) is None
+
+
+def test_a_result_page_with_no_database_set_up_is_the_not_found_page(
+    started: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MissingSecretError is not a DatabaseError: without DATABASE_URL this was a 500."""
+
+    async def no_database() -> None:
+        raise MissingSecretError("database_url")
+
+    monkeypatch.setattr(web, "connect", no_database)
+    response = started.get(f"/result/{PUBLIC}")
+
+    assert response.status_code == 404 and "text/html" in response.headers["content-type"]
+    assert "We could not find that result." in response.text

@@ -17,8 +17,8 @@ async def test_a_saved_result_renders_the_same_card_without_the_appeal_text() ->
     live = LivePipeline(deps)
 
     card = await live.check("Please help.", (), example=True)
-    assert card.result_id is not None
-    saved = await live.saved(card.result_id)
+    assert card.public_id is not None
+    saved = await live.saved(card.public_id)
 
     assert saved is not None
     # The footer's date is the row's created_at, while these deps fix today at 2026-12-10.
@@ -35,4 +35,4 @@ async def test_an_unknown_id_has_no_saved_result() -> None:
         await create_schema(conn)
         await conn.commit()
 
-    assert await LivePipeline(deps).saved(2**62) is None
+    assert await LivePipeline(deps).saved("zZ9yY8xX7wW6vV5u") is None

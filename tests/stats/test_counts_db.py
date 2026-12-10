@@ -77,7 +77,7 @@ async def test_2_verified_counts_both_codes_and_give_taps_are_summed() -> None:
         result(VerdictCode.VERIFIED_MATCH_GIVE_VIA_ORIGINAL, REAL.id), Channel.WEB
     )
     async with await connect() as conn:
-        await conn.execute("update check_result set give_taps = 3 where id = %s", (tapped,))
+        await conn.execute("update check_result set give_taps = 3 where public_id = %s", (tapped,))
         await conn.commit()
 
     counts = await read_counts()
@@ -107,12 +107,15 @@ async def test_12_an_example_submission_is_saved_as_one() -> None:
 
     async with await connect() as conn:
         cursor = await conn.execute(
-            "select r.id, a.example from check_result r join appeal a on a.id = r.appeal_id"
-            " order by r.id"
+            "select r.public_id, a.example from check_result r"
+            " join appeal a on a.id = r.appeal_id order by r.id"
         )
         rows = await cursor.fetchall()
 
-    assert [(row["id"], row["example"]) for row in rows] == [(example_id, True), (real_id, False)]
+    assert [(row["public_id"], row["example"]) for row in rows] == [
+        (example_id, True),
+        (real_id, False),
+    ]
 
 
 async def test_create_schema_adds_example_to_an_older_appeal_table() -> None:
