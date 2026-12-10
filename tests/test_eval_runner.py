@@ -187,7 +187,7 @@ def test_a_missed_copy_waiting_on_an_unbuilt_check_is_pending(
     assert run_eval.main(runner_that_changes(NEEDS_CLIP, MISSED), frozenset({CLIP})) == 0
     out = capsys.readouterr().out
     assert f"pending: {NEEDS_CLIP.id}: expected" in out
-    assert "pending: 1 missed copies wait on checks not built yet (clip_or_image_variant)" in out
+    assert "pending: 1 cases wait on checks not built yet (clip_or_image_variant)" in out
 
 
 def test_the_same_missed_copy_fails_once_the_check_is_built() -> None:
@@ -198,6 +198,18 @@ def test_an_unbuilt_check_that_the_case_does_not_need_changes_nothing() -> None:
     assert Need.CHARITY_CHECK not in NEEDS_CLIP.needs
     unbuilt = frozenset({Need.CHARITY_CHECK})
     assert run_eval.main(runner_that_changes(NEEDS_CLIP, MISSED), unbuilt) == 1
+
+
+def test_a_charity_case_with_no_match_is_pending_while_the_charity_check_is_unbuilt(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    charity = next(case for case in load_cases() if Need.CHARITY_CHECK in case.needs)
+    missed = run_eval.Got(code=VerdictCode.NO_MATCH, entry_id=None)
+
+    assert run_eval.main(runner_that_changes(charity, missed), frozenset({Need.CHARITY_CHECK})) == 0
+    out = capsys.readouterr().out
+    assert f"pending: {charity.id}: expected" in out
+    assert "(charity_check)" in out
 
 
 @pytest.mark.parametrize("code", [VerdictCode.VERIFIED_MATCH, VerdictCode.COPY_DIFFERENT_PAYEE])

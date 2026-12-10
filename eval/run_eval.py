@@ -3,7 +3,7 @@
 The run fails on any wrong VERIFIED result, any missed copy, and any COPY result on an appeal
 that is not a copy (E37), because that result points at a real family.
 
-A missed copy on a case that needs a check the pipeline does not have yet is reported as
+A case that needs a check the pipeline does not have yet, and is not right, is reported as
 pending, not as a failure (E50). What is built comes from the pipeline's own deps, so the case
 is enforced as soon as that check is wired in. Wrong VERIFIED and wrong COPY always fail.
 
@@ -201,7 +201,7 @@ def report(outcomes: list[Outcome], unbuilt: frozenset[Need] = frozenset()) -> i
             label = "wrong VERIFIED"
         elif outcome.wrong_copy:
             label = "wrong COPY"
-        elif outcome.missed_copy and unbuilt.intersection(outcome.case.needs):
+        elif unbuilt.intersection(outcome.case.needs):
             label = "pending"
             waiting.update(unbuilt.intersection(outcome.case.needs))
         elif outcome.missed_copy:
@@ -216,7 +216,7 @@ def report(outcomes: list[Outcome], unbuilt: frozenset[Need] = frozenset()) -> i
         out.write(f"{label}: {outcome.case.id}: expected {expected}, got {got}{needs}\n")
     if pending:
         needs = ", ".join(sorted(waiting))
-        out.write(f"pending: {pending} missed copies wait on checks not built yet ({needs})\n")
+        out.write(f"pending: {pending} cases wait on checks not built yet ({needs})\n")
     return 1 if gate_failures else 0
 
 

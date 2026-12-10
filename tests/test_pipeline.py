@@ -13,6 +13,7 @@ import pytest
 from numpy.typing import NDArray
 from PIL import Image
 
+from app import pipeline
 from app.checks.signals import CheckName, EvidenceValue, Outcome, Signal
 from app.extract.schema import Extracted
 from app.give.router import GENERAL_FALLBACK
@@ -365,3 +366,27 @@ def test_charity_is_bound_exactly_when_the_stub_is_replaced() -> None:
     deps = make_deps()
     bound = make_deps(charity=gives(sig(CH, NI)))
     assert (deps.charity_bound, bound.charity_bound) == (False, True)
+
+
+async def test_a_regex_extractor_that_raises_still_checks_the_bare_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken(text: str) -> Extracted:
+        raise ValueError("regex broke")
+
+    monkeypatch.setattr(pipeline, "extract_regex", broken)
+    result = await run(make_deps(), "Please help the family.")
+    assert result.extracted == Extracted(text="Please help the family.")
+    assert result.extractor == "regex"
+    assert result.give_url.startswith("https://")
+
+
+async def test_a_clock_that_raises_still_gives_the_safe_result() -> None:
+    def broken_clock() -> date:
+        raise OSError("clock broke")
+
+    deps = replace(make_deps(), today=broken_clock)
+    result = await run(deps)
+    assert result.code is VerdictCode.NO_MATCH
+    assert result.give_url == GENERAL_FALLBACK.url
+    assert result.checked_on == pipeline.utc_today()

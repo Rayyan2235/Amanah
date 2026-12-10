@@ -170,11 +170,15 @@ async def check_appeal(appeal: Appeal, deps: PipelineDeps) -> CheckResult:
     extracted = Extracted(text=appeal.text, image_paths=appeal.image_paths)
     extractor: Literal["llm", "regex"] = "regex"
     try:
-        extracted, extractor = await _extract(appeal, deps, budget(deps.extract_budget_s))
+        got = await _settle(_extract(appeal, deps, budget(deps.extract_budget_s)))
+        if isinstance(got, Exception):
+            _LOG.error("extraction failed with %s, checking the bare text", type(got).__name__)
+        else:
+            extracted, extractor = got
         checked = await _settle(_check(appeal, extracted, extractor, deps, budget, start))
         if isinstance(checked, Exception):
             _LOG.error("pipeline fell back to a safe result after %s", type(checked).__name__)
-            checked = _safe_result(extracted, extractor, deps, start)
+            checked = await _safe_result(extracted, extractor, deps, start)
         result = checked
     finally:
         for path in appeal.image_paths:
@@ -273,7 +277,7 @@ async def _check(
         appeal_text=extracted.text,
         today=deps.today(),
     )
-    return _result(decision, signals, decided, link, extracted, extractor, deps, start)
+    return _result(decision, signals, decided, link, extracted, extractor, deps.today(), start)
 
 
 def _bind(check: TextCheck, extracted: Extracted) -> Callable[[], Awaitable[Signal]]:
@@ -319,12 +323,19 @@ def _timed_out(name: CheckName, error: str) -> Signal:
     )
 
 
-def _safe_result(
+async def _safe_result(
     extracted: Extracted, extractor: Literal["llm", "regex"], deps: PipelineDeps, start: float
 ) -> CheckResult:
     signals = tuple(_timed_out(name, "exception") for name in CheckName)
+
+    async def deps_today() -> date:
+        return deps.today()
+
+    today = await _settle(deps_today())
+    if isinstance(today, Exception):
+        today = utc_today()
     return _result(
-        decide(signals), signals, None, GENERAL_FALLBACK, extracted, extractor, deps, start
+        decide(signals), signals, None, GENERAL_FALLBACK, extracted, extractor, today, start
     )
 
 
@@ -335,10 +346,9 @@ def _result(
     link: GiveLink,
     extracted: Extracted,
     extractor: Literal["llm", "regex"],
-    deps: PipelineDeps,
+    today: date,
     start: float,
 ) -> CheckResult:
-    today = deps.today()
     give_kind = GiveKind(link.kind)
     return CheckResult(
         code=decision.code,
