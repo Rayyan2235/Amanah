@@ -18,14 +18,14 @@ from typing import Literal, Protocol
 import numpy as np
 from numpy.typing import NDArray
 from PIL import Image
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.checks.image import build_image_index, check_image
 from app.checks.link import check_link
 from app.checks.payee import check_payee
 from app.checks.signals import CheckName, Outcome, Signal
 from app.checks.story import build_story_index, check_story
-from app.extract.llm import build_llm_extractor
+from app.extract.llm import MAX_IMAGES, build_llm_extractor
 from app.extract.regex import extract_regex
 from app.extract.schema import Extracted
 from app.give.router import GENERAL_FALLBACK, GiveLink, route
@@ -63,7 +63,9 @@ class Appeal(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     text: str = ""
-    image_paths: tuple[str, ...] = ()
+    # The LLM reads at most MAX_IMAGES; an unread screenshot must never count as read (E30), so
+    # the caller is refused here. check_appeal itself never raises.
+    image_paths: tuple[str, ...] = Field(default=(), max_length=MAX_IMAGES)
     channel: Channel
 
 
