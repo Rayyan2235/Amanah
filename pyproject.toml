@@ -5,20 +5,23 @@ description = "Donation appeal checker: matches an appeal against verified fundr
 requires-python = ">=3.12"
 dependencies = [
     "fastapi",
+    "httpx2>=2.18.1",
     "imagehash>=4.3.2",
     "pillow>=13.0.0",
+    "psycopg[binary]>=3.3.10",
     "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
     "uvicorn[standard]",
 ]
 
 [dependency-groups]
 dev = [
-    "httpx",
     "import-linter",
     "pre-commit",
     "pyright",
     "pytest",
     "ruff",
+    "scikit-image>=0.26.0",
 ]
 
 [build-system]
@@ -37,6 +40,8 @@ extend-select = ["E", "F", "I", "B", "UP", "T20", "TID251"]
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "requests".msg = "Use app.shared.http. It adds timeouts and retries."
 "httpx".msg = "Use app.shared.http. It adds timeouts and retries."
+"httpx2".msg = "Use app.shared.http. It adds timeouts and retries, and fetch_public guards links from strangers."
+"psycopg".msg = "Use app.shared.db. One place opens connections and owns schema.sql."
 "openai".msg = "Only app/extract/llm.py talks to the LLM. The verdict is decided by code."
 "anthropic".msg = "Only app/extract/llm.py talks to the LLM. The verdict is decided by code."
 "os.environ".msg = "Read settings from app.shared.config."
@@ -44,6 +49,8 @@ extend-select = ["E", "F", "I", "B", "UP", "T20", "TID251"]
 
 [tool.ruff.lint.per-file-ignores]
 "app/shared/http.py" = ["TID251"]
+"app/shared/db.py" = ["TID251"]
+"tests/shared/test_http.py" = ["TID251"]
 "app/shared/config.py" = ["TID251"]
 "app/extract/llm.py" = ["TID251"]
 
@@ -56,3 +63,5 @@ enableTypeIgnoreComments = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--strict-markers -m 'not db'"
+markers = ["db: needs Postgres at DATABASE_URL; run with pytest -m db (CI runs it)"]
