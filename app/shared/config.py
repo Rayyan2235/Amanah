@@ -16,6 +16,10 @@ SecretName = Literal[
 SECRET_NAMES: tuple[SecretName, ...] = get_args(SecretName)
 
 
+CLIP_MODEL_REPO = "Xenova/clip-vit-base-patch32"
+CLIP_MODEL_REVISION = "6b7c523703ae26e39be4b03774966f8571c7f523"
+
+
 class MissingSecretError(RuntimeError):
     pass
 
