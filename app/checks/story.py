@@ -15,9 +15,9 @@ from app.registry.models import RegistryEntry
 
 GRAM = 5
 MIN_CHARS = 150
-# Tuned on the eval set plus the shipped registry: halfway between the lowest copy (0.945)
-# and the highest non copy (0.510), rounded to 0.05. Frozen Thursday.
-MATCH_MIN = 0.75
+# Tuned on built copies of the 38 real rows, never the eval (E46): halfway between the lowest
+# copy (0.870) and the highest non copy (0.490), rounded to 0.05. Frozen Thursday.
+MATCH_MIN = 0.70
 NAME_MATCH_MIN = 0.40
 NAME_RATIO_MIN = 90
 # Reverse containment only while the appeal is at most this many times the stored story:
@@ -108,6 +108,17 @@ def _score(appeal: _Appeal, story: _Story, index: StoryIndex) -> float:
     return max(forward, shared / story.weight)
 
 
+def _scores(normalized: str, index: StoryIndex) -> list[tuple[float, _Story]]:
+    grams = shingles(normalized)
+    appeal = _Appeal(len(normalized), grams, index.weight(grams))
+    return [(_score(appeal, story, index), story) for story in index.stories]
+
+
+def story_scores(text: str, index: StoryIndex) -> dict[str, float]:
+    """The score against every stored story, by entry id, with no length minimum. For tuning."""
+    return {story.entry_id: score for score, story in _scores(normalize(text), index)}
+
+
 def _best_name(names: Sequence[str], story: _Story) -> tuple[str | None, float | None]:
     best: tuple[str | None, float | None] = (None, None)
     for name in names:
@@ -126,12 +137,7 @@ def check_story(extracted: Extracted, index: StoryIndex) -> Signal:
         return _signal(
             Outcome.NO_INPUT, "The appeal has too little text to compare.", None, None, len(text)
         )
-    grams = shingles(text)
-    appeal = _Appeal(len(text), grams, index.weight(grams))
-    ranked = sorted(
-        ((_score(appeal, story, index), story) for story in index.stories),
-        key=lambda pair: (-pair[0], pair[1].entry_id),
-    )
+    ranked = sorted(_scores(text, index), key=lambda pair: (-pair[0], pair[1].entry_id))
     if not ranked:
         reason = NO_MATCH
         return _signal(Outcome.NOT_MATCHED, reason, None, 0.0, len(text))

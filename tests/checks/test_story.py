@@ -6,7 +6,14 @@ from functools import cache
 import pytest
 
 from app.checks.signals import CheckName, Outcome, Signal
-from app.checks.story import StoryIndex, build_story_index, check_story, normalize
+from app.checks.story import (
+    MATCH_MIN,
+    StoryIndex,
+    build_story_index,
+    check_story,
+    normalize,
+    story_scores,
+)
 from app.extract.schema import Extracted
 from app.registry.loader import load_registry
 from app.registry.models import RegistryEntry
@@ -180,7 +187,7 @@ def test_7_a_paraphrase_matches_only_when_the_child_s_name_agrees() -> None:
     with_name = check(PARAPHRASE, "Ahmed Al-Masri")
     without = check(PARAPHRASE)
 
-    assert without.score is not None and 0.40 <= without.score < 0.75
+    assert without.score is not None and 0.40 <= without.score < MATCH_MIN
     assert (without.outcome, without.entry_id) == (Outcome.NOT_MATCHED, "test-ahmed")
     assert (with_name.outcome, with_name.entry_id) == (Outcome.MATCHED, "test-ahmed")
     assert with_name.evidence["name_matched"] == "Ahmed Al-Masri"
@@ -237,7 +244,7 @@ def test_evidence_records_the_runner_up_and_the_threshold() -> None:
 
     assert signal.evidence["appeal_chars"] == len(normalize(sample_story("sample-eye-surgery")))
     assert isinstance(signal.evidence["second_score"], float)
-    assert signal.evidence["threshold"] == 0.75
+    assert signal.evidence["threshold"] == 0.70
 
 
 @pytest.mark.parametrize("names", [(), ("Someone Else",)])
@@ -260,3 +267,78 @@ def test_eval_copies_match_their_entry_and_nothing_else_matches(case: EvalCase) 
         assert (signal.outcome, signal.entry_id) == (Outcome.MATCHED, case.expected_entry_id)
     else:
         assert signal.outcome is Outcome.NOT_MATCHED
+
+
+# Tuning set (E46): built copies of the 38 seeded real rows, never the eval cases.
+GENERIC = (
+    (
+        "Please donate whatever you can. Any amount helps, no matter how small. Please share "
+        "this with your friends and family. May Allah reward you for your generosity. Every "
+        "donation makes a difference and we are so grateful for your support in this time."
+    ),
+    (
+        "Families are suffering and they need our help now more than ever. Your donation will "
+        "provide food, clean water, shelter and medical care to those who have lost everything. "
+        "Together we can make a difference. Give today and share this appeal with everyone."
+    ),
+    (
+        "This Ramadan, please remember those in need. Your zakat and sadaqah can change a life. "
+        "We are a small team of volunteers and every penny goes to the people on the ground. "
+        "Thank you for your kindness, and may your fast be accepted."
+    ),
+)
+
+
+@cache
+def real_rows() -> tuple[RegistryEntry, ...]:
+    return tuple(e for e in load_registry() if not e.id.startswith("demo-"))
+
+
+@cache
+def real_index() -> StoryIndex:
+    return build_story_index(real_rows())
+
+
+def built_copies(story: str) -> dict[str, str]:
+    parts = [p for p in re.split(r"(?<=[.!?])\s+|\n+", story.strip()) if p]
+    half = story[: story.rfind(" ", 0, len(story) // 2)]
+    return {
+        "first half": half,
+        "reordered": " ".join(reversed(parts)),
+        "payee swapped": f"Please share!! {story}\n\nDonate here: paypal.me/ExampleTuningCopy",
+        "typos": typo(story, 10),
+    }
+
+
+@cache
+def tuning_scores() -> tuple[list[tuple[float, str]], list[tuple[float, str]]]:
+    """Copy scores against their own entry, and non copy scores for every other pair."""
+    copies: list[tuple[float, str]] = []
+    others: list[tuple[float, str]] = []
+    for row in real_rows():
+        for kind, text in built_copies(row.story_text).items():
+            copies.append((story_scores(text, real_index())[row.id], f"{row.id} {kind}"))
+        scores = story_scores(row.story_text, real_index())
+        others.extend((v, f"{row.id} vs {k}") for k, v in scores.items() if k != row.id)
+    for i, text in enumerate(GENERIC):
+        others.extend(
+            (v, f"generic {i} vs {k}") for k, v in story_scores(text, real_index()).items()
+        )
+    return sorted(copies), sorted(others, reverse=True)
+
+
+def test_the_threshold_is_halfway_between_built_copies_and_non_copies() -> None:
+    copies, others = tuning_scores()
+    lowest, highest = copies[0][0], others[0][0]
+
+    assert len(real_rows()) == 38
+    assert lowest - highest >= 0.15, (copies[:3], others[:3])
+    assert round((lowest + highest) / 2 * 20) / 20 == MATCH_MIN
+
+
+@pytest.mark.parametrize("row", real_rows(), ids=lambda row: row.id)
+def test_every_built_copy_of_a_real_row_matches_its_entry(row: RegistryEntry) -> None:
+    for kind, text in built_copies(row.story_text).items():
+        signal = check_story(Extracted(text=text), real_index())
+
+        assert (signal.outcome, signal.entry_id) == (Outcome.MATCHED, row.id), kind
