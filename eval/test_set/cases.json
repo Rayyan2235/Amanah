@@ -182,9 +182,6 @@
         "raw": "paypal.me/ExampleAltOne"
       }
     ],
-    "needs": [
-      "clip_or_image_variant"
-    ],
     "expected_code": "COPY_DIFFERENT_PAYEE",
     "expected_entry_id": "sample-refugee-cafe",
     "note": "Photo cropped to the centre 75 percent; pHash alone is expected to miss it."
@@ -221,9 +218,6 @@
         "kind": "paypal",
         "raw": "paypal.me/ExampleAltThree"
       }
-    ],
-    "needs": [
-      "clip_or_image_variant"
     ],
     "expected_code": "COPY_DIFFERENT_PAYEE",
     "expected_entry_id": "sample-science-trip",
@@ -277,6 +271,9 @@
         "kind": "paypal",
         "raw": "paypal.me/ExampleAltSix"
       }
+    ],
+    "needs": [
+      "clip_or_image_variant"
     ],
     "expected_code": "COPY_DIFFERENT_PAYEE",
     "expected_entry_id": "sample-flood-farm",
