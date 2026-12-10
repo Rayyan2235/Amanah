@@ -136,8 +136,8 @@ class FakePipeline:
         return self.result
 
 
-async def saved(result: CheckResult, channel: Channel) -> int:
-    return 7
+async def saved(result: CheckResult, channel: Channel) -> str:
+    return "aB3dE5fG7hJ9kL1m"
 
 
 def job(images: int = 1, job_id: int = 1) -> Job:
@@ -170,7 +170,7 @@ async def test_9_a_job_gets_its_card_and_ends_done_with_nothing_kept() -> None:
 async def test_9b_the_card_is_sent_when_saving_the_result_fails() -> None:
     twilio, jobs, check = FakeTwilio(), FakeJobs(queued=[job()]), FakePipeline()
 
-    async def save_fails(result: CheckResult, channel: Channel) -> int:
+    async def save_fails(result: CheckResult, channel: Channel) -> str:
         raise OSError("database down")
 
     await Worker(jobs, twilio, check, save_fails).run_one()

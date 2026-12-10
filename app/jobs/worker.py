@@ -43,7 +43,7 @@ TASKS = 2
 _LOG = get_logger(__name__)
 
 CheckCall = Callable[[Appeal], Awaitable[CheckResult]]
-SaveCall = Callable[[CheckResult, Channel], Awaitable[int]]
+SaveCall = Callable[[CheckResult, Channel], Awaitable[str]]
 
 
 @dataclass(frozen=True)

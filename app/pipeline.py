@@ -33,7 +33,7 @@ from app.give.router import GENERAL_FALLBACK, GiveLink, route
 from app.registry.loader import DATA_DIR, Registry
 from app.registry.models import RegistryEntry
 from app.shared.config import Settings
-from app.shared.db import connect
+from app.shared.db import connect, new_public_id
 from app.shared.http import HttpClient, PublicHttp
 from app.shared.logging import get_logger
 from app.verdict import Decision, GiveKind, VerdictCode, Wording, decide, pick_entry, render
@@ -198,8 +198,8 @@ async def check_appeal(appeal: Appeal, deps: PipelineDeps) -> CheckResult:
     return result
 
 
-async def save_check_result(result: CheckResult, channel: Channel, *, example: bool = False) -> int:
-    """Write one appeal row and one check_result row; return the check_result id.
+async def save_check_result(result: CheckResult, channel: Channel, *, example: bool = False) -> str:
+    """Write one appeal row and one check_result row; return the result's random public id.
 
     example is True for the web page's example buttons, which the stats page leaves out.
     """
@@ -213,9 +213,11 @@ async def save_check_result(result: CheckResult, channel: Channel, *, example: b
             raise RuntimeError("the appeal insert returned no id")
         cursor = await conn.execute(
             "insert into check_result"
-            " (appeal_id, signals, verdict, matched_entry_id, give_url, give_kind, give_detail,"
-            " ms_taken) values (%s, %s::jsonb, %s, %s, %s, %s, %s, %s) returning id",
+            " (public_id, appeal_id, signals, verdict, matched_entry_id, give_url, give_kind,"
+            " give_detail, ms_taken) values (%s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s)"
+            " returning public_id",
             (
+                new_public_id(),
                 appeal_row["id"],
                 json.dumps([signal.model_dump(mode="json") for signal in result.signals]),
                 result.code.value,
@@ -230,7 +232,7 @@ async def save_check_result(result: CheckResult, channel: Channel, *, example: b
         await conn.commit()
     if result_row is None:
         raise RuntimeError("the check_result insert returned no id")
-    return int(result_row["id"])
+    return str(result_row["public_id"])
 
 
 async def _extract(
