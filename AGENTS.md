@@ -8,6 +8,8 @@ Run this before calling anything done. The pre commit hook runs the same command
 uv run bash -c "ruff check --ignore-noqa . && ruff format --check . && lint-imports && pyright && pytest -q && python eval/run_eval.py"
 ```
 
+The gate needs the pinned CLIP model in `models/clip/`, which git ignores. A new worktree has none, so copy that folder from a worktree that has it, then run `uv run python -m scripts.fetch_clip_model`: it checks the file's SHA-256 and downloads nothing when it matches. With no copy to hand, the same command downloads the 89 MB file, so ask first.
+
 Never weaken a rule. A disabled lint rule, a skipped test, a `# type: ignore` or a loosened threshold means the task is not done. The gate enforces this: `# noqa` is ignored, `# type: ignore` is ignored, and a skipped or xfail test fails.
 
 ## Skills
