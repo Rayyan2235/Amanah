@@ -14,6 +14,8 @@ SCHEMA_SQL = Path(__file__).with_name("schema.sql")
 Connection = psycopg.AsyncConnection[DictRow]
 # What a failed query or connection raises; callers outside this module catch it by this name.
 DatabaseError = psycopg.Error
+# A unique index refused a row: a duplicate rather than a fault.
+UniqueViolation = psycopg.errors.UniqueViolation
 
 # A result's public id: 96 random bits, so result and give links cannot be walked by number (E58).
 _PUBLIC_ID = re.compile(r"[A-Za-z0-9_-]{16}")

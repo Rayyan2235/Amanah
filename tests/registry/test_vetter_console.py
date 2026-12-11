@@ -26,6 +26,7 @@ from app.registry.vetter import (
     COOKIE,
     LOCK_AFTER,
     Candidate,
+    IdTaken,
     LoginGuard,
     QueuedPayee,
     QueueRow,
@@ -118,6 +119,11 @@ class Reloads:
         return self.works
 
 
+async def nobody(text: str) -> str | None:
+    """A story owner for tests about other things: no entry tells any story."""
+    return None
+
+
 class Clock:
     def __init__(self) -> None:
         self.now = NOW.timestamp()
@@ -136,7 +142,9 @@ def console(
     app = FastAPI()
     tick = clock or Clock()
     guard = LoginGuard(clock=tick)
-    app.include_router(build_router(reload or Reloads(), store, guard=guard, clock=tick))
+    app.include_router(
+        build_router(reload or Reloads(), store, story_owner=nobody, guard=guard, clock=tick)
+    )
     app.dependency_overrides[get_settings] = lambda: Settings(admin_token=SecretStr(token))
     return TestClient(app, follow_redirects=False)
 
@@ -508,32 +516,133 @@ class CampaignHttp:
 DONE_APPEAL = f"{STORY} Give at {CAMPAIGN} or {PAYPAL}"
 
 
-def test_11_done_an_approved_appeal_matches_on_the_next_check_with_no_restart() -> None:
-    """The done test, with a fake store; test_vetter_db.py runs it on Postgres."""
+def done_console() -> tuple[LiveDeps, FakeStore, TestClient]:
+    """The console wired as main.py wires it: real checks on the files, a fake store."""
     settings = Settings(llm_api_key=SecretStr(""), admin_token=SecretStr(TOKEN))
     files = load_registry()
     build = partial(build_deps, settings, http=CampaignHttp())
     live = LiveDeps(build(files), build)
-    appeal = Appeal(text=DONE_APPEAL, channel=Channel.WEB)
-    before = asyncio.run(live.check(appeal))
-    found = vetter_candidate(before, Channel.WEB, example=False, public_id="aB3dE5fG7hJ9kL1m")
-    assert before.code is VerdictCode.NO_MATCH and found is not None
-    store = FakeStore(QueueRow(id=1, status="pending", created_at=NOW, evidence=found))
+    store = FakeStore()
 
     async def reload() -> bool:
         await live.swap(Registry([*files, *store.entries.values()]))
         return True
 
     app = FastAPI()
-    app.include_router(build_router(reload, store, clock=Clock()))
+    app.include_router(build_router(reload, store, story_owner=live.story_owner, clock=Clock()))
     app.dependency_overrides[get_settings] = lambda: settings
-    client = TestClient(app, follow_redirects=False)
+    return live, store, TestClient(app, follow_redirects=False)
+
+
+def queue_done_appeal(live: LiveDeps, store: FakeStore, *queue_ids: int) -> Candidate:
+    before = asyncio.run(live.check(Appeal(text=DONE_APPEAL, channel=Channel.WEB)))
+    found = vetter_candidate(before, Channel.WEB, example=False, public_id="aB3dE5fG7hJ9kL1m")
+    assert before.code is VerdictCode.NO_MATCH and found is not None
+    for queue_id in queue_ids:
+        store.rows[queue_id] = QueueRow(
+            id=queue_id, status="pending", created_at=NOW, evidence=found
+        )
+    return found
+
+
+MATCHED = (VerdictCode.VERIFIED_MATCH, VerdictCode.VERIFIED_MATCH_GIVE_VIA_ORIGINAL)
+
+
+def test_11_done_an_approved_appeal_matches_on_the_next_check_with_no_restart() -> None:
+    """The done test, with a fake store; test_vetter_db.py runs it on Postgres."""
+    live, store, client = done_console()
+    found = queue_done_appeal(live, store, 1)
     ticked = ["official", *(str(n) for n in range(len(found.payees)))]
     form = approve_form(story_text=found.story_text, payee=ticked)
     response = client.post("/vetter/1/approve", data=form, headers=signed_in(client))
     assert response.headers["location"] == "/vetter?note=approved"
 
-    after = asyncio.run(live.check(appeal))
+    after = asyncio.run(live.check(Appeal(text=DONE_APPEAL, channel=Channel.WEB)))
 
-    assert after.code in (VerdictCode.VERIFIED_MATCH, VerdictCode.VERIFIED_MATCH_GIVE_VIA_ORIGINAL)
+    assert after.code in MATCHED
     assert after.entry is not None and after.entry.id.startswith("vet-")
+
+
+def test_17_a_story_an_entry_already_tells_is_refused_and_that_entry_keeps_matching() -> None:
+    """Two entries telling one story would turn the real fundraiser's matches into no match."""
+    live, store, client = done_console()
+    found = queue_done_appeal(live, store, 1, 2, 3)
+    flood = load_registry().get("gfm-disaster-flood-fund-2026")
+    assert flood is not None
+    headers = signed_in(client)
+    ticked = ["official", "0", "1"]
+
+    first = client.post(
+        "/vetter/1/approve",
+        data=approve_form(story_text=found.story_text, payee=ticked),
+        headers=headers,
+    )
+    copies_row = client.post(
+        "/vetter/2/approve",
+        data=approve_form(name="Help Ahmed again", story_text=found.story_text),
+        headers=headers,
+    )
+    copies_file = client.post(
+        "/vetter/3/approve", data=approve_form(story_text=flood.story_text), headers=headers
+    )
+    after = asyncio.run(live.check(Appeal(text=DONE_APPEAL, channel=Channel.WEB)))
+
+    assert first.status_code == 303
+    assert copies_row.status_code == 422
+    assert (
+        "This story already matches Help Ahmed rebuild. If this page copies it, reject it."
+        in text_of(copies_row.text)
+    )
+    assert copies_file.status_code == 422
+    assert f"This story already matches {flood.name}." in text_of(copies_file.text)
+    assert list(store.entries) == [1]
+    assert store.rows[2].status == store.rows[3].status == "pending"
+    assert after.code in MATCHED
+    assert after.entry is not None and after.entry.id == store.entries[1].id
+
+
+class TakenStore(FakeStore):
+    """Another approval took the entry id between the free_id check and the insert."""
+
+    async def approve(self, queue_id: int, entry: RegistryEntry) -> bool:
+        raise IdTaken(entry.id)
+
+
+def test_an_entry_id_taken_meanwhile_asks_the_vetter_to_try_again() -> None:
+    reloads = Reloads()
+    client = console(TakenStore(row()), reloads)
+
+    response = client.post("/vetter/1/approve", data=approve_form(), headers=signed_in(client))
+
+    assert response.status_code == 422 and "Try again." in response.text
+    assert reloads.calls == 0
+
+
+def test_a_queued_payee_that_is_the_campaign_page_is_only_the_locked_box() -> None:
+    same = QueuedPayee(kind="campaign_url", raw=CAMPAIGN)
+    paypal = QueuedPayee(kind="paypal", raw=PAYPAL)
+    client = console(FakeStore(row(payees=(same, paypal))))
+
+    html = client.get("/vetter/1", headers=signed_in(client)).text
+
+    assert html.count(f'<span class="detail">{CAMPAIGN}</span>') == 1
+    assert 'name="payee" value="0"' not in html and 'name="payee" value="1"' in html
+
+
+@pytest.mark.parametrize("token", [TOKEN, ""])
+def test_every_console_response_asks_search_engines_to_stay_away(token: str) -> None:
+    """Login, pages, redirects, refusals and the console-off 404 all carry the header."""
+    client = console(FakeStore(row()), token=token)
+    responses = [
+        client.get("/vetter/login"),
+        client.post("/vetter/login", data={"token": "wrong"}),
+        client.get("/vetter"),
+        client.get("/vetter/1", headers=signed_in(client)),
+        client.get("/vetter/99", headers=signed_in(client)),
+        client.get("/vetter/not-a-number", headers=signed_in(client)),
+    ]
+
+    for response in responses:
+        assert response.headers["x-robots-tag"] == "noindex, nofollow", response.url
+    if not token:
+        assert {r.status_code for r in responses} == {404}

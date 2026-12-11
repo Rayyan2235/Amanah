@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from test_pipeline import E1
 
 from app import main
-from app.main import app, reload_registry
+from app.main import app, reload_registry, story_owner
 from app.pipeline import LiveDeps
 from app.registry.loader import load_registry
 from app.shared.db import Connection
@@ -63,3 +63,13 @@ async def test_13_a_reload_that_cannot_reach_the_database_says_so_and_keeps_the_
     assert [r.getMessage() for r in caplog.records] == [
         "registry not reloaded after MissingSecretError"
     ]
+
+
+async def test_story_owner_names_the_entry_whose_story_the_live_checks_hold(
+    started: TestClient,
+) -> None:
+    flood = load_registry().get("gfm-disaster-flood-fund-2026")
+    assert flood is not None and started
+
+    assert await story_owner(flood.story_text) == flood.name
+    assert await story_owner("A short note about a bake sale at the community hall.") is None

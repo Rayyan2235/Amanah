@@ -11,13 +11,16 @@ import hmac
 import re
 import time
 from collections import deque
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Coroutine
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any, Literal, LiteralString, Protocol
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.routing import APIRoute
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -26,7 +29,7 @@ from app.registry.models import RegistryEntry
 from app.shared.address import visitor_address
 from app.shared.banned import BANNED_WORDS
 from app.shared.config import MissingSecretError, Settings, get_settings
-from app.shared.db import Connection, DatabaseError, connect
+from app.shared.db import Connection, DatabaseError, UniqueViolation, connect
 from app.shared.logging import get_logger
 from app.shared.web import TEMPLATES_DIR
 
@@ -132,6 +135,8 @@ NOTES = {
 
 # Rebuilds the checks with the approved entries; True when they use them (main.py passes it).
 Reload = Callable[[], Awaitable[bool]]
+# The name of the entry whose story a text already matches, or None (main.py passes it).
+StoryOwner = Callable[[str], Awaitable[str | None]]
 Clock = Callable[[], float]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
@@ -148,6 +153,10 @@ class QueueRow(BaseModel):
     """None once rejected: its evidence is cleared."""
 
 
+class IdTaken(Exception):
+    """Another approval stored this entry id first."""
+
+
 class VetterStore(Protocol):
     async def pending(self, limit: int) -> list[QueueRow]: ...
 
@@ -158,7 +167,7 @@ class VetterStore(Protocol):
     async def taken_ids(self) -> set[str]: ...
 
     async def approve(self, queue_id: int, entry: RegistryEntry) -> bool:
-        """False when the row is no longer pending."""
+        """False when the row is no longer pending. Raises IdTaken when the id is stored."""
         ...
 
     async def reject(self, queue_id: int) -> bool:
@@ -212,12 +221,15 @@ class PostgresVetterStore:
             return {row["entry_id"] for row in await cursor.fetchall()}
 
     async def approve(self, queue_id: int, entry: RegistryEntry) -> bool:
-        return await self._decide(
-            "update vetter_queue set status = 'approved', decided_at = now(), decided_by = %s,"
-            " entry_id = %s, entry = %s::jsonb where id = %s and status = 'pending'"
-            " returning id",
-            (DECIDED_BY, entry.id, entry.model_dump_json(), queue_id),
-        )
+        try:
+            return await self._decide(
+                "update vetter_queue set status = 'approved', decided_at = now(),"
+                " decided_by = %s, entry_id = %s, entry = %s::jsonb"
+                " where id = %s and status = 'pending' returning id",
+                (DECIDED_BY, entry.id, entry.model_dump_json(), queue_id),
+            )
+        except UniqueViolation as taken:
+            raise IdTaken(entry.id) from taken
 
     async def reject(self, queue_id: int) -> bool:
         """A rejected appeal's text and payment details have no further use, so they go."""
@@ -379,6 +391,31 @@ def _page(request: Request, name: str, status: int = 200, **context: Any) -> HTM
     return templates.TemplateResponse(request, name, context, status_code=status)
 
 
+NOINDEX = {"X-Robots-Tag": "noindex, nofollow"}
+
+
+class _NoIndexRoute(APIRoute):
+    """Every console response asks search engines to stay away, errors included: a 404 from
+    the console being off and a 422 from a bad path would otherwise lose a header set on the
+    page."""
+
+    def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
+        handler = super().get_route_handler()
+
+        async def noindex(request: Request) -> Response:
+            try:
+                response = await handler(request)
+            except HTTPException as error:
+                headers = {**(error.headers or {}), **NOINDEX}
+                raise HTTPException(error.status_code, error.detail, headers) from error
+            except RequestValidationError as error:
+                response = await request_validation_exception_handler(request, error)
+            response.headers.update(NOINDEX)
+            return response
+
+        return noindex
+
+
 def _console_on(settings: Annotated[Settings, Depends(get_settings)]) -> None:
     """The console is off, every route a 404, unless ADMIN_TOKEN is long enough."""
     if len(settings.admin_token.get_secret_value()) < MIN_TOKEN:
@@ -400,13 +437,17 @@ def build_router(
     reload: Reload,
     store: VetterStore | None = None,
     *,
+    story_owner: StoryOwner,
     guard: LoginGuard | None = None,
     clock: Clock = time.time,
 ) -> APIRouter:
-    """The /vetter routes. main.py passes reload, so the registry layer never builds checks."""
+    """The /vetter routes. main.py passes reload and story_owner, so the registry layer never
+    builds checks."""
     queue = store or PostgresVetterStore()
     logins = guard or LoginGuard()
-    router = APIRouter(prefix="/vetter", dependencies=[Depends(_console_on)])
+    router = APIRouter(
+        prefix="/vetter", dependencies=[Depends(_console_on)], route_class=_NoIndexRoute
+    )
 
     def signed_in(request: Request, settings: Settings) -> bool:
         token = settings.admin_token.get_secret_value()
@@ -518,6 +559,9 @@ def build_router(
         if row.status != "pending" or row.evidence is None:
             return decided(request, row)
         errors = approve_errors(form, row.evidence)
+        owner = None if errors else await story_owner(form.story_text)
+        if owner is not None:
+            errors = [f"This story already matches {owner}. If this page copies it, reject it."]
         entry: RegistryEntry | None = None
         if not errors:
             taken = {e.id for e in load_registry()} | await queue.taken_ids()
@@ -527,7 +571,11 @@ def build_router(
                 errors = ["These details do not make a valid entry. Check the source link."]
         if entry is None:
             return item(request, row, form, tuple(errors))
-        if not await queue.approve(queue_id, entry):
+        try:
+            stored = await queue.approve(queue_id, entry)
+        except IdTaken:
+            return item(request, row, form, ("Try again.",))
+        if not stored:
             return decided(request, await pending_row(queue_id))
         _LOG.info("vetter approved %s as %s", queue_id, entry.id)
         if await reload():
