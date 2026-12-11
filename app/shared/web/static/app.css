@@ -46,8 +46,7 @@ h1, h2, p, ol, ul, blockquote { margin: 0; }
 .lede { color: var(--ink-soft); }
 .muted { color: var(--ink-muted); }
 
-/* Framed star backdrop: the one loud moment. A one-row strip on the paste screen. */
-#flow .backdrop { --star-tile: var(--strip-tile); }
+/* Framed star backdrop: the stats page's empty state. */
 .backdrop {
   height: var(--backdrop-height);
   border-radius: var(--radius-frame);
@@ -125,7 +124,8 @@ textarea::placeholder { color: var(--ink-muted); }
 }
 .thumbs .link-button { min-height: var(--target-min); align-self: flex-start; }
 .file-button:hover { background: var(--paper-sunk); }
-.file-button:focus-within { outline: var(--ring) solid var(--accent); outline-offset: var(--ring-offset); }
+/* Keyboard focus only: a mouse click on the button opens the picker with no ring. */
+.file-button:has(:focus-visible) { outline: var(--ring) solid var(--accent); outline-offset: var(--ring-offset); }
 [data-files]:empty { display: none; }
 .icon { width: var(--icon); height: var(--icon); flex: none; }
 
@@ -261,7 +261,13 @@ textarea::placeholder { color: var(--ink-muted); }
   cursor: pointer;
 }
 
-.how { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-5); }
+.how {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: var(--column);
+  padding-top: var(--space-5);
+}
 /* Stats: the statement, then the counts as Kiln's SpecSheet (labels above values on phones). */
 .stats { display: flex; flex-direction: column; gap: var(--space-4); }
 .backdrop-empty { height: var(--backdrop-empty); }
@@ -293,7 +299,109 @@ textarea::placeholder { color: var(--ink-muted); }
   .spec dt::after { content: ""; flex: 1; min-width: var(--space-4); border-bottom: var(--rule) dotted var(--stone); }
 }
 
+/* CourtyardScene (plan 10.3): the home screen's one loud moment. Gradients and glow stay inside
+   the art (Kiln section 3). Mood sets the colours; each change takes --dur-mood. Phones: the scene
+   runs full bleed with the headline on its sky. 960 and up: Kiln Split, the headline on paper on
+   the left, the scene framed on the right. */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.hero:has(> [data-sky="dawn"]), [data-sky="dawn"] {
+  --scene-top: var(--sky-dawn-top);
+  --scene-low: var(--sky-dawn-low);
+  --scene-title: var(--ink);
+  --scene-sun: var(--signal);
+  --scene-sun-shown: 1;
+  --scene-night: 0;
+}
+.hero:has(> [data-sky="day"]), [data-sky="day"] {
+  --scene-top: var(--sky-day-top);
+  --scene-low: var(--sky-day-low);
+  --scene-title: var(--ink);
+  --scene-sun: color-mix(in srgb, var(--glow) 45%, var(--on-art));
+  --scene-sun-shown: 1;
+  --scene-night: 0;
+}
+.hero:has(> [data-sky="dusk"]), [data-sky="dusk"] {
+  --scene-top: var(--sky-dusk-top);
+  --scene-low: var(--sky-dusk-low);
+  --scene-title: var(--on-art);
+  --scene-sun: var(--signal);
+  --scene-sun-shown: 0;
+  --scene-night: 0;
+}
+.hero:has(> [data-sky="night"]), [data-sky="night"] {
+  --scene-top: var(--sky-night-top);
+  --scene-low: var(--sky-night-low);
+  --scene-title: var(--on-art);
+  --scene-sun: var(--signal);
+  --scene-sun-shown: 0;
+  --scene-night: 1;
+}
+.scene {
+  grid-area: 1 / 1;
+  height: var(--scene-phone);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0;
+  overflow: hidden;
+}
+.scene svg { display: block; width: 100%; height: 100%; }
+.scene .sky-top, .scene .sky-low, .scene .wall, .scene .sun, .scene .moon, .scene .sky-stars {
+  transition-duration: var(--dur-mood);
+  transition-timing-function: var(--ease-inout);
+  transition-property: stop-color, fill, opacity;
+}
+.scene .sky-top { stop-color: var(--scene-top); }
+.scene .sky-low { stop-color: var(--scene-low); }
+.scene .wall { fill: color-mix(in srgb, var(--paper-sunk) 65%, var(--scene-low)); }
+.scene .tile { fill: none; stroke: var(--land); stroke-width: var(--rule); stroke-opacity: 0.55; }
+.scene .wall-top { stroke: var(--land); stroke-width: var(--rule); }
+.scene .sun { fill: var(--scene-sun); opacity: var(--scene-sun-shown); }
+.scene .moon { fill: var(--on-art); opacity: calc(1 - var(--scene-sun-shown)); }
+.scene .sky-stars { fill: var(--on-art); opacity: var(--scene-night); }
+/* On a phone the headline fills the sky, so the lantern, sun, moon and stars wait for 960 px. */
+.scene .lantern, .scene .orb, .scene .sky-stars { display: none; }
+.scene .cord { stroke: var(--land); stroke-width: var(--rule); }
+.scene .frame { fill: var(--land); }
+.scene .glass { fill: var(--glow); }
+.hero .headline {
+  grid-area: 1 / 1;
+  align-self: start;
+  padding-top: var(--space-3);
+  color: var(--scene-title, var(--on-art));
+  transition: color var(--dur-mood) var(--ease-inout);
+}
+@media (min-width: 640px) {
+  .scene { margin: 0; border-radius: var(--radius-frame); }
+  .hero .headline { padding: var(--space-4) var(--space-4) 0; }
+}
+@media (min-width: 960px) {
+  .column:has(> #flow .hero) { max-width: var(--content); }
+  .hero {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: auto auto 1fr;
+    gap: var(--space-2) var(--space-5);
+  }
+  .hero > * { grid-column: 1 / span 5; }
+  .hero > .sheet { align-self: start; padding: var(--space-4); }
+  .hero .composer-actions { flex-direction: column; align-items: stretch; }
+  .hero .submit { align-items: stretch; text-align: left; }
+  .hero .submit .pill { align-self: stretch; }
+  .hero .scene { grid-area: 1 / 6 / span 3 / span 7; height: auto; min-height: var(--scene-wide); }
+  .hero .headline { grid-area: 1 / 1 / auto / span 5; padding: 0; color: var(--ink); }
+  .scene .lantern, .scene .orb, .scene .sky-stars { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene .sky-top, .scene .sky-low, .scene .wall, .scene .sun, .scene .moon, .scene .sky-stars,
+  .hero .headline { transition: none; }
+}
+
 /* Read by screen readers only, as in the GOV.UK error message. */
+.visually-hidden {
+  position: absolute;
+  width: var(--line);
+  height: var(--line);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 /* T5.1 vetter console: plain fields from the same tokens as the composer. */
 .vetter { display: flex; flex-direction: column; gap: var(--space-3); }
 .vetter form { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -323,11 +431,3 @@ textarea::placeholder { color: var(--ink-muted); }
 .vetter .story { white-space: pre-line; }
 .vetter .note { padding: var(--space-2) var(--space-3); border-left: var(--bar) solid var(--accent); }
 .vetter .rows li { display: flex; flex-direction: column; gap: var(--space-1); }
-.visually-hidden {
-  position: absolute;
-  width: var(--line);
-  height: var(--line);
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
