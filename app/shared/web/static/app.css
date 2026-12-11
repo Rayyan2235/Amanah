@@ -40,8 +40,9 @@ h1, h2, p, ol, ul, blockquote { margin: 0; }
   padding: var(--space-2) var(--space-3) var(--space-6);
 }
 /* #flow holds the hero and form, or the card that replaces them. The hero sits closer than the
-   column's rhythm so the field and its button fit the first screen (plan 9.11). */
-#flow { display: flex; flex-direction: column; gap: var(--space-3); }
+   column's rhythm so the field and its button fit the first screen (plan 9.11). It holds at
+   least a screen, so checking and the card never pull the page up (plan 9.5). */
+#flow { display: flex; flex-direction: column; gap: var(--space-3); min-height: 100svh; }
 .lede { color: var(--ink-soft); }
 .muted { color: var(--ink-muted); }
 
@@ -163,7 +164,7 @@ textarea::placeholder { color: var(--ink-muted); }
 
 /* Checking state: shown by HTMX while the request runs. No fake steps. */
 .checking { display: none; }
-.checking.htmx-request { display: block; }
+.checking.htmx-request { display: flex; flex-direction: column; gap: var(--space-2); }
 .checking.htmx-request::before {
   content: "";
   position: absolute;
@@ -175,8 +176,12 @@ textarea::placeholder { color: var(--ink-muted); }
   animation: travel var(--dur-drift) linear infinite;
 }
 @keyframes travel { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+/* Plan 9.5: the seconds counter, and the examples step aside so the page does not grow. */
+.counter { margin-left: var(--space-2); font-family: var(--font-mono); color: var(--ink-muted); }
+.check-form:has(.checking.htmx-request) .examples { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .checking.htmx-request::before { width: 100%; animation: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
   .pill, .pill .chip { transition: none; }
 }
 
