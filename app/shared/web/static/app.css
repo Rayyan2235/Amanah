@@ -356,7 +356,8 @@ textarea::placeholder { color: var(--ink-muted); }
 .scene .sun { fill: var(--scene-sun); opacity: var(--scene-sun-shown); }
 .scene .moon { fill: var(--on-art); opacity: calc(1 - var(--scene-sun-shown)); }
 .scene .sky-stars { fill: var(--on-art); opacity: var(--scene-night); }
-.scene .lantern-wide, .scene .orb-wide { display: none; }
+/* On a phone the headline fills the sky, so the lantern, sun, moon and stars wait for 960 px. */
+.scene .lantern, .scene .orb, .scene .sky-stars { display: none; }
 .scene .cord { stroke: var(--land); stroke-width: var(--rule); }
 .scene .frame { fill: var(--land); }
 .scene .glass { fill: var(--glow); }
@@ -366,9 +367,6 @@ textarea::placeholder { color: var(--ink-muted); }
   padding-top: var(--space-3);
   color: var(--scene-title, var(--on-art));
   transition: color var(--dur-mood) var(--ease-inout);
-}
-@media (max-width: 959px) {
-  .scene .star:nth-of-type(n + 13) { display: none; }
 }
 @media (min-width: 640px) {
   .scene { margin: 0; border-radius: var(--radius-frame); }
@@ -388,8 +386,7 @@ textarea::placeholder { color: var(--ink-muted); }
   .hero .submit .pill { align-self: stretch; }
   .hero .scene { grid-area: 1 / 6 / span 3 / span 7; height: auto; min-height: var(--scene-wide); }
   .hero .headline { grid-area: 1 / 1 / auto / span 5; padding: 0; color: var(--ink); }
-  .scene .lantern-phone, .scene .orb-phone { display: none; }
-  .scene .lantern-wide, .scene .orb-wide { display: inline; }
+  .scene .lantern, .scene .orb, .scene .sky-stars { display: inline; }
 }
 @media (prefers-reduced-motion: reduce) {
   .scene .sky-top, .scene .sky-low, .scene .wall, .scene .sun, .scene .moon, .scene .sky-stars,

@@ -10,7 +10,7 @@ Why: a donor should see at a glance that this page is Amanah and nothing else.
 * Mood: `data-sky` is dawn (5 to 8), day (8 to 17), dusk (17 to 20) or night. The server renders dusk. Colours change over `dur-mood`, and they still follow the clock under reduced motion.
 * Colours: the sky is `sky-<mood>-top` to `sky-<mood>-low` over the whole scene; the wall is `paper-sunk` mixed toward the sky, with tiles and lines in `land`; the lantern glass is `glow`; the moon and night stars are `on-art`; the sun is `signal` at dawn and a pale gold from `glow` by day. Gradients and `glow` stay inside the art.
 * Text on the sky: `ink` at dawn and day, `on-art` at dusk and night, kept in the sky's upper part, where it reads at 3:1 or better (tested from `tokens.css`).
-* Phones: full bleed, `scene-phone` tall, with the headline on the sky. The lantern hangs near the right edge and the sun or moon sits low over the wall, so neither crosses the headline. At most 12 night stars.
-* 960 px and up: Kiln Split. The scene is framed with `radius-frame` in the right 7 columns, at least `scene-wide` tall, with the lantern a third in from the right. Up to 24 night stars.
+* Phones (under 960 px): full bleed, `scene-phone` tall, with the headline on the sky. The headline fills the sky, so the scene draws only the sky and the wall: no lantern, no sun or moon and no night stars, since nothing may sit on the headline's letters.
+* 960 px and up: Kiln Split. The scene is framed with `radius-frame` in the right 7 columns, at least `scene-wide` tall, with the lantern a third in from the right and the sun or moon on the left. Up to 24 night stars.
 * `aria-hidden="true"`, no text inside, nothing loaded from outside the page.
 * One per screen: it is the screen's one loud moment, so it never shares a screen with a result.

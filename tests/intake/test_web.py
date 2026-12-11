@@ -188,7 +188,7 @@ def test_the_paste_page_counts_only_real_fundraisers(client: TestClient) -> None
 
     html = client.get("/").text
 
-    assert f"We compare it with {real} real fundraisers and show you" in html
+    assert f'We compare it with <a href="#how">{real} real fundraisers</a> and show you' in html
     assert "volunteer vetters" not in html
 
 
@@ -475,13 +475,17 @@ def test_the_scene_loads_nothing_from_outside_the_page(client: TestClient) -> No
     assert "http" not in scene
 
 
-def test_the_scene_has_at_most_24_night_stars_and_12_on_a_phone(client: TestClient) -> None:
+def test_the_sky_details_are_drawn_once_and_only_from_960_px(client: TestClient) -> None:
+    """Plan 10.3: on a phone the headline fills the sky, so nothing may sit on its letters: the
+    sun or moon, the lantern and the 24 night stars show only from 960 px."""
     scene = scene_of(client.get("/").text)
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
+    assert scene.count('<svg class="orb"') == 1 and scene.count('<svg class="lantern"') == 1
     assert scene.count('class="star"') == 24
-    phone = r"@media \(max-width: 959px\) \{\s*\.scene \.star:nth-of-type\(n \+ 13\)"
-    assert re.search(phone + r" \{ display: none; \}", css)
+    assert ".scene .lantern, .scene .orb, .scene .sky-stars { display: none; }" in css
+    wide = css[css.index("@media (min-width: 960px)") :]
+    assert ".scene .lantern, .scene .orb, .scene .sky-stars { display: inline; }" in wide
 
 
 def test_the_result_card_replaces_the_scene(client: TestClient) -> None:
@@ -491,7 +495,8 @@ def test_the_result_card_replaces_the_scene(client: TestClient) -> None:
     assert 'class="scene"' not in html
 
 
-def test_the_lede_is_short_and_names_the_count(client: TestClient) -> None:
+def test_the_lede_is_short_and_links_the_count_to_how_it_works(client: TestClient) -> None:
+    """Plan 10.3: the count links to #how, whose first row says what makes a fundraiser real."""
     html = client.get("/").text
     lede = re.search(r'<p class="body-lg lede">(.*?)</p>', html, re.DOTALL)
     count = len([e for e in load_registry() if not e.sample])
@@ -499,9 +504,10 @@ def test_the_lede_is_short_and_names_the_count(client: TestClient) -> None:
     assert lede is not None
     assert lede.group(1) == (
         "Paste the message, a link or a screenshot. We compare it with"
-        f" {count} real fundraisers and show you a safe place to give."
+        f' <a href="#how">{count} real fundraisers</a> and show you a safe place to give.'
     )
     assert not BANNED.search(lede.group(1))
+    assert '<section id="how" class="how">' in html
 
 
 def test_the_footer_credits_the_courtyard(client: TestClient) -> None:
