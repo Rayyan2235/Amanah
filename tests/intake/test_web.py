@@ -530,9 +530,11 @@ def _contrast(a: str, b: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
-def _mix(a: str, b: str) -> str:
+def _mix(a: str, b: str, toward_b: float) -> str:
+    start = [int(a[i : i + 2], 16) for i in (1, 3, 5)]
+    end = [int(b[i : i + 2], 16) for i in (1, 3, 5)]
     return "#" + "".join(
-        f"{round((int(a[i : i + 2], 16) + int(b[i : i + 2], 16)) / 2):02x}" for i in (1, 3, 5)
+        f"{round(x + (y - x) * toward_b):02x}" for x, y in zip(start, end, strict=True)
     )
 
 
@@ -540,14 +542,15 @@ def _mix(a: str, b: str) -> str:
     ("mood", "headline"), [("dawn", "ink"), ("day", "ink"), ("dusk", "on-art"), ("night", "on-art")]
 )
 def test_the_headline_reads_on_every_sky(mood: str, headline: str) -> None:
-    """Plan 10.3: 4.5:1 on the sky's top stop, 3:1 (large text) on the mid sky behind the
-    headline's last line. Read from tokens.css, so a token change fails here."""
+    """Plan 10.3: 4.5:1 on the sky's top stop, and 3:1 (large text) 55 percent of the way down
+    the sky, just below the headline's last line on a phone (the sky runs the whole scene). Read
+    from tokens.css, so a token change fails here."""
     tokens = _light_tokens()
     top, low = tokens[f"sky-{mood}-top"], tokens[f"sky-{mood}-low"]
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
     assert _contrast(tokens[headline], top) >= 4.5
-    assert _contrast(tokens[headline], _mix(top, low)) >= 3
+    assert _contrast(tokens[headline], _mix(top, low, 0.55)) >= 3
     rule = rf'\[data-sky="{mood}"\] \{{[^}}]*--scene-title: var\(--{headline}\)'
     assert re.search(rule, css), mood
 
@@ -1077,3 +1080,11 @@ def test_the_script_sets_the_sky_from_the_visitors_hour() -> None:
     assert 'hour >= 17 && hour < 20) return "dusk"' in sky
     assert 'return "night"' in sky
     assert "setSky(root);" in script
+
+
+def test_the_screenshot_button_rings_only_for_keyboard_focus() -> None:
+    """Plan 10.3: a mouse click on Add a screenshot shows no ring; Tab still does."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+
+    assert ".file-button:has(:focus-visible) { outline: var(--ring) solid var(--accent);" in css
+    assert ".file-button:focus-within" not in css

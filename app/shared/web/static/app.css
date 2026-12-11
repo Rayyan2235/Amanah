@@ -124,7 +124,8 @@ textarea::placeholder { color: var(--ink-muted); }
 }
 .thumbs .link-button { min-height: var(--target-min); align-self: flex-start; }
 .file-button:hover { background: var(--paper-sunk); }
-.file-button:focus-within { outline: var(--ring) solid var(--accent); outline-offset: var(--ring-offset); }
+/* Keyboard focus only: a mouse click on the button opens the picker with no ring. */
+.file-button:has(:focus-visible) { outline: var(--ring) solid var(--accent); outline-offset: var(--ring-offset); }
 [data-files]:empty { display: none; }
 .icon { width: var(--icon); height: var(--icon); flex: none; }
 
