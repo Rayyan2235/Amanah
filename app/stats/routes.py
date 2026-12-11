@@ -7,11 +7,13 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-from app.shared.web import TEMPLATES_DIR
+from app.shared.web import TEMPLATES_DIR, shell_context
 from app.stats.counts import StatsCache
 
 HERE = Path(__file__).parent
-templates = Jinja2Templates(directory=[HERE / "templates", TEMPLATES_DIR])
+templates = Jinja2Templates(
+    directory=[HERE / "templates", TEMPLATES_DIR], context_processors=[shell_context]
+)
 router = APIRouter()
 # One cache for the process: every visitor reads it, so the query runs at most once a minute.
 stats_cache = StatsCache()

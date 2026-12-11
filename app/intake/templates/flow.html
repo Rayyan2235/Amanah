@@ -1,10 +1,11 @@
+{% from "lede.html" import lede %}
 {% if card %}
 {% include "card.html" %}
 {% else %}
 <div class="hero">
 {% include "scene.html" %}
 <h1 class="headline">Before you give, check the appeal.</h1>
-<p class="body-lg lede">Paste the message, a link or a screenshot. We compare it with <a href="#how">{% if count %}{{ count }} {% endif %}real fundraisers</a> and show you a safe place to give.</p>
+<p class="body-lg lede">{{ lede(count) }}</p>
 {% include "check_form.html" %}
 </div>
 {% endif %}

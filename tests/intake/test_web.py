@@ -7,6 +7,7 @@ import logging
 import re
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
+from html import unescape
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -34,7 +35,7 @@ from app.intake.web import (
 from app.main import app
 from app.registry.loader import load_registry
 from app.registry.models import RegistryEntry
-from app.shared.config import MissingSecretError, Settings, get_settings
+from app.shared.config import MissingSecretError, get_settings
 from app.shared.web import STATIC_DIR, TEMPLATES_DIR
 from app.verdict import GiveKind, GiveTarget, VerdictCode, decide, render
 
@@ -446,10 +447,6 @@ def test_the_different_tag_needs_a_payee(client: TestClient) -> None:
     assert "Not found in the message" in html and "Different</span>" not in html
 
 
-def test_the_page_names_its_icon_so_no_favicon_request_is_made(client: TestClient) -> None:
-    assert '<link rel="icon" href="data:,">' in client.get("/").text
-
-
 def scene_of(html: str) -> str:
     start = html.index('<div class="scene"')
     return html[start : html.index("</div>", start)]
@@ -775,15 +772,11 @@ def test_the_result_page_offers_the_same_link(client: TestClient) -> None:
     )
 
 
-def test_the_shared_link_uses_the_public_address_when_it_is_set(client: TestClient) -> None:
+def test_the_shared_link_uses_the_public_address_when_it_is_set(
+    client: TestClient, public_site: None
+) -> None:
     use(card(VerdictCode.VERIFIED_MATCH, entry=DEMO))
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        public_base_url="https://amanah.example/"
-    )
-    try:
-        html = client.post("/check", data={"text": "Please help"}, headers=HX).text
-    finally:
-        del app.dependency_overrides[get_settings]
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
 
     assert shared_text(html) == SHARE_TEXT.format(url=f"https://amanah.example/result/{PUBLIC}")
 
@@ -1311,3 +1304,111 @@ def test_the_scene_pauses_off_screen() -> None:
     assert 'within(root, ".scene")' in helper and "observe(" in helper
     set_up = script[script.index("function setUp(") :]
     assert "watchScenes(root);" in set_up[: set_up.index("\n}\n")]
+
+
+# Plan 11: the tab icon and the link preview a shared result carries.
+SITE = "https://amanah.example"
+HOME_TITLE = "Amanah: check a donation appeal before you give"
+PREVIEW_ALT = "A mosque courtyard at dusk, drawn for Amanah."
+
+
+@pytest.fixture
+def public_site(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    monkeypatch.setenv("PUBLIC_BASE_URL", f"{SITE}/")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
+def head_tags(html: str) -> dict[str, list[str]]:
+    head = html[: html.index("</head>")]
+    found: dict[str, list[str]] = {}
+    for key, value in re.findall(r'<meta (?:property|name)="([^"]+)" content="([^"]*)">', head):
+        found.setdefault(key, []).append(unescape(value))
+    return found
+
+
+def home_description() -> str:
+    real = sum(1 for e in load_registry() if not e.sample)
+    return (
+        "Paste the message, a link or a screenshot. We compare it with "
+        f"{real} real fundraisers and show you a safe place to give."
+    )
+
+
+def test_every_page_previews_with_the_share_picture_at_the_public_address(
+    client: TestClient, public_site: None
+) -> None:
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
+    for path in ("/", f"/result/{PUBLIC}", "/result/1"):
+        tags = head_tags(client.get(path).text)
+
+        assert tags["og:image"] == [f"{SITE}/static/share.png"], path
+        assert tags["og:site_name"] == ["Amanah"]
+        assert tags["og:type"] == ["website"]
+        assert tags["og:image:width"] == ["1200"] and tags["og:image:height"] == ["630"]
+        assert tags["og:image:alt"] == [PREVIEW_ALT]
+        assert tags["twitter:card"] == ["summary_large_image"]
+
+
+def test_without_a_public_address_the_picture_uses_this_request_s(client: TestClient) -> None:
+    tags = head_tags(client.get("/").text)
+
+    assert tags["og:image"] == [f"{str(client.base_url).rstrip('/')}/static/share.png"]
+
+
+def test_the_home_preview_is_its_title_and_the_lede_word_for_word(client: TestClient) -> None:
+    html = client.get("/").text
+    tags = head_tags(html)
+    lede = re.search(r'<p class="body-lg lede">(.*?)</p>', html, re.DOTALL)
+
+    assert lede and re.sub(r"<[^>]+>", "", lede[1]) == home_description()
+    assert tags["og:title"] == [HOME_TITLE]
+    assert tags["og:description"] == tags["description"] == [home_description()]
+
+
+def test_a_saved_result_previews_its_label_and_headline_and_nothing_from_the_appeal(
+    client: TestClient,
+) -> None:
+    result = card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO)
+    use(result)
+    html = client.get(f"/result/{PUBLIC}").text
+    tags = head_tags(html)
+    payees = [
+        re.sub(r"<[^>]+>", "", dd)
+        for dd in re.findall(r'<dd class="small payee">(.*?)</dd>', html, re.DOTALL)
+    ]
+    head = html[: html.index("</head>")]
+
+    assert tags["og:title"] == [result.wording.label]
+    assert tags["og:description"] == tags["description"] == [result.wording.headline]
+    assert len(payees) == 2 and all(payees)
+    for appeal_detail in (*payees, COPIER, GIVE_URL, "/registry-images/", "paypal"):
+        assert appeal_detail not in head
+
+
+def test_the_missing_result_page_carries_the_home_tags(client: TestClient) -> None:
+    missing = head_tags(client.get("/result/1").text)
+    home = head_tags(client.get("/").text)
+
+    assert missing == home
+
+
+@pytest.mark.parametrize("code", list(VerdictCode))
+def test_no_banned_word_in_any_preview(client: TestClient, code: VerdictCode) -> None:
+    use(card(code, entry=DEMO))
+    for path in ("/", f"/result/{PUBLIC}"):
+        tags = head_tags(client.get(path).text)
+        assert not BANNED.search(" ".join(v for values in tags.values() for v in values))
+
+
+def test_the_tab_shows_the_icon_and_the_paper_colour(client: TestClient) -> None:
+    """The page names its own icon, so the browser never asks for a missing /favicon.ico."""
+    html = client.get("/").text
+    icon = client.get("/static/icon.svg")
+    paper = re.search(r"--paper: (#[0-9a-f]{6});", (STATIC_DIR / "tokens.css").read_text())
+
+    assert '<link rel="icon" type="image/svg+xml" href="/static/icon.svg">' in html
+    assert 'href="data:,"' not in html
+    assert icon.status_code == 200 and icon.headers["content-type"].startswith("image/svg+xml")
+    assert paper and head_tags(html)["theme-color"] == [paper[1]]
