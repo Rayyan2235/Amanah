@@ -1163,6 +1163,40 @@ def test_two_photos_sit_in_one_figure_with_a_caption(client: TestClient) -> None
     assert not BANNED.search(FIG)
 
 
+def test_each_photo_in_the_figure_is_labelled_above_it(client: TestClient) -> None:
+    """Plan 10.4: a donor tells two near-identical pictures apart without reading the caption."""
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
+    html = client.post("/check", files={"images": ("a.png", png(), "image/png")}).text
+    frame = html[html.index('<div class="frame">') : html.index("<figcaption")]
+    cells = re.findall(r'<div class="cell">\s*<p class="label">([^<]*)</p>\s*<img ', frame)
+
+    assert cells == ["This appeal", "Verified original"]
+
+
+DEMO_NOTE = "This is a made up fundraiser used to show how Amanah works."
+
+
+@pytest.mark.parametrize("photo", [False, True])
+def test_a_demo_card_gives_its_demo_note_once(client: TestClient, photo: bool) -> None:
+    """Plan 10.4: the demo line in the verdict column, not again under the photos."""
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
+    files = {"images": ("a.png", png(), "image/png")} if photo else None
+    html = client.post("/check", data={"text": "Please help"}, files=files).text
+    evidence = html[html.index('<div class="evidence">') : html.index("<details")]
+
+    assert html.count(DEMO_NOTE) == 1
+    assert DEMO.verified_by not in evidence
+
+
+def test_a_real_entry_keeps_its_verified_by_line(client: TestClient) -> None:
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE))
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+    evidence = html[html.index('<div class="evidence">') : html.index("<details")]
+
+    assert DEMO_NOTE not in html
+    assert f'<p class="small muted">{ENTRY.verified_by}</p>' in evidence
+
+
 @pytest.mark.parametrize("photo", [False, True])
 def test_with_a_side_missing_its_photo_the_frame_holds_quotes_and_no_caption(
     client: TestClient, photo: bool

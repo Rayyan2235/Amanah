@@ -255,6 +255,8 @@ textarea::placeholder { color: var(--ink-muted); }
   border: var(--line) solid var(--hairline);
   border-radius: var(--radius-md);
 }
+.figure .cell { display: flex; flex-direction: column; min-width: 0; background: var(--paper-raised); }
+.figure .cell .label { padding: var(--space-2); color: var(--ink-muted); }
 .figure .shot { max-height: none; border-radius: 0; }
 /* A mono caption reads as a sentence, so it keeps its own capitals. */
 .caption { color: var(--ink-muted); letter-spacing: 0; text-transform: none; }

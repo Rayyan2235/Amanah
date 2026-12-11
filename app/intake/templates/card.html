@@ -28,12 +28,18 @@
   {% if c.thumbnail and c.entry_photo %}
   <figure class="figure">
     <div class="frame">
-      <img class="shot" src="{{ c.thumbnail }}" alt="Photo from the appeal you pasted">
-      <img class="shot" src="{{ c.entry_photo }}" alt="Photo from the demo fundraiser {{ c.entry_name }}">
+      <div class="cell">
+        <p class="label">This appeal</p>
+        <img class="shot" src="{{ c.thumbnail }}" alt="Photo from the appeal you pasted">
+      </div>
+      <div class="cell">
+        <p class="label">Verified original</p>
+        <img class="shot" src="{{ c.entry_photo }}" alt="Photo from the demo fundraiser {{ c.entry_name }}">
+      </div>
     </div>
     <figcaption class="label caption">FIG. 1 The photo in this appeal, beside the verified original.</figcaption>
   </figure>
-  <p class="small muted">{{ c.verified_by }}</p>
+  {% if not card.demo %}<p class="small muted">{{ c.verified_by }}</p>{% endif %}
   {% else %}
   <div class="compare">
     <div class="side">
@@ -46,7 +52,7 @@
       <p class="label">VERIFIED ORIGINAL</p>
       {% if c.entry_photo %}<img class="shot" src="{{ c.entry_photo }}" alt="Photo from the demo fundraiser {{ c.entry_name }}">
       {% else %}<blockquote class="small quote">{{ c.entry_quote }}</blockquote>{% endif %}
-      <p class="small muted">{{ c.verified_by }}</p>
+      {% if not card.demo %}<p class="small muted">{{ c.verified_by }}</p>{% endif %}
     </div>
   </div>
   {% endif %}
