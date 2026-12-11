@@ -134,6 +134,8 @@
   --nudge: 2px;
   --quote-mark: 3px;
   --shot-max: 160px;
+  --verdict-chip: 48px;
+  --verdict-icon: 24px;
   --scene-phone: clamp(176px, 26svh, 224px);
   --scene-wide: 520px;
 }
@@ -144,4 +146,8 @@
 /* On the scene's sky the headline stays heading-1 until the Split puts it on paper (plan 10.3). */
 @media (min-width: 640px) and (max-width: 959px) {
   .hero .headline { font-size: 44px; line-height: 1.05; letter-spacing: -1px; }
+}
+/* The card's headline is heading-2 on phones and heading-1 in the Split (plan 10.4). */
+@media (min-width: 960px) {
+  .card h1 { font-size: 44px; line-height: 1.05; font-weight: 500; letter-spacing: -1px; }
 }
