@@ -74,7 +74,7 @@ THUMB_SIDE = 480
 THUMB_QUALITY = 70
 QUOTE_CHARS = 140
 BANDS = {
-    VerdictCode.COPY_DIFFERENT_PAYEE: ("signal", "copy"),
+    VerdictCode.COPY_DIFFERENT_PAYEE: ("mark", "copy"),
     VerdictCode.VERIFIED_MATCH: ("success", "badge-check"),
     VerdictCode.VERIFIED_MATCH_GIVE_VIA_ORIGINAL: ("success", "badge-check"),
     VerdictCode.REGISTERED_CHARITY: ("success", "landmark"),
@@ -89,7 +89,7 @@ _LOG = get_logger(__name__)
 class Card:
     """What the card shows: a CheckResult plus the public id save_check_result gave it.
 
-    public_id is None when saving failed; the give pill then links straight to give_url.
+    public_id is None when saving failed; the give button then links straight to give_url.
     """
 
     public_id: str | None

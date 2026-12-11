@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,9 +12,10 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="A mosque courtyard at dusk, drawn for Amanah.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="{{ paper }}">
+  <meta name="theme-color" content="{{ ground }}">
   <meta name="htmx-config" content='{"responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "(413|415|422|503)", "swap": true, "error": false}, {"code": "429", "swap": false, "error": true}, {"code": "[45]..", "swap": false, "error": true}]}'>
   <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
+  <link rel="preload" href="/static/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/fonts.css">
   <link rel="stylesheet" href="/static/tokens.css">
   <link rel="stylesheet" href="/static/app.css">
@@ -23,12 +24,12 @@
 </head>
 <body class="body">
   <header class="topbar">
-    <a class="brand heading-2" href="/">Amanah</a>
-    <nav class="topnav small"><a href="/#how">How it works</a> <a href="/stats"{% if nav == "stats" %} aria-current="page"{% endif %}>Stats</a></nav>
+    <a class="brand" href="/">Amanah</a>
+    <nav class="topnav"><a href="/#how">How it works</a> <a href="/stats"{% if nav == "stats" %} aria-current="page"{% endif %}>Stats</a></nav>
   </header>
-  <main class="column">
+  <main{% block main_class %} class="column"{% endblock %}>
     {% block main %}{% endblock %}
   </main>
-  <footer class="footer small">Amanah · BuildGood Ramadan 2026 · Courtyard drawn for Amanah · Icons by Lucide (ISC)</footer>
+  <footer class="footer small">Made for BuildGood Ramadan 2026. Icons by Lucide (ISC).</footer>
 </body>
 </html>

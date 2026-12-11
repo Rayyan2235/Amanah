@@ -61,7 +61,7 @@ It runs six steps and saves `whatsapp-transcript.json`:
 
 The web flow, from the home page `/`, which is one sheet with the appeal box, "Add a screenshot" and "Check this appeal":
 * Drive it in a real browser at 375 by 812 first and then 1280 by 800, and save a screenshot of each screen. Use Claude in Chrome, or the built-in browser pane with its mobile viewport. The steps are in `features/check-an-appeal.md`.
-* The card reads, top to bottom: status label, headline, give pill, then the comparison.
+* The card reads, top to bottom: status label, headline, give button, then the comparison.
 * Result links are `/result/<random 16 character id>`, and `/result/1` or `/result/abc` gets the 404 page.
 
 Give safely over HTTP, with no browser:
@@ -70,7 +70,7 @@ Give safely over HTTP, with no browser:
 uv run python .claude/skills/verify-amanah/verify.py give <run-id>
 ```
 
-It checks the copy example's card order and give pill, and that `/give/1`, `/result/1`, `/result/abc` and an unsaved random id never send a donor anywhere unsafe. It saves `give-safely.json`. The tap count needs a database; see `features/give-safely.md`.
+It checks the copy example's card order and give button, and that `/give/1`, `/result/1`, `/result/abc` and an unsaved random id never send a donor anywhere unsafe. It saves `give-safely.json`. The tap count needs a database; see `features/give-safely.md`.
 
 The stats page over HTTP:
 

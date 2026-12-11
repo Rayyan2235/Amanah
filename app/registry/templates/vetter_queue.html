@@ -4,13 +4,13 @@
 <div class="vetter">
   <h1 class="heading-2">Campaigns to check</h1>
   {% if note %}<p class="note" role="status">{{ note }}</p>{% endif %}
-  <p class="small muted">{{ counts.approved }} approved · {{ counts.rejected }} rejected</p>
+  <p class="small muted">{{ counts.approved }} approved, {{ counts.rejected }} rejected</p>
   {% if rows %}
   <ul class="rows body">
     {% for row in rows %}{% set c = row.evidence %}{% set platform, _, campaign = c.campaign_key.partition(":") %}
     <li>
       <a href="/vetter/{{ row.id }}">{{ c.page_title or campaign }}</a>
-      <span class="small muted">{{ platform }} · {{ campaign }} · {{ c.payees|length }} {{ "payment detail" if c.payees|length == 1 else "payment details" }} · queued {{ row.created_at|day }}</span>
+      <span class="small muted">{{ platform }}, {{ campaign }}, {{ c.payees|length }} {{ "payment detail" if c.payees|length == 1 else "payment details" }}, queued {{ row.created_at|day }}</span>
     </li>
     {% endfor %}
   </ul>
