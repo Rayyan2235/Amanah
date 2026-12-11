@@ -109,6 +109,15 @@ function setUpDrop(root) {
       urls = [];
     };
 
+    // Two pasted screenshots are both image.png, so a repeated name gets its position.
+    const shownNames = (list) =>
+      list.map((file, index) =>
+        list.filter((other) => other.name === file.name).length > 1
+          ? `${file.name} (${index + 1})`
+          : file.name,
+      );
+    let shown = [];
+
     const thumb = (file, index) => {
       const url = URL.createObjectURL(file);
       urls.push(url);
@@ -119,7 +128,7 @@ function setUpDrop(root) {
       remove.type = "button";
       remove.className = "link-button";
       remove.textContent = zone.dataset.remove;
-      remove.setAttribute("aria-label", `${zone.dataset.remove} ${file.name}`);
+      remove.setAttribute("aria-label", `${zone.dataset.remove} ${shown[index]}`);
       remove.addEventListener("click", () => {
         files.splice(index, 1);
         sync();
@@ -134,7 +143,8 @@ function setUpDrop(root) {
       const transfer = new DataTransfer();
       files.forEach((file) => transfer.items.add(file));
       input.files = transfer.files;
-      names.textContent = files.map((file) => file.name).join(", ");
+      shown = shownNames(files);
+      names.textContent = shown.join(", ");
       freeUrls();
       thumbs.replaceChildren(...files.map(thumb));
     };
@@ -182,3 +192,13 @@ function setUpDrop(root) {
     });
   });
 }
+
+// A file dropped beside the sheet would make the browser open it in place of the page and lose
+// what the donor typed, so outside the sheet a file drag is cancelled and nothing else happens.
+["dragover", "drop"].forEach((type) => {
+  document.addEventListener(type, (event) => {
+    if (event.dataTransfer?.types.includes("Files") && !event.target.closest?.("[data-drop]")) {
+      event.preventDefault();
+    }
+  });
+});

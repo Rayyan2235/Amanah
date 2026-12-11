@@ -928,3 +928,26 @@ def test_app_css_holds_no_raw_pixel_values() -> None:
     rules = re.sub(r"@media[^{]*", "", re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL))
 
     assert not re.findall(r"\d+px", rules)
+
+
+def test_a_file_dropped_beside_the_sheet_never_replaces_the_page() -> None:
+    """Planner B on #75: a near miss would make the browser open the image and lose the typed
+    text. Outside the sheet, file drags are cancelled and nothing else happens."""
+    script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+    guard = re.search(r'\["dragover", "drop"\]\.forEach\(.*?\n\}\);', script, re.DOTALL)
+
+    assert guard and "document.addEventListener(type" in guard[0]
+    assert 'types.includes("Files")' in guard[0] and 'closest?.("[data-drop]")' in guard[0]
+    assert "event.preventDefault()" in guard[0]
+
+
+def test_files_with_the_same_name_get_their_position_in_both_names() -> None:
+    """Two pasted screenshots are both image.png; each Remove button and the names line add the
+    position, so "Remove image.png (2)" differs from "Remove image.png (1)". The behaviour is
+    proved in Chrome; here both places must use the one naming rule."""
+    script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+
+    assert "const shownNames = (list) =>" in script
+    assert "`${file.name} (${index + 1})`" in script
+    assert 'names.textContent = shown.join(", ")' in script
+    assert "`${zone.dataset.remove} ${shown[index]}`" in script
