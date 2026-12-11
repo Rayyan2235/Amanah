@@ -1,6 +1,6 @@
 """C1 photo match with pHash. Spec: planner A plan section 2; thresholds E12, outcomes E19."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
@@ -65,6 +65,12 @@ class IndexedHash:
 class ImageIndex:
     hashes: tuple[IndexedHash, ...]
     vectors: tuple[IndexedVector, ...] = ()
+
+    def without(self, entry_ids: Collection[str]) -> "ImageIndex":
+        return ImageIndex(
+            tuple(item for item in self.hashes if item.entry_id not in entry_ids),
+            tuple(item for item in self.vectors if item.entry_id not in entry_ids),
+        )
 
 
 @dataclass(frozen=True)

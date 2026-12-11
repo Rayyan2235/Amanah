@@ -32,7 +32,7 @@ from app.extract.normalize import normalize_payee
 from app.extract.regex import extract_regex
 from app.extract.schema import Extracted, PayeeKind
 from app.give.router import GENERAL_FALLBACK, GiveLink, route
-from app.registry.loader import DATA_DIR, Registry
+from app.registry.loader import DATA_DIR, DEMO_PREFIX, Registry
 from app.registry.models import RegistryEntry
 from app.registry.vetter import STORY_LIMIT, Candidate, QueuedPayee, queue_candidate
 from app.shared.config import Settings
@@ -189,11 +189,22 @@ def build_deps(
     embed = load_embedder(settings.clip_model_path)
     image_index = build_image_index(entries, image_dir, embed)
     story_index = build_story_index(entries)
+    demo_ids = frozenset(entry.id for entry in entries if entry.id.startswith(DEMO_PREFIX))
     client = http or PublicHttp()
     register = RegisterHttp(http or PublicHttp(max_bytes=REGISTER_MAX_BYTES))
 
+    def compare_photos(extracted: Extracted) -> Signal:
+        """A demo entry's photos count only when its invented story matches too (E64).
+
+        Its picture may be a public photograph, which a genuine appeal can carry as well. The
+        story check also names an entry on a weak score, so the outcome decides.
+        """
+        story = check_story(extracted, story_index)
+        told = story.entry_id if story.outcome is Outcome.MATCHED else None
+        return check_image(extracted, image_index.without(demo_ids - {told}), embed)
+
     async def image(extracted: Extracted) -> Signal:
-        return await asyncio.to_thread(check_image, extracted, image_index, embed)
+        return await asyncio.to_thread(compare_photos, extracted)
 
     async def story(extracted: Extracted) -> Signal:
         return await asyncio.to_thread(check_story, extracted, story_index)
