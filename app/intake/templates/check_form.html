@@ -1,8 +1,10 @@
-<div id="check" class="sheet">
+<div id="check" class="sheet" data-drop data-max-files="{{ max_images }}" data-max-bytes="{{ max_bytes }}"
+     data-too-many="{{ too_many_images }}" data-too-large="{{ too_large }}" data-wrong-format="{{ wrong_format }}" data-remove="Remove">
+  <p class="drop-hint label" data-drop-hint hidden>Drop the screenshot here</p>
   <form class="check-form" action="/check" method="post" enctype="multipart/form-data"
         hx-post="/check" hx-encoding="multipart/form-data" hx-target="#flow" hx-swap="innerHTML transition:true"
         hx-indicator="#checking" hx-disabled-elt="find button" hx-request='{"timeout": {{ request_timeout_ms }}}'
-        hx-on::before-request="this.querySelectorAll('#appeal-error, [data-net-error], [data-rate-error]').forEach((line) => { line.hidden = true }); const box = this.querySelector('textarea'); box.removeAttribute('aria-invalid'); box.removeAttribute('aria-describedby')"
+        hx-on::before-request="this.querySelectorAll('#appeal-error, [data-net-error], [data-rate-error], [data-file-error]').forEach((line) => { line.hidden = true }); const box = this.querySelector('textarea'); box.removeAttribute('aria-invalid'); box.removeAttribute('aria-describedby')"
         hx-on::timeout="const line = this.querySelector('[data-net-error]'); const box = this.querySelector('textarea'); line.hidden = false; box.setAttribute('aria-invalid', 'true'); box.setAttribute('aria-describedby', line.id); box.focus()"
         hx-on::send-error="const line = this.querySelector('[data-net-error]'); const box = this.querySelector('textarea'); line.hidden = false; box.setAttribute('aria-invalid', 'true'); box.setAttribute('aria-describedby', line.id); box.focus()"
         hx-on::response-error="const line = this.querySelector(event.detail.xhr.status === 429 ? '[data-rate-error]' : '[data-net-error]'); const box = this.querySelector('textarea'); line.hidden = false; box.setAttribute('aria-invalid', 'true'); box.setAttribute('aria-describedby', line.id); box.focus()">
@@ -10,6 +12,7 @@
     <textarea id="appeal-text" name="text" rows="4" placeholder="Paste the message or link here"{% if error %} aria-invalid="true" aria-describedby="appeal-error" autofocus{% endif %}>{{ text or "" }}</textarea>
     {% if error %}<p id="appeal-error" class="form-error small" role="alert"><span class="visually-hidden">Error: </span>{{ error }}</p>{% endif %}
     <p id="rate-error" class="form-error small" role="alert" data-rate-error hidden><span class="visually-hidden">Error: </span>{{ rate_limited }}</p>
+    <p id="file-error" class="form-error small" role="alert" data-file-error hidden></p>
     <p id="net-error" class="form-error small" role="alert" data-net-error hidden><span class="visually-hidden">Error: </span>That took too long or the connection dropped. Please try again.</p>
     <div class="composer-actions">
       <div class="attach">
@@ -20,6 +23,7 @@
                  onchange="this.form.querySelector('[data-files]').textContent = Array.from(this.files, f => f.name).join(', ')">
         </label>
         <p class="small muted" data-files aria-live="polite"></p>
+        <ul class="thumbs" data-thumbs></ul>
       </div>
       <div class="submit">
         <button class="pill pill-primary" type="submit">Check this appeal <span class="chip">{% include "icons/arrow-right.svg" %}</span></button>
