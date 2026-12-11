@@ -32,7 +32,7 @@ from app.extract.normalize import normalize_payee
 from app.extract.regex import extract_regex
 from app.extract.schema import Extracted, PayeeKind
 from app.give.router import GENERAL_FALLBACK, GiveLink, route
-from app.registry.loader import DATA_DIR, Registry
+from app.registry.loader import DATA_DIR, DEMO_PREFIX, Registry
 from app.registry.models import RegistryEntry
 from app.registry.vetter import STORY_LIMIT, Candidate, QueuedPayee, queue_candidate
 from app.shared.config import Settings
@@ -350,6 +350,7 @@ async def _check(
     stage_one = await asyncio.gather(
         *(_run_check(name, _bind(calls[name], extracted), limit) for name in _STAGE_ONE)
     )
+    stage_one = _drop_demo_photo_match(stage_one)
     pick = pick_entry(stage_one)
     entry = deps.registry.get(pick.entry_id) if pick.entry_id is not None else None
 
@@ -379,6 +380,29 @@ async def _check(
         today=deps.today(),
     )
     return _result(decision, signals, decided, link, extracted, extractor, deps.today(), start)
+
+
+def _drop_demo_photo_match(signals: list[Signal]) -> list[Signal]:
+    """A demo entry matches by photo only when its invented story matches too (E64).
+
+    Its picture may be a public photograph, which a genuine appeal can carry as well. The test is
+    the demo id, not sample: the eval's made up entries are samples too and must match by photo.
+    """
+    by_check = {signal.check: signal for signal in signals}
+    image, story = by_check[CheckName.IMAGE], by_check[CheckName.STORY]
+    demo_match = image.outcome is Outcome.MATCHED and (image.entry_id or "").startswith(DEMO_PREFIX)
+    if not demo_match:
+        return signals
+    if story.outcome is Outcome.MATCHED and story.entry_id == image.entry_id:
+        return signals
+    dropped = image.model_copy(
+        update={
+            "outcome": Outcome.NOT_MATCHED,
+            "reason": "A photo matches a demo fundraiser, but the story does not.",
+            "entry_id": None,
+        }
+    )
+    return [dropped if signal is image else signal for signal in signals]
 
 
 def _bind(check: TextCheck, extracted: Extracted) -> Callable[[], Awaitable[Signal]]:
