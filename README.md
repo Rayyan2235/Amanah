@@ -74,7 +74,7 @@ You need [uv](https://docs.astral.sh/uv/) and Python 3.12.
    uv run bash -c "ruff check --ignore-noqa . && ruff format --check . && lint-imports && pyright && pytest -q && python eval/run_eval.py"
    ```
 
-   Tests that need Postgres are marked `db` and skipped by default. CI runs them against its own Postgres with `pytest -m db`. To run them yourself, point `DATABASE_URL` at a local Postgres.
+   Tests that need Postgres are marked `db` and left out of the default run (`-m 'not db'` in pyproject.toml). CI runs them against its own Postgres with `pytest -m db`. To run them yourself, point `DATABASE_URL` at a local Postgres.
 
 ## What's next
 
