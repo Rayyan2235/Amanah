@@ -858,6 +858,17 @@ def test_the_reasons_sit_in_a_closed_how_we_checked_and_the_footer_stays_out(
 
 
 def test_the_checking_block_tells_screen_readers_the_time_limit(client: TestClient) -> None:
+    """The counter is aria-hidden, so the time promise is said once in words."""
     block = checking_block(client.get("/").text)
 
     assert f'<span class="visually-hidden">Up to {CHECK_LIMIT_S} seconds.</span>' in block
+
+
+def test_a_check_brings_the_checking_block_into_view_without_motion_when_reduced() -> None:
+    """Plan 9.5: the block sits below the composer, often under the fold, so it is scrolled to
+    as little as needed; reduced motion jumps instead of gliding. Focus does not move."""
+    script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+
+    assert 'scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" })' in script
+    assert 'matchMedia("(prefers-reduced-motion: reduce)").matches' in script
+    assert ".focus(" not in script
