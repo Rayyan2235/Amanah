@@ -1,6 +1,7 @@
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from functools import partial
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
@@ -8,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from app.give import routes as give_routes
 from app.intake import web, whatsapp
 from app.jobs import worker
-from app.pipeline import build_deps
+from app.pipeline import LiveDeps, build_deps
 from app.registry import vetter
 from app.registry.loader import Registry, load_registry
 from app.shared.config import get_settings
@@ -20,11 +21,13 @@ from app.stats import routes as stats_routes
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     # Approved vetter entries join the files, so a restart keeps every approval (T5.1).
-    app.state.registry = Registry([*load_registry(), *await vetter.boot_entries(settings)])
-    # The one PipelineDeps: the web page and the WhatsApp worker share it, so the indexes load once.
-    app.state.deps = await asyncio.to_thread(build_deps, settings, app.state.registry)
-    app.state.pipeline = web.LivePipeline(app.state.deps)
-    tasks, app.state.wake_worker = await worker.start(settings, app.state.deps)
+    registry = Registry([*load_registry(), *await vetter.boot_entries(settings)])
+    # The one PipelineDeps: the web page and the WhatsApp worker share it, so the indexes load
+    # once. Both read live.current on each call, so swapping it reaches every check.
+    deps = await asyncio.to_thread(build_deps, settings, registry)
+    app.state.live = LiveDeps(deps, partial(build_deps, settings))
+    app.state.pipeline = web.LivePipeline(app.state.live)
+    tasks, app.state.wake_worker = await worker.start(settings, app.state.live)
     yield
     for task in tasks:
         task.cancel()

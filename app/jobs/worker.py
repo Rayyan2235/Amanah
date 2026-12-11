@@ -12,7 +12,6 @@ import shutil
 import tempfile
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from functools import partial
 from pathlib import Path
 from time import monotonic
 from typing import Any, Literal, Protocol
@@ -25,8 +24,7 @@ from app.pipeline import (
     Appeal,
     Channel,
     CheckResult,
-    PipelineDeps,
-    check_appeal,
+    LiveDeps,
     save_check_result,
     settle,
 )
@@ -233,16 +231,17 @@ def whatsapp_ready(settings: Settings) -> bool:
 
 
 async def start(
-    settings: Settings, deps: PipelineDeps
+    settings: Settings, live: LiveDeps
 ) -> tuple[list[asyncio.Task[None]], Callable[[], None] | None]:
     """Recover cut off jobs, then start the worker tasks; returns them and the wake call.
 
-    deps is the app's one PipelineDeps, shared with the web page, so indexes load once.
+    live holds the app's one PipelineDeps, shared with the web page, so indexes load once, and
+    each job reads its current deps, so a vetter approval reaches WhatsApp checks too.
     Without its settings no worker starts, and the web page keeps working.
     """
     if not whatsapp_ready(settings):
         return [], None
-    worker = Worker(PostgresJobs(), RestTwilio(settings), partial(check_appeal, deps=deps))
+    worker = Worker(PostgresJobs(), RestTwilio(settings), live.check)
     await worker.recover()
     wake = asyncio.Event()
     tasks = [asyncio.create_task(worker.loop(wake)) for _ in range(TASKS)]

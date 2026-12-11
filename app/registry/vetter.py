@@ -63,13 +63,23 @@ async def queue_candidate(conn: Connection, appeal_id: int, candidate: Candidate
 
 
 async def approved_entries(conn: Connection) -> list[RegistryEntry]:
+    """Every approved entry that still passes the registry's rules.
+
+    A bad row is skipped with a warning naming only its queue id, so one row cannot drop every
+    approval at boot.
+    """
     cursor = await conn.execute(
-        "select entry from vetter_queue where status = 'approved' and entry is not null order by id"
+        "select id, entry from vetter_queue where status = 'approved' and entry is not null"
+        " order by id"
     )
     entries: list[RegistryEntry] = []
     for row in await cursor.fetchall():
-        entry = RegistryEntry.model_validate(row["entry"])
-        check_entry(entry)
+        try:
+            entry = RegistryEntry.model_validate(row["entry"])
+            check_entry(entry)
+        except (ValidationError, RegistryError) as error:
+            _LOG.warning("vetter entry %s skipped: %s", row["id"], type(error).__name__)
+            continue
         entries.append(entry)
     return entries
 
@@ -79,12 +89,6 @@ async def boot_entries(settings: Settings | None = None) -> list[RegistryEntry]:
     try:
         async with asyncio.timeout(BOOT_TIMEOUT_S), await connect(settings) as conn:
             return await approved_entries(conn)
-    except (
-        MissingSecretError,
-        DatabaseError,
-        TimeoutError,
-        RegistryError,
-        ValidationError,
-    ) as error:
+    except (MissingSecretError, DatabaseError, TimeoutError) as error:
         _LOG.warning("registry starts from the files only: %s", type(error).__name__)
         return []
