@@ -964,7 +964,11 @@ def test_adding_a_screenshot_brings_the_check_pill_back_into_view() -> None:
     add = script[script.index("const add = (list) => {") :]
     add = add[: add.index("\n    };\n")]
 
-    assert 'bringIntoView(zone.querySelector(".pill-primary"))' in add
+    assert "const before = files.length;" in add
+    assert (
+        "if (files.length > before) {\n"
+        '        requestAnimationFrame(() => bringIntoView(zone.querySelector(".pill-primary")));'
+    ) in add
     assert add.index("sync();") < add.index("bringIntoView(")
     assert ".focus(" not in add
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")

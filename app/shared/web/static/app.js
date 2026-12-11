@@ -151,6 +151,7 @@ function setUpDrop(root) {
     };
 
     const add = (list) => {
+      const before = files.length;
       let refusal = "";
       for (const file of list) {
         if (!types.includes(file.type)) refusal = zone.dataset.wrongFormat;
@@ -161,8 +162,11 @@ function setUpDrop(root) {
       error.textContent = refusal;
       error.hidden = !refusal;
       sync();
-      // Plan 9.11: the thumbnails push the pill down, so the donor sees it again after each add.
-      bringIntoView(zone.querySelector(".pill-primary"));
+      // Plan 9.11: the thumbnails push the pill down, so the donor sees it again after each add,
+      // once the new row is laid out. A refusal that adds nothing leaves the page where it is.
+      if (files.length > before) {
+        requestAnimationFrame(() => bringIntoView(zone.querySelector(".pill-primary")));
+      }
     };
 
     const showTarget = (on) => {
