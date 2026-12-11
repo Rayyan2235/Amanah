@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app as main_app
 from app.shared.db import DatabaseError
+from app.shared.web import STATIC_DIR
 from app.stats import routes
 from app.stats.counts import Counts, StatsCache
 
@@ -187,3 +188,15 @@ def test_11_only_the_apps_own_assets_no_script_and_cached_a_minute(
     assert response.headers["cache-control"] == "public, max-age=60"
     assert not ASSET.search(response.text)
     assert "<script" not in response.text
+
+
+def test_the_empty_state_scene_draws_its_lantern_and_sky_at_every_width() -> None:
+    """Plan 10.5 review: phones hide the lantern and the sun or moon because the home headline
+    fills the sky. The stats scene carries no text, so it draws them at every width. Motion still
+    runs only from 960 px, and the home phone keeps its rule."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    shown = ".stats .scene .lantern, .stats .scene .orb, .stats .scene .sky-stars"
+
+    # Unindented: a top-level rule, so no media query limits it to wide screens.
+    assert f"\n{shown} {{ display: inline; }}\n" in css
+    assert "\n.scene .lantern, .scene .orb, .scene .sky-stars { display: none; }\n" in css

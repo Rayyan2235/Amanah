@@ -296,6 +296,9 @@ textarea::placeholder { color: var(--ink-muted); }
 .stats { display: flex; flex-direction: column; gap: var(--space-4); }
 /* Plan 10.5: the empty state shows the courtyard, framed, so the project has one backdrop. */
 .stats .scene { height: var(--scene-stats); margin: 0; border-radius: var(--radius-frame); }
+/* No text sits on this sky, so the phone rule that hides the lantern and the sun or moon does
+   not apply here. The stars stay still on a phone: motion runs only from 960 px. */
+.stats .scene .lantern, .stats .scene .orb, .stats .scene .sky-stars { display: inline; }
 .spec-head {
   display: flex;
   flex-wrap: wrap;

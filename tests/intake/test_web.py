@@ -1285,7 +1285,7 @@ def test_the_lantern_sways_and_the_night_stars_fade_from_960_px() -> None:
 
 def test_each_star_fades_on_its_own_delay(client: TestClient) -> None:
     scene = scene_of(client.get("/").text)
-    stars = re.findall(r'<circle class="star"[^>]*style="--i: (\d+)"', scene)
+    stars = re.findall(r'<circle class="star" [^>]*" style="--i: (\d+)"/>', scene)
 
     assert sorted(map(int, stars)) == list(range(24))
     assert '<g class="sway">' in scene
