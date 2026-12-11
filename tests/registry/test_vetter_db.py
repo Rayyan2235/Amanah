@@ -14,7 +14,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from test_pipeline import LI, NM, gives, make_deps, run, sig
-from test_vetter_console import PAYPAL, STORY, TOKEN, CampaignHttp, approve_form
+from test_vetter_console import PAYPAL, TOKEN, CampaignHttp, approve_form
 
 from app.checks.signals import LinkFinding
 from app.pipeline import Appeal, Channel, CheckResult, LiveDeps, build_deps, save_check_result
@@ -220,11 +220,20 @@ async def test_9_and_10_postgres_decides_a_row_once_and_reject_clears_it(campaig
     assert rejected_row["status"] == "rejected" and rejected_row["evidence"] == {}
 
 
+# Its own story: test 9 leaves an approved entry with STORY in the same database, and two entries
+# telling one story would make this appeal point at both.
+KITCHEN_STORY = (
+    "Mariam cooks for forty neighbours every evening of Ramadan in a small community kitchen. This"
+    " appeal buys rice, lentils, oil and dates for the month, and each receipt is posted on the"
+    " campaign page."
+)
+
+
 async def test_11_and_12_done_an_approval_matches_now_and_after_a_restart(campaign: str) -> None:
     files = load_registry()
     build = partial(build_deps, Settings(llm_api_key=SecretStr("")), http=CampaignHttp())
     live = LiveDeps(build(files), build)
-    appeal = Appeal(text=f"{STORY} Give at {campaign} or {PAYPAL}", channel=Channel.WEB)
+    appeal = Appeal(text=f"{KITCHEN_STORY} Give at {campaign} or {PAYPAL}", channel=Channel.WEB)
     before = await live.check(appeal)
     await save_check_result(before, Channel.WEB)
     queue_id = await queue_id_for(campaign)
