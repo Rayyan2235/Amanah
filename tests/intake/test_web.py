@@ -1189,15 +1189,32 @@ def test_the_verdict_comes_first_then_the_evidence(client: TestClient) -> None:
     assert "<summary>How we checked</summary>" in evidence
 
 
-def test_from_960_px_the_card_is_a_split_with_a_larger_headline() -> None:
+@pytest.mark.parametrize(
+    "code", [c for c in VerdictCode if c is not VerdictCode.COPY_DIFFERENT_PAYEE]
+)
+def test_a_card_without_payment_details_has_nothing_to_split(
+    client: TestClient, code: VerdictCode
+) -> None:
+    use(card(code, entry=DEMO))
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+
+    assert '<div class="evidence">' in html
+    assert '<section class="spec"' not in html and "<figure" not in html
+
+
+def test_from_960_px_only_a_card_with_payment_details_splits() -> None:
+    """Plan 10.4: Kiln's Split needs content on both sides, so a card without payment details
+    stays one column at the reading width, with the bigger headline."""
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
     tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
     wide = css[css.index("@media (min-width: 960px)") :]
+    evidence = "> .evidence > .spec"
 
-    assert ".card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);" in wide
-    assert (
-        ".column:has(> #flow > .card), .column:has(> .card) { max-width: var(--content); }" in wide
-    )
+    split = f".card:has({evidence}) {{ display: grid;"
+    assert split + " grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);" in wide
+    assert not re.search(r"^\s*\.card \{", wide, re.MULTILINE)
+    column = f".column:has(> #flow > .card {evidence}), .column:has(> .card {evidence})"
+    assert column + " { max-width: var(--content); }" in wide
     headline = tokens[tokens.index("@media (min-width: 960px)") :]
     assert (
         ".card h1 { font-size: 44px; line-height: 1.05; font-weight: 500; letter-spacing: -1px; }"

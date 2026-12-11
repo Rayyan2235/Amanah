@@ -426,9 +426,10 @@ textarea::placeholder { color: var(--ink-muted); }
   .hero .scene { grid-area: 1 / 6 / span 3 / span 7; height: auto; min-height: var(--scene-wide); }
   .hero .headline { grid-area: 1 / 1 / auto / span 5; padding: 0; color: var(--ink); }
   .scene .lantern, .scene .orb, .scene .sky-stars { display: inline; }
-  /* Plan 10.4: the card as Kiln Split, the verdict and give on the left, the evidence right. */
-  .column:has(> #flow > .card), .column:has(> .card) { max-width: var(--content); }
-  .card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: var(--space-5); }
+  /* Plan 10.4: a card with payment details is Kiln's Split, the verdict and give on the left,
+     the evidence right. A card without them keeps one column at the reading width. */
+  .column:has(> #flow > .card > .evidence > .spec), .column:has(> .card > .evidence > .spec) { max-width: var(--content); }
+  .card:has(> .evidence > .spec) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: var(--space-5); }
 }
 @media (prefers-reduced-motion: reduce) {
   .scene .sky-top, .scene .sky-low, .scene .wall, .scene .sun, .scene .moon, .scene .sky-stars,
