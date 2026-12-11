@@ -15,7 +15,24 @@ function within(root, selector) {
   return [...own, ...root.querySelectorAll(selector)];
 }
 
+// Plan 10.3 (Kiln LivingSky): the courtyard follows the visitor's hour. The server draws dusk,
+// so with no script the page still shows the hour before iftar.
+function skyFor(hour) {
+  if (hour >= 5 && hour < 8) return "dawn";
+  if (hour >= 8 && hour < 17) return "day";
+  if (hour >= 17 && hour < 20) return "dusk";
+  return "night";
+}
+
+function setSky(root) {
+  const sky = skyFor(new Date().getHours());
+  within(root, "[data-sky]").forEach((scene) => {
+    scene.dataset.sky = sky;
+  });
+}
+
 function setUp(root) {
+  setSky(root);
   showCopy(root);
   setUpDrop(root);
 }
