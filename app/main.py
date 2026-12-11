@@ -9,7 +9,8 @@ from app.give import routes as give_routes
 from app.intake import web, whatsapp
 from app.jobs import worker
 from app.pipeline import build_deps
-from app.registry.loader import load_registry
+from app.registry import vetter
+from app.registry.loader import Registry, load_registry
 from app.shared.config import get_settings
 from app.shared.web import STATIC_DIR
 from app.stats import routes as stats_routes
@@ -18,7 +19,8 @@ from app.stats import routes as stats_routes
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
-    app.state.registry = load_registry()
+    # Approved vetter entries join the files, so a restart keeps every approval (T5.1).
+    app.state.registry = Registry([*load_registry(), *await vetter.boot_entries(settings)])
     # The one PipelineDeps: the web page and the WhatsApp worker share it, so the indexes load once.
     app.state.deps = await asyncio.to_thread(build_deps, settings, app.state.registry)
     app.state.pipeline = web.LivePipeline(app.state.deps)
