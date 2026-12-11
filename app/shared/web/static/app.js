@@ -31,8 +31,24 @@ function setSky(root) {
   });
 }
 
+// Plan 10.5: the lantern and the night stars move only while the scene is on screen.
+const sceneWatch =
+  "IntersectionObserver" in window
+    ? new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          entry.target.style.setProperty("--scene-play", entry.isIntersecting ? "running" : "paused");
+        });
+      })
+    : null;
+
+function watchScenes(root) {
+  if (!sceneWatch) return;
+  within(root, ".scene").forEach((scene) => sceneWatch.observe(scene));
+}
+
 function setUp(root) {
   setSky(root);
+  watchScenes(root);
   showCopy(root);
   setUpDrop(root);
 }

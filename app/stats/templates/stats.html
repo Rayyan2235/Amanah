@@ -6,7 +6,7 @@
   <h1 class="heading-2">Counts are not available right now.</h1>
   <p class="lede">Checking still works.</p>
 {% elif snapshot.counts.checks == 0 %}
-  <div class="backdrop backdrop-empty" aria-hidden="true"><div class="stars"></div></div>
+  {% include "scene.html" %}
   <h1 class="heading-2">No appeals checked yet.</h1>
   <p class="lede">Counts appear here after the first real check.</p>
 {% else %}

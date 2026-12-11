@@ -46,22 +46,6 @@ h1, h2, p, ol, ul, blockquote { margin: 0; }
 .lede { color: var(--ink-soft); }
 .muted { color: var(--ink-muted); }
 
-/* Framed star backdrop: the stats page's empty state. */
-.backdrop {
-  height: var(--backdrop-height);
-  border-radius: var(--radius-frame);
-  background: var(--paper-sunk);
-  overflow: hidden;
-}
-.stars {
-  height: 100%;
-  background: var(--accent);
-  opacity: 0.35;
-  -webkit-mask: url("/static/stars.svg") center / var(--star-tile) repeat;
-  mask: url("/static/stars.svg") center / var(--star-tile) repeat;
-}
-.backdrop { -webkit-mask: radial-gradient(closest-side, black 55%, transparent); mask: radial-gradient(closest-side, black 55%, transparent); }
-
 /* A sheet is a card you act on: the form, then the result in its place. */
 .sheet {
   position: relative;
@@ -305,9 +289,13 @@ textarea::placeholder { color: var(--ink-muted); }
   max-width: var(--column);
   padding-top: var(--space-5);
 }
+/* Plan 10.5: figure numbers beside each row, hairlines between (Kiln SpecSheet rows). */
+.how .rows li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: baseline; }
+.how .rows .label { color: var(--ink-muted); }
 /* Stats: the statement, then the counts as Kiln's SpecSheet (labels above values on phones). */
 .stats { display: flex; flex-direction: column; gap: var(--space-4); }
-.backdrop-empty { height: var(--backdrop-empty); }
+/* Plan 10.5: the empty state shows the courtyard, framed, so the project has one backdrop. */
+.stats .scene { height: var(--scene-stats); margin: 0; border-radius: var(--radius-frame); }
 .spec-head {
   display: flex;
   flex-wrap: wrap;
@@ -402,6 +390,11 @@ textarea::placeholder { color: var(--ink-muted); }
 .scene .cord { stroke: var(--land); stroke-width: var(--rule); }
 .scene .frame { fill: var(--land); }
 .scene .glass { fill: var(--glow); }
+/* Plan 10.5 (Kiln principle 4): the lantern sways around its hanging point and the night stars
+   fade, slowly, from 960 px. app.js pauses both while the scene is off screen. */
+.scene .sway { transform-box: fill-box; transform-origin: 50% 0; }
+@keyframes scene-sway { from { rotate: -2deg; } to { rotate: 2deg; } }
+@keyframes scene-twinkle { from { opacity: 1; } to { opacity: 0.5; } }
 .hero .headline {
   grid-area: 1 / 1;
   align-self: start;
@@ -428,6 +421,11 @@ textarea::placeholder { color: var(--ink-muted); }
   .hero .scene { grid-area: 1 / 6 / span 3 / span 7; height: auto; min-height: var(--scene-wide); }
   .hero .headline { grid-area: 1 / 1 / auto / span 5; padding: 0; color: var(--ink); }
   .scene .lantern, .scene .orb, .scene .sky-stars { display: inline; }
+  .scene .sway { animation: scene-sway var(--dur-drift) var(--ease-inout) infinite alternate; animation-play-state: var(--scene-play, running); }
+  :where(.scene[data-sky="night"]) .star {
+    animation: scene-twinkle var(--dur-drift) var(--ease-inout) calc(var(--i) * var(--dur-drift) / -24) infinite alternate;
+    animation-play-state: var(--scene-play, running);
+  }
   /* Plan 10.4: a card with payment details is Kiln's Split, the verdict and give on the left,
      the evidence right. A card without them keeps one column at the reading width. */
   .column:has(> #flow > .card > .evidence > .spec), .column:has(> .card > .evidence > .spec) { max-width: var(--content); }
@@ -436,6 +434,7 @@ textarea::placeholder { color: var(--ink-muted); }
 @media (prefers-reduced-motion: reduce) {
   .scene .sky-top, .scene .sky-low, .scene .wall, .scene .sun, .scene .moon, .scene .sky-stars,
   .hero .headline { transition: none; }
+  .scene .sway, .scene .star { animation: none; }
 }
 
 /* Read by screen readers only, as in the GOV.UK error message. */

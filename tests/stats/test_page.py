@@ -95,7 +95,8 @@ def test_3_at_zero_the_empty_state_replaces_the_statement_and_datasheet(
     assert "Checks run" not in text and "appeals checked." not in text
     assert html.count("Check an appeal") == 1
     assert re.search(r'<a class="pill pill-primary" href="/">Check an appeal', html)
-    assert 'class="backdrop backdrop-empty"' in html
+    assert '<div class="scene" data-sky="dusk" aria-hidden="true">' in html
+    assert "backdrop" not in html
 
 
 def test_4_a_thousands_comma_and_none_so_far(monkeypatch: pytest.MonkeyPatch) -> None:
