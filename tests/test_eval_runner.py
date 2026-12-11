@@ -243,9 +243,9 @@ def test_wrong_verified_and_wrong_copy_fail_even_when_a_need_is_unbuilt(
     assert run_eval.main(runner_that_changes(needy, wrong), frozenset(Need)) == 1
 
 
-def test_unbuilt_needs_come_from_the_pipeline_deps() -> None:
+def test_unbuilt_needs_come_from_the_pipeline_deps(tmp_path: Path) -> None:
     deps = build_deps(
-        Settings(),
+        Settings(clip_model_path=tmp_path / "missing.onnx"),
         Registry(load_sample_registry()),
         run_eval.RecordedHttp(),
         image_dir=TEST_SET_DIR,

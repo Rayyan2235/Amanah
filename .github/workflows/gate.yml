@@ -20,6 +20,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked
+      # The pinned CLIP model is not in git (T1.4); cache it between runs by its revision.
+      - uses: actions/cache@v4
+        with:
+          path: models/clip
+          key: clip-6b7c523703ae26e39be4b03774966f8571c7f523-vision_model_quantized
+      - run: uv run python -m scripts.fetch_clip_model
       - name: lint, imports, types, tests, eval
         run: uv run bash -c "ruff check --ignore-noqa . && ruff format --check . && lint-imports && pyright && pytest -q && python eval/run_eval.py"
       - name: database tests

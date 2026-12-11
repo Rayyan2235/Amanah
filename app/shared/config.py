@@ -1,5 +1,6 @@
 import re
 from functools import cache
+from pathlib import Path
 from typing import Literal, get_args
 
 from pydantic import SecretStr
@@ -23,6 +24,12 @@ _SID = "[0-9a-fA-F]{32}"
 
 CLIP_MODEL_REPO = "Xenova/clip-vit-base-patch32"
 CLIP_MODEL_REVISION = "6b7c523703ae26e39be4b03774966f8571c7f523"
+CLIP_MODEL_FILE = "onnx/vision_model_quantized.onnx"
+CLIP_MODEL_SHA256 = "583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299"
+# Downloaded by scripts/fetch_clip_model.py at build time; git ignores models/.
+CLIP_MODEL_PATH = (
+    Path(__file__).resolve().parents[2] / "models" / "clip" / "vision_model_quantized.onnx"
+)
 
 
 class MissingSecretError(RuntimeError):
@@ -47,6 +54,7 @@ class Settings(BaseSettings):
     public_base_url: str = ""
     # How many proxies write X-Forwarded-For in front of the app; the deploy check proves it.
     trusted_proxy_hops: int = 1
+    clip_model_path: Path = CLIP_MODEL_PATH
 
     def is_twilio_media(self, url: str) -> bool:
         """Only Twilio's own media URLs for our account may be sent our Twilio credentials."""

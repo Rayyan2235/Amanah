@@ -7,3 +7,6 @@ __pycache__/
 .ruff_cache/
 .import_linter_cache/
 .worktrees/
+
+# The CLIP model is downloaded at build time (T1.4), never committed.
+models/
