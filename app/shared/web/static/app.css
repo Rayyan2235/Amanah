@@ -110,6 +110,20 @@ textarea::placeholder { color: var(--ink-muted); }
   cursor: pointer;
 }
 .file-button span { white-space: nowrap; }
+/* Plan 9.2: a dashed line and words mark the drop target, not colour alone. */
+.sheet.dragover { outline: var(--line) dashed var(--ink-muted); outline-offset: calc(-1 * var(--space-2)); }
+.drop-hint { color: var(--ink); }
+.thumbs { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.thumbs:empty { display: none; }
+.thumbs li { display: flex; flex-direction: column; gap: var(--space-1); width: var(--thumb); }
+.thumbs img {
+  width: var(--thumb);
+  height: var(--thumb);
+  object-fit: cover;
+  border: var(--line) solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+.thumbs .link-button { min-height: var(--target-min); align-self: flex-start; }
 .file-button:hover { background: var(--paper-sunk); }
 .file-button:focus-within { outline: var(--ring) solid var(--accent); outline-offset: var(--ring-offset); }
 [data-files]:empty { display: none; }
@@ -151,10 +165,10 @@ textarea::placeholder { color: var(--ink-muted); }
 .pill:disabled .chip { display: none; }
 /* Plan 9.4: the examples are Kiln Tags, big enough to tap (WCAG 2.5.8). */
 .examples { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--ink-muted); }
-.example { min-height: 24px; font: inherit; cursor: pointer; }
+.example { min-height: var(--target-min); font: inherit; cursor: pointer; }
 .example:hover { border-color: var(--stone); }
 @media (pointer: coarse) {
-  .example { min-height: 44px; }
+  .example { min-height: var(--touch); }
 }
 
 /* Checking state: shown by HTMX while the request runs. No fake steps. */

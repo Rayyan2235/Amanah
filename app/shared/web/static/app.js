@@ -4,13 +4,24 @@
 // template: the button's own label, its data-copied label and its data-failed line.
 function showCopy(root) {
   if (!navigator.clipboard) return;
-  root.querySelectorAll("[data-copy]").forEach((button) => {
+  within(root, "[data-copy]").forEach((button) => {
     button.hidden = false;
   });
 }
 
-document.addEventListener("DOMContentLoaded", () => showCopy(document));
-document.addEventListener("htmx:load", (event) => showCopy(event.target));
+// The root itself as well as what it holds: htmx:load fires on each swapped-in element.
+function within(root, selector) {
+  const own = root.matches?.(selector) ? [root] : [];
+  return [...own, ...root.querySelectorAll(selector)];
+}
+
+function setUp(root) {
+  showCopy(root);
+  setUpDrop(root);
+}
+
+document.addEventListener("DOMContentLoaded", () => setUp(document));
+document.addEventListener("htmx:load", (event) => setUp(event.target));
 
 document.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-copy]");
@@ -75,4 +86,99 @@ document.addEventListener("htmx:beforeRequest", (event) => {
 
 for (const name of ["htmx:afterRequest", "htmx:timeout", "htmx:sendError", "htmx:sendAbort"]) {
   document.addEventListener(name, stopCounter);
+}
+
+// Plan 9.2: drop or paste screenshots, with thumbnails. The native file input stays the way in
+// without a script. The chosen files live in one DataTransfer handed to that input, so the form
+// posts as before. The page refuses in the server's words and limits; the server stays the rule.
+function setUpDrop(root) {
+  within(root, "[data-drop]").forEach((zone) => {
+    if (zone.dataset.ready) return;
+    zone.dataset.ready = "true";
+    const input = zone.querySelector('input[type="file"]');
+    const types = input.accept.split(",");
+    const names = zone.querySelector("[data-files]");
+    const thumbs = zone.querySelector("[data-thumbs]");
+    const error = zone.querySelector("[data-file-error]");
+    const hint = zone.querySelector("[data-drop-hint]");
+    const files = [];
+    let urls = [];
+
+    const freeUrls = () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      urls = [];
+    };
+
+    const thumb = (file, index) => {
+      const url = URL.createObjectURL(file);
+      urls.push(url);
+      const image = document.createElement("img");
+      image.src = url;
+      image.alt = "";
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "link-button";
+      remove.textContent = zone.dataset.remove;
+      remove.setAttribute("aria-label", `${zone.dataset.remove} ${file.name}`);
+      remove.addEventListener("click", () => {
+        files.splice(index, 1);
+        sync();
+        input.focus();
+      });
+      const item = document.createElement("li");
+      item.append(image, remove);
+      return item;
+    };
+
+    const sync = () => {
+      const transfer = new DataTransfer();
+      files.forEach((file) => transfer.items.add(file));
+      input.files = transfer.files;
+      names.textContent = files.map((file) => file.name).join(", ");
+      freeUrls();
+      thumbs.replaceChildren(...files.map(thumb));
+    };
+
+    const add = (list) => {
+      let refusal = "";
+      for (const file of list) {
+        if (!types.includes(file.type)) refusal = zone.dataset.wrongFormat;
+        else if (file.size > Number(zone.dataset.maxBytes)) refusal = zone.dataset.tooLarge;
+        else if (files.length >= Number(zone.dataset.maxFiles)) refusal = zone.dataset.tooMany;
+        else files.push(file);
+      }
+      error.textContent = refusal;
+      error.hidden = !refusal;
+      sync();
+    };
+
+    const showTarget = (on) => {
+      zone.classList.toggle("dragover", on);
+      hint.hidden = !on;
+    };
+
+    input.addEventListener("change", () => add([...input.files]));
+    zone.querySelector("form").addEventListener("submit", freeUrls);
+    zone.addEventListener("dragover", (event) => {
+      if (!event.dataTransfer.types.includes("Files")) return;
+      event.preventDefault();
+      showTarget(true);
+    });
+    zone.addEventListener("dragleave", (event) => {
+      if (!zone.contains(event.relatedTarget)) showTarget(false);
+    });
+    zone.addEventListener("drop", (event) => {
+      if (!event.dataTransfer.files.length) return;
+      event.preventDefault();
+      showTarget(false);
+      add([...event.dataTransfer.files]);
+    });
+    // Only image items are taken; pasted text still goes into the text area as normal.
+    zone.addEventListener("paste", (event) => {
+      const images = [...event.clipboardData.files].filter((file) => file.type.startsWith("image/"));
+      if (!images.length) return;
+      if (!event.clipboardData.types.includes("text/plain")) event.preventDefault();
+      add(images);
+    });
+  });
 }

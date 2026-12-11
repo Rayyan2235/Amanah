@@ -58,6 +58,17 @@ templates.env.globals["check_limit_s"] = CHECK_LIMIT_S
 templates.env.globals["request_timeout_ms"] = REQUEST_TIMEOUT_S * 1000
 MAX_BYTES = 8 * 1024 * 1024
 FORMATS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
+# The server's refusals. The page refuses in the same words first (plan 9.2); these stay the rule.
+TOO_MANY_IMAGES = f"Add up to {MAX_IMAGES} screenshots at a time."
+TOO_LARGE = f"That screenshot is over {MAX_BYTES // (1024 * 1024)} MB. Try a smaller one."
+WRONG_FORMAT = "We can read JPG, PNG or WebP screenshots."
+templates.env.globals.update(
+    max_images=MAX_IMAGES,
+    max_bytes=MAX_BYTES,
+    too_many_images=TOO_MANY_IMAGES,
+    too_large=TOO_LARGE,
+    wrong_format=WRONG_FORMAT,
+)
 THUMB_SIDE = 480
 THUMB_QUALITY = 70
 QUOTE_CHARS = 140
@@ -213,7 +224,7 @@ async def _check(
         if not text and not photos:
             raise InputError(422, "Paste a message, a link or a screenshot first.")
         if len(photos) > MAX_IMAGES:
-            raise InputError(422, "Add up to 3 screenshots at a time.")
+            raise InputError(422, TOO_MANY_IMAGES)
         pipeline: WebPipeline | None = getattr(request.app.state, "pipeline", None)
         if pipeline is None:
             raise InputError(503, "Checking is not switched on yet. Please try again later.")
@@ -262,14 +273,14 @@ async def registry_image(request: Request, entry_id: str, n: int) -> Response:
 async def _read(upload: UploadFile) -> bytes:
     data = await upload.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
-        raise InputError(413, "That screenshot is over 8 MB. Try a smaller one.")
+        raise InputError(413, TOO_LARGE)
     try:
         with Image.open(io.BytesIO(data)) as img:
             known = img.format in FORMATS
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError):
         known = False
     if not known:
-        raise InputError(415, "We can read JPG, PNG or WebP screenshots.")
+        raise InputError(415, WRONG_FORMAT)
     return data
 
 

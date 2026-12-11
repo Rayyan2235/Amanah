@@ -118,6 +118,8 @@
   --ring: 2px;
   --ring-offset: 3px;
   --touch: 44px;
+  --target-min: 24px;
+  --thumb: 64px;
   --icon: 16px;
   --chip: 28px;
   --dot: 8px;

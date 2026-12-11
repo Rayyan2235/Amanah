@@ -458,7 +458,7 @@ def test_the_star_strip_sits_above_the_headline(client: TestClient) -> None:
 
 def test_the_screenshot_button_and_the_pill_sit_inside_the_composer(client: TestClient) -> None:
     html = client.get("/").text
-    sheet, end = html.index('<div id="check" class="sheet">'), html.index("</form>")
+    sheet, end = html.index('<div id="check" class="sheet" data-drop'), html.index("</form>")
     upload = re.search(r'<input class="visually-hidden" type="file" name="images"[^>]*>', html)
 
     assert upload and sheet < html.index('class="file-button') < upload.start() < end
@@ -836,8 +836,10 @@ def test_the_examples_are_tag_buttons_after_the_main_button(client: TestClient) 
 
     assert chips == ["copy", "verified", "unknown"]
     assert form.index('type="submit">Check') < form.index('class="tag example"')
-    assert re.search(r"\.example \{[^}]*min-height: 24px", css)
-    assert re.search(r"@media \(pointer: coarse\) \{\s*\.example \{ min-height: 44px; \}", css)
+    assert re.search(r"\.example \{[^}]*min-height: var\(--target-min\)", css)
+    assert re.search(
+        r"@media \(pointer: coarse\) \{\s*\.example \{ min-height: var\(--touch\); \}", css
+    )
 
 
 def test_the_reasons_sit_in_a_closed_how_we_checked_and_the_footer_stays_out(
@@ -871,4 +873,58 @@ def test_a_check_brings_the_checking_block_into_view_without_motion_when_reduced
 
     assert 'scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" })' in script
     assert 'matchMedia("(prefers-reduced-motion: reduce)").matches' in script
-    assert ".focus(" not in script
+    checking = script[script.index("htmx:beforeRequest") : script.index("htmx:afterRequest")]
+    assert ".focus(" not in checking
+
+
+def drop_zone(html: str) -> str:
+    match = re.search(r"<div id=\"check\" class=\"sheet\"[^>]*>", html)
+    assert match
+    return match[0]
+
+
+def test_the_composer_refuses_files_with_the_servers_own_words_and_limits(
+    client: TestClient,
+) -> None:
+    """Plan 9.2: the page refuses what the server would, in the same words; the server stays the
+    rule. The numbers come from code, never from copy."""
+    zone = drop_zone(client.get("/").text)
+
+    assert f'data-max-files="{web.MAX_IMAGES}"' in zone
+    assert f'data-max-bytes="{web.MAX_BYTES}"' in zone
+    for words in (web.TOO_MANY_IMAGES, web.TOO_LARGE, web.WRONG_FORMAT):
+        assert f'="{words}"' in zone and not BANNED.search(words)
+    assert web.TOO_MANY_IMAGES == "Add up to 3 screenshots at a time."
+
+
+def test_the_native_file_input_stays_for_keyboard_and_no_script_use(client: TestClient) -> None:
+    html = client.get("/").text
+
+    assert re.search(r'<input class="visually-hidden" type="file" name="images"[^>]*multiple', html)
+    assert re.search(r'<ul class="thumbs" data-thumbs></ul>', html)
+    assert re.search(
+        r'<p class="drop-hint label" data-drop-hint hidden>Drop the screenshot here</p>', html
+    )
+    assert re.search(
+        r'<p id="file-error" class="form-error small" role="alert" data-file-error hidden>', html
+    )
+    assert (
+        "[data-file-error]"
+        in dict(re.findall(r'hx-on::([a-z-]+)="([^"]*)"', html))["before-request"]
+    )
+
+
+def test_the_script_builds_thumbnails_without_markup_and_frees_their_urls() -> None:
+    script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+
+    assert "innerHTML" not in script and "insertAdjacentHTML" not in script
+    assert "URL.createObjectURL" in script and "URL.revokeObjectURL" in script
+    assert "new DataTransfer()" in script
+
+
+def test_app_css_holds_no_raw_pixel_values() -> None:
+    """Kiln: sizes live in tokens.css. A media query's width cannot be a variable, so it is left."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    rules = re.sub(r"@media[^{]*", "", re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL))
+
+    assert not re.findall(r"\d+px", rules)
