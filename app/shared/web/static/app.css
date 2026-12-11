@@ -201,6 +201,22 @@ textarea::placeholder { color: var(--ink-muted); }
 .band-success::before { background: var(--success); }
 .band-neutral::before { background: var(--stone); }
 .status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--ink-soft); }
+/* Plan 10.4: the verdict's icon in a round chip of the band's colour, its words beside it in ink. */
+.verdict-chip {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--verdict-chip);
+  height: var(--verdict-chip);
+  border-radius: var(--radius-pill);
+  color: var(--on-art);
+}
+.verdict-chip .icon { width: var(--verdict-icon); height: var(--verdict-icon); }
+.band-signal .verdict-chip { background: var(--signal); }
+.band-success .verdict-chip { background: var(--success); }
+.band-neutral .verdict-chip { background: var(--stone); color: var(--ink); }
+.status .title { color: var(--ink); }
+.verdict, .evidence { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .tag {
   display: inline-flex;
   align-items: center;
@@ -217,8 +233,31 @@ textarea::placeholder { color: var(--ink-muted); }
 /* Focus moves to the headline after a check for screen readers; it is not a control. */
 .card h1:focus, .card h1:focus-visible { outline: none; }
 
-/* Side by side compare: two equal columns even at 375px. */
-.compare { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+/* Side by side compare: two equal columns even at 375px, in one frame. */
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--line) solid var(--hairline);
+  border-radius: var(--radius-md);
+}
+/* Plan 10.4: two photos edge to edge in one frame (Kiln Feature with figure). On a phone the
+   frame reaches into the sheet's padding so each photo is at least --figure-phone wide. */
+.figure { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; }
+.figure .frame {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--line);
+  margin-inline: calc(var(--space-1) - var(--space-3));
+  overflow: hidden;
+  background: var(--hairline);
+  border: var(--line) solid var(--hairline);
+  border-radius: var(--radius-md);
+}
+.figure .shot { max-height: none; border-radius: 0; }
+/* A mono caption reads as a sentence, so it keeps its own capitals. */
+.caption { color: var(--ink-muted); letter-spacing: 0; text-transform: none; }
 .side { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .shot { width: 100%; aspect-ratio: 4 / 3; max-height: var(--shot-max); object-fit: cover; border-radius: var(--radius-sm); background: var(--paper-sunk); }
 .quote {
@@ -234,10 +273,6 @@ textarea::placeholder { color: var(--ink-muted); }
 .payee { font-family: var(--font-mono); overflow-wrap: anywhere; }
 /* Plan 9.6: the characters that differ, in bold as well as colour. */
 .payee mark { color: var(--ink); background: var(--accent-fill); font-weight: 700; }
-.payees { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; }
-.payees div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
-.payees dt { flex-basis: 100%; color: var(--ink-muted); }
-.payees dd { margin: 0; }
 
 .rows { padding: 0; list-style: none; color: var(--ink-soft); }
 .rows li { padding: var(--space-2) 0; border-top: var(--line) solid var(--hairline); }
@@ -284,6 +319,9 @@ textarea::placeholder { color: var(--ink-muted); }
 .spec dl div { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) 0; border-bottom: var(--line) solid var(--hairline); }
 .spec dt { color: var(--ink-muted); }
 .spec dd { margin: 0; font-family: var(--font-mono); }
+/* Plan 9.6: on the card the Different tag stays beside the appeal's payee. */
+.spec .payees div { flex-flow: row wrap; align-items: baseline; }
+.payees dt { flex-basis: 100%; }
 
 .footer { padding: var(--space-4) var(--space-3); color: var(--ink-muted); text-align: center; }
 
@@ -297,6 +335,7 @@ textarea::placeholder { color: var(--ink-muted); }
   .spec dl div { flex-direction: row; align-items: baseline; gap: var(--space-2); }
   .spec dt { display: flex; flex: 1; align-items: baseline; gap: var(--space-2); }
   .spec dt::after { content: ""; flex: 1; min-width: var(--space-4); border-bottom: var(--rule) dotted var(--stone); }
+  .figure .frame { margin-inline: 0; }
 }
 
 /* CourtyardScene (plan 10.3): the home screen's one loud moment. Gradients and glow stay inside
@@ -387,6 +426,9 @@ textarea::placeholder { color: var(--ink-muted); }
   .hero .scene { grid-area: 1 / 6 / span 3 / span 7; height: auto; min-height: var(--scene-wide); }
   .hero .headline { grid-area: 1 / 1 / auto / span 5; padding: 0; color: var(--ink); }
   .scene .lantern, .scene .orb, .scene .sky-stars { display: inline; }
+  /* Plan 10.4: the card as Kiln Split, the verdict and give on the left, the evidence right. */
+  .column:has(> #flow > .card), .column:has(> .card) { max-width: var(--content); }
+  .card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: var(--space-5); }
 }
 @media (prefers-reduced-motion: reduce) {
   .scene .sky-top, .scene .sky-low, .scene .wall, .scene .sun, .scene .moon, .scene .sky-stars,

@@ -1094,3 +1094,112 @@ def test_the_screenshot_button_rings_only_for_keyboard_focus() -> None:
 
     assert ".file-button:has(:focus-visible) { outline: var(--ring) solid var(--accent);" in css
     assert ".file-button:focus-within" not in css
+
+
+BAND_OF = {
+    VerdictCode.COPY_DIFFERENT_PAYEE: "signal",
+    VerdictCode.VERIFIED_MATCH: "success",
+    VerdictCode.VERIFIED_MATCH_GIVE_VIA_ORIGINAL: "success",
+    VerdictCode.REGISTERED_CHARITY: "success",
+    VerdictCode.NO_MATCH: "neutral",
+}
+
+
+@pytest.mark.parametrize("code", list(VerdictCode))
+def test_the_card_opens_with_one_icon_chip_and_the_label_in_words(
+    client: TestClient, code: VerdictCode
+) -> None:
+    """Plan 10.4: a 48 px chip in the band's colour, the label beside it in ink, as a title."""
+    shown = card(code)
+    use(shown)
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+    status = html[html.index('<div class="status">') : html.index('id="card-headline"')]
+
+    assert f'class="sheet card band-{BAND_OF[code]}"' in html
+    assert status.count('class="verdict-chip"') == 1
+    assert f'<span class="title">{escape(shown.wording.label)}</span>' in status
+    assert status.index('class="verdict-chip"') < status.index('class="title"')
+
+
+@pytest.mark.parametrize(
+    ("band", "icon"), [("signal", "on-art"), ("success", "on-art"), ("stone", "ink")]
+)
+def test_the_chip_icon_stands_out_from_its_band(band: str, icon: str) -> None:
+    """WCAG 1.4.11: an icon that carries meaning needs 3:1 against its fill."""
+    tokens = _light_tokens()
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+
+    assert _contrast(tokens[icon], tokens[band]) >= 3
+    name = {"signal": "signal", "success": "success", "stone": "neutral"}[band]
+    rule = rf"\.band-{name} \.verdict-chip \{{ background: var\(--{band}\);"
+    assert re.search(rule + (rf" color: var\(--{icon}\); \}}" if icon == "ink" else r" \}"), css)
+
+
+def test_payment_details_is_a_spec_sheet(client: TestClient) -> None:
+    html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
+    sheet = html[html.index('<section class="spec"') : html.index("</section>")]
+
+    head = '<h2 id="payees-title" class="label">Payment details</h2>'
+    assert f'<div class="spec-head">{head}</div>' in sheet
+    assert sheet.startswith('<section class="spec" aria-labelledby="payees-title">')
+    labels = re.findall(r'<dt class="label">([^<]*)</dt>', sheet)
+    assert labels == ["This appeal pays to", "The verified fundraiser pays to"]
+
+
+FIG = "FIG. 1 The photo in this appeal, beside the verified original."
+
+
+def test_two_photos_sit_in_one_figure_with_a_caption(client: TestClient) -> None:
+    """Plan 10.4: Kiln's Feature with figure, only when both sides have a photo."""
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
+    html = client.post("/check", files={"images": ("a.png", png(), "image/png")}).text
+    figure = html[html.index('<figure class="figure">') : html.index("</figure>")]
+
+    assert figure.count("<img ") == 2
+    assert figure.index('alt="Photo from the appeal you pasted"') < figure.index(
+        f'alt="Photo from the demo fundraiser {DEMO.name}"'
+    )
+    assert f'<figcaption class="label caption">{FIG}</figcaption>' in figure
+    assert not BANNED.search(FIG)
+
+
+@pytest.mark.parametrize("photo", [False, True])
+def test_with_a_side_missing_its_photo_the_frame_holds_quotes_and_no_caption(
+    client: TestClient, photo: bool
+) -> None:
+    """A text appeal against a fundraiser with a photo, and a photo against one with none."""
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO if not photo else ENTRY))
+    files = {"images": ("a.png", png(), "image/png")} if photo else None
+    html = client.post("/check", data={"text": "Please help"}, files=files).text
+
+    assert 'class="compare"' in html and "VERIFIED ORIGINAL" in html
+    assert "<figure" not in html and "FIG. 1" not in html
+
+
+def test_the_verdict_comes_first_then_the_evidence(client: TestClient) -> None:
+    """Plan 10.4: the Split's two groups, in phone order: verdict, give, then the evidence."""
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+    verdict = html[html.index('<div class="verdict">') : html.index('<div class="evidence">')]
+    evidence = html[html.index('<div class="evidence">') :]
+
+    assert 'id="card-headline"' in verdict and f'href="/give/{PUBLIC}"' in verdict
+    assert "made up fundraiser used to show" in verdict
+    assert '<section class="spec"' in evidence and 'class="compare"' in evidence
+    assert "<summary>How we checked</summary>" in evidence
+
+
+def test_from_960_px_the_card_is_a_split_with_a_larger_headline() -> None:
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
+    wide = css[css.index("@media (min-width: 960px)") :]
+
+    assert ".card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);" in wide
+    assert (
+        ".column:has(> #flow > .card), .column:has(> .card) { max-width: var(--content); }" in wide
+    )
+    headline = tokens[tokens.index("@media (min-width: 960px)") :]
+    assert (
+        ".card h1 { font-size: 44px; line-height: 1.05; font-weight: 500; letter-spacing: -1px; }"
+        in headline
+    )
