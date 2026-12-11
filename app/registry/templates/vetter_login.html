@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Amanah: vetter sign in{% endblock %}
+{% block main %}
+<div class="vetter">
+  <h1 class="heading-2">Vetter sign in</h1>
+  <p class="lede">For volunteers who check campaign pages before they join the registry.</p>
+  <form method="post" action="/vetter/login">
+    {% if error %}<p id="token-error" class="form-error small" role="alert"><span class="visually-hidden">Error: </span>{{ error }}</p>{% endif %}
+    <label>
+      <span class="label">Admin token</span>
+      <input type="password" name="token" autocomplete="current-password" required{% if error %} aria-invalid="true" aria-describedby="token-error"{% endif %}>
+    </label>
+    <button class="pill pill-primary" type="submit">Sign in</button>
+  </form>
+</div>
+{% endblock %}

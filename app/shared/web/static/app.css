@@ -294,6 +294,35 @@ textarea::placeholder { color: var(--ink-muted); }
 }
 
 /* Read by screen readers only, as in the GOV.UK error message. */
+/* T5.1 vetter console: plain fields from the same tokens as the composer. */
+.vetter { display: flex; flex-direction: column; gap: var(--space-3); }
+.vetter form { display: flex; flex-direction: column; gap: var(--space-3); }
+.vetter label { display: flex; flex-direction: column; gap: var(--space-1); }
+.vetter input:not([type="checkbox"]), .vetter select {
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line) solid var(--stone);
+  border-radius: var(--radius-sm);
+}
+.vetter fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: var(--line) solid var(--stone);
+  border-radius: var(--radius-sm);
+}
+.vetter .tick { flex-direction: row; align-items: flex-start; gap: var(--space-2); }
+.vetter .tick input { flex: none; width: var(--target-min); height: var(--target-min); margin: 0; }
+.vetter .detail, .vetter .story { overflow-wrap: anywhere; }
+.vetter .story { white-space: pre-line; }
+.vetter .note { padding: var(--space-2) var(--space-3); border-left: var(--bar) solid var(--accent); }
+.vetter .rows li { display: flex; flex-direction: column; gap: var(--space-1); }
 .visually-hidden {
   position: absolute;
   width: var(--line);

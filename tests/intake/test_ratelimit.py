@@ -6,7 +6,8 @@ test_web.py, and 14 in test_ratelimit_db.py.
 import pytest
 from fastapi import Request
 
-from app.intake.ratelimit import LIMIT, RollingLimiter, WebLimiter, visitor_address
+from app.intake.ratelimit import LIMIT, RollingLimiter, WebLimiter
+from app.shared.address import visitor_address
 
 VISITOR = "203.0.113.9"
 FORGED = "198.51.100.7"
