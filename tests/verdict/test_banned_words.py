@@ -5,12 +5,10 @@ import pytest
 from verdict_cases import CASES, render_case
 
 from app.checks import charity
+from app.shared.banned import BANNED_WORDS
 from app.verdict import VerdictCode, Wording, templates
 
-BANNED = re.compile(
-    r"\b(scam|scammer|scams|fraud|fraudulent|fake|hoax|liar|stolen|steal|criminal)\b",
-    re.IGNORECASE,
-)
+BANNED = BANNED_WORDS
 
 
 def strings(value: object) -> Iterator[str]:

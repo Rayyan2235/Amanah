@@ -16,6 +16,7 @@ from time import monotonic
 
 from fastapi import Request
 
+from app.shared.address import visitor_address
 from app.shared.config import get_settings
 from app.shared.db import connect
 from app.shared.logging import get_logger
@@ -80,15 +81,6 @@ class RollingLimiter:
             if times and times[-1] > now - self._window_s:
                 return
             del self._times[key]
-
-
-def visitor_address(forwarded_for: str | None, peer: str | None, hops: int) -> str:
-    """The entry `hops` places from the right of X-Forwarded-For: only trusted proxies write
-    there. Entries further left come from the client and are ignored."""
-    entries = [entry.strip() for entry in (forwarded_for or "").split(",") if entry.strip()]
-    if hops >= 1 and len(entries) >= hops:
-        return entries[-hops]
-    return peer or ""
 
 
 class WebLimiter:

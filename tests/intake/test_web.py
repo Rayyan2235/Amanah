@@ -188,7 +188,7 @@ def test_the_paste_page_counts_only_real_fundraisers(client: TestClient) -> None
 
     html = client.get("/").text
 
-    assert f"We compare it with {real} real fundraisers, each screened" in html
+    assert f'We compare it with <a href="#how">{real} real fundraisers</a> and show you' in html
     assert "volunteer vetters" not in html
 
 
@@ -450,10 +450,115 @@ def test_the_page_names_its_icon_so_no_favicon_request_is_made(client: TestClien
     assert '<link rel="icon" href="data:,">' in client.get("/").text
 
 
-def test_the_star_strip_sits_above_the_headline(client: TestClient) -> None:
+def scene_of(html: str) -> str:
+    start = html.index('<div class="scene"')
+    return html[start : html.index("</div>", start)]
+
+
+def test_the_home_page_draws_one_courtyard_scene_at_dusk(client: TestClient) -> None:
+    """Plan 10.3: the server draws dusk, the hour before iftar, so it works with no script."""
     html = client.get("/").text
 
-    assert html.index('class="backdrop"') < html.index('class="headline"')
+    assert re.findall(r'<div class="scene"[^>]*>', html) == [
+        '<div class="scene" data-sky="dusk" aria-hidden="true">'
+    ]
+    assert html.index('class="scene"') < html.index('class="headline"')
+    assert "<text" not in scene_of(html)
+
+
+def test_the_scene_loads_nothing_from_outside_the_page(client: TestClient) -> None:
+    scene = scene_of(client.get("/").text)
+    refs = re.findall(r'(?:href|src)="([^"]*)"|url\(([^)]*)\)', scene)
+
+    assert refs
+    assert all((a or b).startswith(("#", "/static/")) for a, b in refs)
+    assert "http" not in scene
+
+
+def test_the_sky_details_are_drawn_once_and_only_from_960_px(client: TestClient) -> None:
+    """Plan 10.3: on a phone the headline fills the sky, so nothing may sit on its letters: the
+    sun or moon, the lantern and the 24 night stars show only from 960 px."""
+    scene = scene_of(client.get("/").text)
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+
+    assert scene.count('<svg class="orb"') == 1 and scene.count('<svg class="lantern"') == 1
+    assert scene.count('class="star"') == 24
+    assert ".scene .lantern, .scene .orb, .scene .sky-stars { display: none; }" in css
+    wide = css[css.index("@media (min-width: 960px)") :]
+    assert ".scene .lantern, .scene .orb, .scene .sky-stars { display: inline; }" in wide
+
+
+def test_the_result_card_replaces_the_scene(client: TestClient) -> None:
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
+    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+
+    assert 'class="scene"' not in html
+
+
+def test_the_lede_is_short_and_links_the_count_to_how_it_works(client: TestClient) -> None:
+    """Plan 10.3: the count links to #how, whose first row says what makes a fundraiser real."""
+    html = client.get("/").text
+    lede = re.search(r'<p class="body-lg lede">(.*?)</p>', html, re.DOTALL)
+    count = len([e for e in load_registry() if not e.sample])
+
+    assert lede is not None
+    assert lede.group(1) == (
+        "Paste the message, a link or a screenshot. We compare it with"
+        f' <a href="#how">{count} real fundraisers</a> and show you a safe place to give.'
+    )
+    assert not BANNED.search(lede.group(1))
+    assert '<section id="how" class="how">' in html
+
+
+def test_the_footer_credits_the_courtyard(client: TestClient) -> None:
+    html = client.get("/").text
+
+    assert "Courtyard drawn for Amanah" in html and "Pattern drawn" not in html
+
+
+def _light_tokens() -> dict[str, str]:
+    css = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
+    light = css[css.index(':root, [data-theme="light"] {') : css.index("}")]
+    return dict(re.findall(r"--([\w-]+): (#[0-9a-f]{6});", light))
+
+
+def _luminance(hex_colour: str) -> float:
+    def channel(value: int) -> float:
+        c = value / 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (int(hex_colour[i : i + 2], 16) for i in (1, 3, 5))
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+
+
+def _contrast(a: str, b: str) -> float:
+    high, low = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def _mix(a: str, b: str, toward_b: float) -> str:
+    start = [int(a[i : i + 2], 16) for i in (1, 3, 5)]
+    end = [int(b[i : i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(
+        f"{round(x + (y - x) * toward_b):02x}" for x, y in zip(start, end, strict=True)
+    )
+
+
+@pytest.mark.parametrize(
+    ("mood", "headline"), [("dawn", "ink"), ("day", "ink"), ("dusk", "on-art"), ("night", "on-art")]
+)
+def test_the_headline_reads_on_every_sky(mood: str, headline: str) -> None:
+    """Plan 10.3: 4.5:1 on the sky's top stop, and 3:1 (large text) 55 percent of the way down
+    the sky, just below the headline's last line on a phone (the sky runs the whole scene). Read
+    from tokens.css, so a token change fails here."""
+    tokens = _light_tokens()
+    top, low = tokens[f"sky-{mood}-top"], tokens[f"sky-{mood}-low"]
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+
+    assert _contrast(tokens[headline], top) >= 4.5
+    assert _contrast(tokens[headline], _mix(top, low, 0.55)) >= 3
+    rule = rf'\[data-sky="{mood}"\] \{{[^}}]*--scene-title: var\(--{headline}\)'
+    assert re.search(rule, css), mood
 
 
 def test_the_screenshot_button_and_the_pill_sit_inside_the_composer(client: TestClient) -> None:
@@ -969,3 +1074,23 @@ def test_adding_a_screenshot_brings_the_check_pill_back_into_view() -> None:
     assert ".focus(" not in add
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
     assert re.search(r"\.submit \.pill \{[^}]*scroll-margin-block-end: var\(--space-3\)", css)
+
+
+def test_the_script_sets_the_sky_from_the_visitors_hour() -> None:
+    """Plan 10.3: dawn 5 to 8, day 8 to 17, dusk 17 to 20, night otherwise."""
+    script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+    sky = script[script.index("function skyFor(hour)") : script.index("function setSky")]
+
+    assert 'hour >= 5 && hour < 8) return "dawn"' in sky
+    assert 'hour >= 8 && hour < 17) return "day"' in sky
+    assert 'hour >= 17 && hour < 20) return "dusk"' in sky
+    assert 'return "night"' in sky
+    assert "setSky(root);" in script
+
+
+def test_the_screenshot_button_rings_only_for_keyboard_focus() -> None:
+    """Plan 10.3: a mouse click on Add a screenshot shows no ring; Tab still does."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+
+    assert ".file-button:has(:focus-visible) { outline: var(--ring) solid var(--accent);" in css
+    assert ".file-button:focus-within" not in css

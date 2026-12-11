@@ -26,7 +26,7 @@ from app.checks.image import build_image_index, check_image
 from app.checks.link import check_link
 from app.checks.payee import check_payee
 from app.checks.signals import CheckName, LinkFinding, Outcome, Signal
-from app.checks.story import build_story_index, check_story
+from app.checks.story import MATCH_MIN, build_story_index, check_story, story_scores
 from app.extract.llm import MAX_IMAGES, build_llm_extractor
 from app.extract.normalize import normalize_payee
 from app.extract.regex import extract_regex
@@ -158,6 +158,18 @@ class LiveDeps:
 
     async def check(self, appeal: Appeal) -> CheckResult:
         return await check_appeal(appeal, self.current)
+
+    async def story_owner(self, text: str) -> str | None:
+        """The name of the entry whose story this text matches, if any (T5.1 test 17).
+
+        Two entries telling one story leave a check unable to pick, so the real fundraiser's
+        appeals would fall to no match. The vetter console refuses such an approval.
+        """
+        registry = self.current.registry
+        scores = await asyncio.to_thread(story_scores, text, build_story_index(tuple(registry)))
+        best = max(scores, key=scores.__getitem__, default=None)
+        owner = None if best is None or scores[best] < MATCH_MIN else registry.get(best)
+        return None if owner is None else owner.name
 
 
 def build_deps(

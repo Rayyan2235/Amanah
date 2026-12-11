@@ -9,12 +9,16 @@ from fastapi.staticfiles import StaticFiles
 from app.give import routes as give_routes
 from app.intake import web, whatsapp
 from app.jobs import worker
-from app.pipeline import LiveDeps, build_deps
+from app.pipeline import LiveDeps, build_deps, settle
 from app.registry import vetter
 from app.registry.loader import Registry, load_registry
 from app.shared.config import get_settings
+from app.shared.db import connect
+from app.shared.logging import get_logger
 from app.shared.web import STATIC_DIR
 from app.stats import routes as stats_routes
+
+_LOG = get_logger("main")
 
 
 @asynccontextmanager
@@ -48,6 +52,34 @@ app.include_router(web.router)
 app.include_router(give_routes.router)
 app.include_router(stats_routes.router)
 app.include_router(whatsapp.router)
+
+
+async def _rebuild_registry() -> None:
+    async with await connect() as conn:
+        approved = await vetter.approved_entries(conn)
+    live: LiveDeps = app.state.live
+    await live.swap(Registry([*load_registry(), *approved]))
+
+
+async def reload_registry() -> bool:
+    """The vetter console's reload (T5.1): the files plus approved rows, with no restart.
+
+    Unlike the boot, a database it cannot reach is a failure here, never a quiet swap to the
+    files only, which would drop every approval from the running checks.
+    """
+    outcome = await settle(_rebuild_registry())
+    if isinstance(outcome, Exception):
+        _LOG.error("registry not reloaded after %s", type(outcome).__name__)
+        return False
+    return True
+
+
+async def story_owner(text: str) -> str | None:
+    live: LiveDeps = app.state.live
+    return await live.story_owner(text)
+
+
+app.include_router(vetter.build_router(reload_registry, story_owner=story_owner))
 
 
 @app.get("/health")

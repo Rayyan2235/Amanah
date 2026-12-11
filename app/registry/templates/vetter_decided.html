@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Amanah: already decided{% endblock %}
+{% block main %}
+<div class="vetter">
+  <h1 class="heading-2">{{ message }}</h1>
+  <p class="body">This campaign is {{ row.status }}.</p>
+  <p class="body"><a href="/vetter">Back to the campaigns to check</a></p>
+</div>
+{% endblock %}

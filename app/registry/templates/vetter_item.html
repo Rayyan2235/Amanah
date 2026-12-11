@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Amanah: check a campaign{% endblock %}
+{% block main %}
+{% set platform, _, campaign = c.campaign_key.partition(":") %}
+<div class="vetter">
+  <p class="small"><a href="/vetter">Back to the campaigns to check</a></p>
+  <h1 class="heading-2">{{ c.page_title or campaign }}</h1>
+  <p class="small muted">{{ platform }} · {{ campaign }} · queued {{ row.created_at|day }}</p>
+  <ul class="rows body">
+    <li><a href="{{ c.official_url }}" target="_blank" rel="noopener noreferrer">Open the campaign page</a> <span class="small muted">in a new tab</span></li>
+    <li><a href="/result/{{ c.check_public_id }}">Open the result card</a></li>
+  </ul>
+  <h2 class="label">The appeal's story</h2>
+  <p class="body story">{{ c.story_text }}</p>
+  {% if c.links %}
+  <h2 class="label">Links in the appeal</h2>
+  <ul class="rows small">{% for link in c.links %}<li class="detail">{{ link }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  <form method="post" action="/vetter/{{ row.id }}/approve" aria-labelledby="approve-title">
+    <h2 id="approve-title" class="heading-2">Approve</h2>
+    {% if errors %}
+    <div id="approve-errors" class="form-error small" role="alert">
+      <p><span class="visually-hidden">Error: </span>This was not approved yet.</p>
+      <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    <label>
+      <span class="label">Name</span>
+      <input type="text" name="name" value="{{ form.name }}" minlength="3" maxlength="120" required>
+    </label>
+    <label>
+      <span class="label">Cause</span>
+      <select name="cause" required>
+        <option value=""{% if not form.cause %} selected{% endif %}>Pick a cause</option>
+        {% for cause in causes %}<option value="{{ cause }}"{% if form.cause == cause %} selected{% endif %}>{{ cause }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>
+      <span class="label">Story</span>
+      <span class="small muted">Paste the campaign page's story when it differs from the appeal's.</span>
+      <textarea name="story_text" minlength="150" maxlength="4000" required>{{ form.story_text }}</textarea>
+    </label>
+    <fieldset>
+      <legend class="label">Payment details</legend>
+      <p class="small">Tick a payment detail only if you found it on the campaign page itself.</p>
+      <label class="tick"><input type="checkbox" name="payee" value="{{ official }}" checked required> <span><span class="small muted">The campaign page</span><br><span class="detail">{{ c.official_url }}</span></span></label>
+      {% for payee in c.payees %}{% if payee.raw != c.official_url %}
+      <label class="tick"><input type="checkbox" name="payee" value="{{ loop.index0 }}"{% if (loop.index0|string) in form.payee %} checked{% endif %}> <span><span class="small muted">{{ payee.kind|replace("_", " ") }}</span><br><span class="detail">{{ payee.raw }}</span></span></label>
+      {% endif %}{% endfor %}
+    </fieldset>
+    <label>
+      <span class="label">Verified by</span>
+      <span class="small muted">One sentence ending in a full stop, such as "A volunteer vetter compared this page with the organiser's posts on Dec 12."</span>
+      <input type="text" name="verified_by" value="{{ form.verified_by }}" minlength="20" maxlength="300" required>
+    </label>
+    <label>
+      <span class="label">Source link</span>
+      <input type="url" name="verified_source_url" value="{{ form.verified_source_url }}" required>
+    </label>
+    <button class="pill pill-primary" type="submit">Approve and use in checks</button>
+  </form>
+
+  <form method="post" action="/vetter/{{ row.id }}/reject">
+    <button class="pill" type="submit">Reject and delete its details</button>
+  </form>
+</div>
+{% endblock %}
