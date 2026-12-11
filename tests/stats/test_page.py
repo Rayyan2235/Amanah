@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.main import app as main_app
+from app.shared.config import get_settings
 from app.shared.db import DatabaseError
 from app.shared.web import STATIC_DIR
 from app.stats import routes
@@ -200,3 +201,17 @@ def test_the_empty_state_scene_draws_its_lantern_and_sky_at_every_width() -> Non
     # Unindented: a top-level rule, so no media query limits it to wide screens.
     assert f"\n{shown} {{ display: inline; }}\n" in css
     assert "\n.scene .lantern, .scene .orb, .scene .sky-stars { display: none; }\n" in css
+
+
+def test_the_stats_page_previews_with_the_share_picture(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Plan 11: every page carries the share picture at the public address."""
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://amanah.example/")
+    get_settings.cache_clear()
+    try:
+        html = page(monkeypatch, counts(0))
+    finally:
+        get_settings.cache_clear()
+
+    head = html[: html.index("</head>")]
+    assert head.count('<meta property="og:image" ') == 1
+    assert '<meta property="og:image" content="https://amanah.example/static/share.png">' in head

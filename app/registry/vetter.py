@@ -31,7 +31,7 @@ from app.shared.banned import BANNED_WORDS
 from app.shared.config import MissingSecretError, Settings, get_settings
 from app.shared.db import Connection, DatabaseError, UniqueViolation, connect
 from app.shared.logging import get_logger
-from app.shared.web import TEMPLATES_DIR
+from app.shared.web import TEMPLATES_DIR, shell_context
 
 STORY_LIMIT = 4000
 BOOT_TIMEOUT_S = 5.0
@@ -140,7 +140,10 @@ StoryOwner = Callable[[str], Awaitable[str | None]]
 Clock = Callable[[], float]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
-templates = Jinja2Templates(directory=[Path(__file__).with_name("templates"), TEMPLATES_DIR])
+templates = Jinja2Templates(
+    directory=[Path(__file__).with_name("templates"), TEMPLATES_DIR],
+    context_processors=[shell_context],
+)
 
 
 class QueueRow(BaseModel):

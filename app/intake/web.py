@@ -32,15 +32,17 @@ from app.pipeline import (
 )
 from app.registry.loader import DATA_DIR, Registry
 from app.registry.models import RegistryEntry
-from app.shared.config import MissingSecretError, Settings, get_settings
+from app.shared.config import MissingSecretError
 from app.shared.db import DatabaseError, connect, is_public_id
 from app.shared.logging import get_logger
-from app.shared.web import STATIC_DIR, TEMPLATES_DIR
+from app.shared.web import STATIC_DIR, TEMPLATES_DIR, public_base, shell_context
 from app.verdict import GiveKind, VerdictCode, Wording, decide, render
 
 HERE = Path(__file__).parent
 EXAMPLES_DIR = HERE / "examples"
-templates = Jinja2Templates(directory=[HERE / "templates", TEMPLATES_DIR])
+templates = Jinja2Templates(
+    directory=[HERE / "templates", TEMPLATES_DIR], context_processors=[shell_context]
+)
 
 MAX_TEXT = 5_000
 # Plan section 4.8: the 429 line, under the textarea like every other intake error.
@@ -182,7 +184,6 @@ async def home(request: Request) -> HTMLResponse:
 async def check(
     request: Request,
     limiter: Annotated[WebLimiter, Depends(web_limiter)],
-    settings: Annotated[Settings, Depends(get_settings)],
 ) -> HTMLResponse:
     """The rate limit comes first, before the body is read (plan section 8.3): a refused
     request reads no upload and calls nothing. Example buttons post here too, so they count."""
@@ -197,7 +198,7 @@ async def check(
         return await _check(
             request,
             name,
-            _base(request, settings),
+            public_base(request),
             form.get("text"),
             form.get("example"),
             [item for item in form.getlist("images") if isinstance(item, UploadFile)],
@@ -241,21 +242,14 @@ async def _check(
 
 
 @router.get("/result/{public_id}", response_class=HTMLResponse)
-async def result(
-    request: Request, public_id: str, settings: Annotated[Settings, Depends(get_settings)]
-) -> HTMLResponse:
+async def result(request: Request, public_id: str) -> HTMLResponse:
     """Only a random public id is looked up: a sequential number gets the 404 page (E58)."""
     pipeline: WebPipeline | None = getattr(request.app.state, "pipeline", None)
     card = await pipeline.saved(public_id) if pipeline and is_public_id(public_id) else None
     if card is None:
         return _page(request, "result.html", 404, card=None)
-    view = card_view(card, None, stored=True, truncated=False, base=_base(request, settings))
+    view = card_view(card, None, stored=True, truncated=False, base=public_base(request))
     return _page(request, "result.html", card=view)
-
-
-def _base(request: Request, settings: Settings) -> str:
-    """The address shared links start with: the public one once deployed, else this request's."""
-    return (settings.public_base_url or str(request.base_url)).rstrip("/")
 
 
 @router.get("/registry-images/{entry_id}/{n}")
