@@ -22,7 +22,7 @@ def key(raw: str, hint: PayeeKind | None = None) -> str:
         ("PayPal.Me/Example-Appeal1?locale.x=en_US", "paypal:example-appeal1"),
         ("paypal.com/paypalme/Example-Appeal1", "paypal:example-appeal1"),
         ("paypal.com/donate/?hosted_button_id=EX12CD", "paypal-button:EX12CD"),
-        ("paypal.com/pools/c/8xExample", "paypal-pool:8xExample"),
+        ("paypal.com/pools/c/example8x", "paypal-pool:example8x"),
         ("$ExampleHelp", "cashapp:examplehelp"),
         ("cash.app/$ExampleHelp", "cashapp:examplehelp"),
         ("https://cash.app/$examplehelp/20", "cashapp:examplehelp"),
@@ -114,7 +114,7 @@ def test_shortened_wallets_cannot_be_compared(raw: str) -> None:
     assert result.note == "truncated"
 
 
-@pytest.mark.parametrize("raw", ["bit.ly/example1", "gofund.me/example123", "tinyurl.com/ex"])
+@pytest.mark.parametrize("raw", ["bit.ly/example1", "gofund.me/example123", "tinyurl.com/example1"])
 def test_shorteners_cannot_be_compared(raw: str) -> None:
     result = normalize_payee(raw)
     assert result.kind is PayeeKind.CAMPAIGN_URL
@@ -239,3 +239,22 @@ def test_a_platform_page_without_a_campaign_or_handle_is_not_a_payee(raw: str) -
 def test_campaign_pages_stay_comparable(raw: str, expected: str) -> None:
     norm = normalize_payee(raw)
     assert (norm.key, norm.comparable) == (expected, True)
+
+
+@pytest.mark.parametrize("raw", ["GoFundMe.org", "https://www.gofundme.org/", "donorbox.org"])
+def test_a_bare_platform_domain_is_not_a_payee(raw: str) -> None:
+    assert normalize_payee(raw).note == "not_a_payee"
+
+
+def test_a_gofundme_org_fund_page_is_compared() -> None:
+    norm = normalize_payee("https://www.gofundme.org/current-funds/example-fund")
+    assert (norm.key, norm.comparable) == ("url:gofundme.org/current-funds/example-fund", True)
+
+
+def test_a_c_is_an_account_label() -> None:
+    assert normalize_payee("40-07-12 A/C: 11597698").key == "ukacct:400712-11597698"
+
+
+def test_an_account_without_its_sort_code_cannot_be_compared() -> None:
+    norm = normalize_payee("11597698", PayeeKind.BANK_ACCOUNT)
+    assert (norm.key, norm.comparable, norm.note) == ("bank:11597698", False, "partial_bank")

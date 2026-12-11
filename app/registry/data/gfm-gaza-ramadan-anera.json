@@ -1,0 +1,23 @@
+{
+  "id": "gfm-gaza-ramadan-anera",
+  "name": "Ramadan Campaign for Gaza",
+  "cause": "gaza",
+  "story_text": "Ramadan Kareem (Blessed Ramadan) –\nRamadan is usually the season of blessings, abundance, family, community, love and sharing.\nJust imagine a community that has lost all of that and more!! Imagine how our people in Gaza feel at this time. Over 5 months of war and a dire, urgent situation created by a choking siege on everything necessary for life . Barely nothing comes into Gaza. This has left over 2.2 million people with barely any food or water.\n**Please send your donation in any amount to save our people in Gaza from the effects of hunger and dehydration. Please share this campaign as widely as you can.\nThank you for your support and generosity.\n\nThis campaign will support the work on the ground of ANERA (American Near East Refugee Aid)\n\nANERA is one of few remaining organizations actively working on the ground in Gaza. They are doing their best to distribute food through their 13 community kitchens on location.\n===================================\nMore information about American Near East Refugee Aid: ANERA which has no political or religious affiliation, works on the ground with partners in Palestine (West Bank and Gaza), Lebanon and Jordan. We mobilize resources for immediate emergency relief and for sustainable, long-term health, education, and economic development. Our staff serve in their communities, navigating the politics that constrict progress to get help where it’s needed most.",
+  "official_url": "https://www.gofundme.com/f/ramadan-campaign-for-gaza",
+  "payees": [
+    "https://www.gofundme.com/f/ramadan-campaign-for-gaza"
+  ],
+  "verified_by": "It is a GoFundMe charity fundraiser for American Near East Refugee Aid (Anera), marked tax deductible.",
+  "verified_source_url": "https://www.gofundme.com/f/ramadan-campaign-for-gaza",
+  "images": [
+    {
+      "source_url": "https://images.gofundme.com/pHkzHEGdXRbANecHf2bMtx6Q7LU=/1200x900/https://d2g8igdw686xgo.cloudfront.net/78830125_1710178895351836_r.jpeg",
+      "phashes": {
+        "full": "f68ec9a91191acda",
+        "square": "b587c9781a8aaa97",
+        "portrait": "a587d83b1292cf95"
+      }
+    }
+  ],
+  "sample": false
+}

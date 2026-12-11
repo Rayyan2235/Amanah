@@ -43,13 +43,18 @@ def _load_file(path: Path) -> RegistryEntry:
         raise RegistryError(f"{path.name} is not a valid registry entry: {error}") from error
     if path.stem != entry.id:
         raise RegistryError(f"{path.name} must be named {entry.id}.json")
+    check_entry(entry)
+    return entry
+
+
+def check_entry(entry: RegistryEntry) -> None:
+    """The rules every entry meets, from a file or from the vetter console (T5.1)."""
     if str(entry.official_url).rstrip("/") not in {p.rstrip("/") for p in entry.payees}:
         raise RegistryError(f"{entry.id}: official_url must also be listed in payees")
     if not entry.verified_by.endswith("."):
         raise RegistryError(f"{entry.id}: verified_by must be one sentence ending in a full stop")
     if entry.id.startswith(DEMO_PREFIX):
         _check_demo(entry)
-    return entry
 
 
 def _check_demo(entry: RegistryEntry) -> None:

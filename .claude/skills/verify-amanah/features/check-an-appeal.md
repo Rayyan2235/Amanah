@@ -1,11 +1,12 @@
 # Check an appeal
 
-A donor pastes an appeal's text (and optionally its photos) and gets one result: verified match, copy with different payment details, registered charity, or no match found. Not built yet (T3.1 pipeline, T3.2 page).
+A donor pastes an appeal's text (and optionally its photos) and gets one result: verified match, copy with different payment details, registered charity, or no match found. The page (T3.2) runs the real pipeline (T3.1) through `LivePipeline` in `app/intake/web.py`. Without a database the card still shows, and the give pill links straight to the give link.
 
 ## Sub-features
 
 * Paste text only, photo only, or both.
-* Result card: the result, up to three reasons, the matched fundraiser when there is one.
+* Result card, top to bottom: the status label, the headline, the give pill with where it goes under it, then the comparison of this appeal with the verified original (for a match or a copy), the reasons, tips and the dated footer.
+* A link to the result, `/result/<id>`, where the id is a random 16 character public id. It shows only when the result was saved, so not without a database. `/result/1`, `/result/abc` and any id nobody saved get the 404 page.
 * Fail closed: a slow or broken check never gives a verified result.
 * Wording never says scam, fraud or fake.
 
@@ -13,11 +14,26 @@ A donor pastes an appeal's text (and optionally its photos) and gets one result:
 
 Open the home page, paste the appeal into the text box, optionally add photos, tap Check. A checking state shows, then the result card.
 
-## Driving it with the browser pane
+## Driving it in Chrome (amanah-ui section 5)
 
-To write when T3.2 lands: the exact field and button names, and one example per result. Use the eval cases as inputs (`eval/test_set/cases.json`: a copy, a real appeal, an unknown one) and save a screenshot of the paste screen and of each result card.
+1. Launch, then use Claude in Chrome. A maximized Chrome window cannot shrink to 375, so open `/health` and replace its body with an iframe of the app: 390 by 812 for the phone view (a 15 px scrollbar leaves the page 375 wide) and 1280 by 800 for desktop. Scale it with `transform` so the whole frame shows. Check `contentDocument.documentElement.clientWidth` is 375.
+2. Paste screen: the headline "Before you give, check the appeal.", the live count ("We compare it with 38 real fundraisers"), then one sheet holding the textarea labelled THE APPEAL, the "Add a screenshot" button and the dark pill "Check this appeal". Both buttons sit inside the sheet, and the example links sit below them.
+3. Each verdict:
+   - The three example buttons: "a copy" gives Different payment details, "a verified appeal" gives Matches a verified fundraiser, and "an unknown appeal" gives No match found.
+   - For give via the original, paste the demo water well story without its link.
+   - Registered charity needs the live Charity Commission register. It timed out from a dev machine on 10 December 2026.
+4. On each card, the order is the status label, the headline, the give pill, then the comparison. The status band, headline and give pill show inside 812 px without scrolling (read the pill's `getBoundingClientRect().bottom`). The pill opens a new tab and says so to screen readers. `verify.py give <run-id>` checks the order in the HTML, so a browser is not needed for that part.
+4a. Result links: with a database, "Link to this result" shows and opens `/result/<16 character id>`. Open `/result/1` and `/result/abc` and see the 404 page.
+5. Errors: submit an empty box (422), and a file named `.png` that is not an image (415). The message shows under the textarea, tied to it by `aria-describedby`.
+6. Checking state: wrap the frame's `XMLHttpRequest.prototype.send` in a 4 second delay from the console. Timeout: make it dispatch an `error` event instead. Both stand in for DevTools throttling and blocking, with no switch in the app.
+7. On the tab itself (not the frame): read the console (no app errors or warnings) and the network panel (only `127.0.0.1` requests and the `data:` thumbnail). Tab through the page and the card, and read the accessibility tree for names.
+
+Name screenshots `check-an-appeal-<nn>-<state>-<width>.png` and copy them from the session's `tool-results` folder into `.verify/<run-id>/`.
 
 ## Gotchas
 
 * The server deletes its temp copy of each photo after checking, so GET /result/{id} shows 'Your photo is not stored.' instead of the photo. A browser upload never touches the donor's file.
 * The eval's sample registry is not the live registry; demo entries start with `demo-`.
+* Without JavaScript the page posts the plain form: it works, with no checking state.
+* The link check fetches the appeal's links from the server, so a demo link to example.org needs network on the server.
+* `verify.py get` with a leading slash breaks in Git Bash, which rewrites `/` to a Windows path. Leave the slash out (`get <run> "" home`). It also cannot save binary bodies such as photos.

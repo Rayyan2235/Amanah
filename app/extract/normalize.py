@@ -12,6 +12,7 @@ from app.extract.schema import PayeeKind
 
 CAMPAIGN_HOSTS = (
     "gofundme.com",
+    "gofundme.org",
     "launchgood.com",
     "justgiving.com",
     "chuffed.org",
@@ -95,7 +96,7 @@ _BASE58_WALLET = re.compile(rf"(?=.*[A-Za-z])(?:[13]{_BASE58}{{25,34}}|T{_BASE58
 _URL = re.compile(r"(?:https?://)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[:/?#].*)?", re.IGNORECASE)
 _UK_ACCOUNT = re.compile(
     r"(?:sort(?:\s*code)?\W*)?(\d{2})[- ]?(\d{2})[- ]?(\d{2})\W+"
-    r"(?:acc(?:ount)?(?:\s*(?:no|number))?\W*)?(\d{8})",
+    r"(?:(?:a/c|acc(?:ount)?)(?:\s*(?:no|number))?\W*)?(\d{8})",
     re.IGNORECASE,
 )
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -199,7 +200,9 @@ def _url(value: str) -> NormalizedPayee | None:
             return NormalizedPayee(
                 kind=kind, key=f"url:{host}{parts.path}", comparable=False, note="shortener"
             )
-    if platform not in (None, PayeeKind.CAMPAIGN_URL) or _slug_host(host) is not None:
+    if platform is not None and (
+        platform is not PayeeKind.CAMPAIGN_URL or _slug_host(host) is not None or not segments
+    ):
         return NormalizedPayee(
             kind=kind,
             key=f"url:{host}{parts.path.rstrip('/')}",
@@ -272,6 +275,11 @@ def _by_hint(value: str, hint: PayeeKind | None) -> NormalizedPayee:
         return NormalizedPayee(kind=hint, key=f"paypal:{value.lower()}")
     digits = re.sub(r"\D", "", value)
     if _DIGITS.fullmatch(value) and len(digits) >= 6:
+        if hint is PayeeKind.BANK_ACCOUNT and len(digits) == 8:
+            # A UK account without its sort code: half of the details, so it cannot be compared.
+            return NormalizedPayee(
+                kind=hint, key=f"bank:{digits}", comparable=False, note="partial_bank"
+            )
         if hint is PayeeKind.BANK_ACCOUNT:
             return NormalizedPayee(kind=hint, key=f"bank:{digits}", note="no_bank_code")
         plus = "+" if value.startswith("+") else ""

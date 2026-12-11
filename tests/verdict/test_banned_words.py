@@ -4,6 +4,7 @@ from collections.abc import Iterator
 import pytest
 from verdict_cases import CASES, render_case
 
+from app.checks import charity
 from app.verdict import VerdictCode, Wording, templates
 
 BANNED = re.compile(
@@ -39,6 +40,8 @@ def rendered_text(wording: Wording) -> list[str]:
 TEMPLATE_STRINGS = [
     text for name, value in vars(templates).items() if name.isupper() for text in strings(value)
 ]
+# C5's reasons reach the donor too, through the signal (plan section 7.7, test 17).
+CHECK_STRINGS = list(strings(charity.REASONS))
 RENDERED = {case: render_case(case) for case in CASES}
 
 
@@ -76,3 +79,8 @@ def test_no_match_says_it_is_not_a_judgement(case: int) -> None:
     if wording.code is VerdictCode.NO_MATCH:
         assert "That does not mean anything is wrong with it." in wording.headline
         assert wording.footer.startswith("Not verified by Amanah on ")
+
+
+@pytest.mark.parametrize("text", CHECK_STRINGS)
+def test_17_no_banned_word_in_a_charity_reason(text: str) -> None:
+    assert not BANNED.search(text)

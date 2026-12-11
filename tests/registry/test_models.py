@@ -35,3 +35,41 @@ def test_rejects_malformed_hashes_and_unknown_variants(phashes: dict[str, str]) 
 def test_hashes_without_a_file_need_the_photo_source() -> None:
     with pytest.raises(ValidationError, match="needs a source_url"):
         RegistryImage.model_validate({"phashes": {"full": PHASH}})
+
+
+def unit_vector(size: int = 512) -> list[float]:
+    return [1 / size**0.5] * size
+
+
+def test_clip_vec_is_optional() -> None:
+    image = RegistryImage.model_validate({"source_url": SOURCE, "phashes": {"full": PHASH}})
+
+    assert image.clip_vec is None
+
+
+def test_clip_vec_is_stored_rounded_to_six_decimals() -> None:
+    image = RegistryImage.model_validate(
+        {"source_url": SOURCE, "phashes": {"full": PHASH}, "clip_vec": unit_vector()}
+    )
+
+    assert image.clip_vec is not None
+    assert len(image.clip_vec) == 512
+    assert image.clip_vec[0] == round(1 / 512**0.5, 6)
+
+
+@pytest.mark.parametrize(
+    ("clip_vec", "message"),
+    [
+        (unit_vector(511), "512"),
+        ([float("nan")] + unit_vector()[1:], "finite"),
+        ([float("inf")] + unit_vector()[1:], "finite"),
+        ([v * 1.5 for v in unit_vector()], "unit length"),
+    ],
+)
+def test_clip_vec_must_be_512_finite_floats_of_unit_length(
+    clip_vec: list[float], message: str
+) -> None:
+    with pytest.raises(ValidationError, match=message):
+        RegistryImage.model_validate(
+            {"source_url": SOURCE, "phashes": {"full": PHASH}, "clip_vec": clip_vec}
+        )

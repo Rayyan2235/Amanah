@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block main %}
+{% if card %}
+{% include "card.html" %}
+{% else %}
+<div class="sheet">
+  <h1 class="heading-2">We could not find that result.</h1>
+  <p class="small ways"><a href="/">Check an appeal</a></p>
+</div>
+{% endif %}
+{% endblock %}

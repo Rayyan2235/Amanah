@@ -1,0 +1,55 @@
+{% set w = card.w %}
+<div id="check" class="sheet card band-{{ card.band }}" role="region" aria-labelledby="card-headline">
+  <div class="status">
+    {% include "icons/" ~ card.icon ~ ".svg" %}
+    <span class="label">{{ w.label }}</span>
+    {% if card.demo %}<span class="tag label">Demo fundraiser</span>{% endif %}
+  </div>
+  <h1 id="card-headline" class="heading-2" tabindex="-1" autofocus>{{ w.headline }}</h1>
+  <div class="give">
+    <a class="pill pill-primary" href="{{ card.give_href }}" target="_blank" rel="noopener noreferrer">{{ w.give_label }}<span class="visually-hidden"> (opens in a new tab)</span> <span class="chip">{% include "icons/arrow-up-right.svg" %}</span></a>
+    <p class="label muted">{{ w.give_subline }}</p>
+  </div>
+  {% if card.demo %}<p class="small muted">This is a made up fundraiser used to show how Amanah works.</p>{% endif %}
+  {% if card.compare %}{% set c = card.compare %}
+  <dl class="payees">
+    <div><dt class="label">This appeal pays to</dt>
+      <dd class="small payee">{% if c.appeal_pieces %}{% for text, differs in c.appeal_pieces %}{% if differs %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}{% else %}Not found in the message{% endif %}</dd>
+      {% if c.appeal_pieces %}<dd><span class="tag label"><span class="dot" aria-hidden="true"></span>Different</span></dd>{% endif %}</div>
+    <div><dt class="label">The verified fundraiser pays to</dt>
+      <dd class="small payee">{% for text, differs in c.entry_pieces %}{% if differs %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}</dd></div>
+  </dl>
+  <div class="compare">
+    <div class="side">
+      <p class="label">THIS APPEAL</p>
+      {% if c.thumbnail %}<img class="shot" src="{{ c.thumbnail }}" alt="Photo from the appeal you pasted">
+      {% elif c.not_stored %}<p class="small muted quote">Your photo is not stored.</p>
+      {% else %}<blockquote class="small quote">{{ c.appeal_quote }}</blockquote>{% endif %}
+    </div>
+    <div class="side">
+      <p class="label">VERIFIED ORIGINAL</p>
+      {% if c.entry_photo %}<img class="shot" src="{{ c.entry_photo }}" alt="Photo from the demo fundraiser {{ c.entry_name }}">
+      {% else %}<blockquote class="small quote">{{ c.entry_quote }}</blockquote>{% endif %}
+      <p class="small muted">{{ c.verified_by }}</p>
+    </div>
+  </div>
+  {% endif %}
+  {% if card.truncated %}<p class="small muted">We checked the first 5,000 characters.</p>{% endif %}
+  <details class="checked">
+    <summary>How we checked</summary>
+    <ul class="rows body reasons">
+      {% for reason in w.reasons %}<li>{{ reason }}</li>{% endfor %}
+    </ul>
+  </details>
+  {% if w.tips %}
+  <p class="label">{{ w.tips_heading }}</p>
+  <ul class="rows body reasons">
+    {% for tip in w.tips %}<li>{{ tip }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  <p class="small muted">{{ w.footer }}</p>
+  <p class="small ways"><a href="/">Check another appeal</a>{% if card.id %}<a href="/result/{{ card.id }}">Link to this result</a>
+    <button class="link-button" type="button" data-copy="{{ card.share_url }}" data-copied="Copied" data-failed="Could not copy. Use Link to this result." hidden>Copy link</button><span class="muted" data-copy-note hidden></span>
+    <a href="{{ card.whatsapp_href }}" target="_blank" rel="noopener noreferrer">Share on WhatsApp<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}</p>
+  {% if card.id %}<p class="visually-hidden" role="status" data-copy-status></p>{% endif %}
+</div>

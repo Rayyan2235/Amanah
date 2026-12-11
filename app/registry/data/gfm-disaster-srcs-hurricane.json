@@ -1,0 +1,23 @@
+{
+  "id": "gfm-disaster-srcs-hurricane",
+  "name": "Hurricane Relief for the SRCS Learning Center",
+  "cause": "disaster",
+  "story_text": "Help SRCS Rebuild After Hurricane Isaias\n\nHelp us support the Santa Rosa Christian School Learning Center in Milton, FL, and bring stability, hope, and support to our teachers and students.\n\nOur Santa Rosa Christian School family has been deeply impacted by Hurricane Isaias. During the storm, the roof of our Learning Center was torn off, leaving classrooms damaged and creating an unexpected challenge for the teachers and students who call this building their learning home.\n\nBehind every damaged classroom are teachers who have poured their hearts into creating a place where children can learn, grow, and flourish. There are students whose school year, routines, and sense of stability have suddenly been disrupted. While we are incredibly thankful that our school family is safe, the road to recovery will take time, resources, and the support of our community.\n\nWe are launching this GoFundMe to help care for the people at the heart of our Learning Center.\n\nOur first priority is supporting the teachers and students whose classrooms have been affected. Donations will help provide teachers with the supplies, materials, and resources they need to continue teaching, even as they work through the loss of their classroom spaces. We want to help ensure that their students can continue the school year as smoothly as possible, with as little disruption to their learning and daily routines as we can manage.",
+  "official_url": "https://www.gofundme.com/f/Srcs-hurricane-relief",
+  "payees": [
+    "https://www.gofundme.com/f/Srcs-hurricane-relief"
+  ],
+  "verified_by": "It is a GoFundMe charity fundraiser for Gospel Projects Inc, listed on a GoFundMe verified fundraiser hub.",
+  "verified_source_url": "https://www.gofundme.com/communities/hurricane-isaias-2026",
+  "images": [
+    {
+      "source_url": "https://images.gofundme.com/Lvk8aZr-PX2WgPDwxaL56pSRCTQ=/1200x900/https://d2g8igdw686xgo.cloudfront.net/108947741_1791848241987312_r.png",
+      "phashes": {
+        "full": "81fb9ca007ff7c80",
+        "square": "e0f08fbf01ab3f80",
+        "portrait": "fefc85a570822387"
+      }
+    }
+  ],
+  "sample": false
+}

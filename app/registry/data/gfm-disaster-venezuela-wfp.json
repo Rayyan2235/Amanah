@@ -1,0 +1,23 @@
+{
+  "id": "gfm-disaster-venezuela-wfp",
+  "name": "Earthquake Emergency in Venezuela",
+  "cause": "disaster",
+  "story_text": "Twin earthquakes have struck Venezuela and survivors have lost everything. The 7.2 and 7.5 magnitude quakes were among the strongest to hit the country in more than a century and left thousands of people dead or injured.\n\nThe World Food Programme (WFP) is on the ground supporting emergency response efforts. Your donation can help them reach as many families as quickly as possible.\n\nDonate to World Food Program USA today and help save lives.\n\nWorld Food Program USA is activating to support the World Food Programme’s emergency response efforts. In moments of crisis, access to food is essential — and the World Food Programme’s operational expertise, logistics capacity and deep partnerships are critical to helping communities recover.",
+  "official_url": "https://www.gofundme.com/f/earthquake-emergency-in-venezuela",
+  "payees": [
+    "https://www.gofundme.com/f/earthquake-emergency-in-venezuela"
+  ],
+  "verified_by": "It is listed on a GoFundMe verified fundraiser hub.",
+  "verified_source_url": "https://www.gofundme.com/c/act/venezuela-earthquake-relief",
+  "images": [
+    {
+      "source_url": "https://images.gofundme.com/uxunYsHp_2pQmCgYaG2xcS8w35I=/1200x900/https://d2g8igdw686xgo.cloudfront.net/105394805_1792688324283995_r.jpg",
+      "phashes": {
+        "full": "a7f8781d9ce22938",
+        "square": "e2dc590f8fe50a0e",
+        "portrait": "e21f59038fe15b07"
+      }
+    }
+  ],
+  "sample": false
+}

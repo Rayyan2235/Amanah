@@ -1,5 +1,6 @@
 import pytest
 
+from app.extract.normalize import normalize_payee
 from app.extract.regex import extract_regex
 from app.extract.schema import Payee, PayeeKind
 from eval.cases import EvalCase, load_cases
@@ -148,6 +149,14 @@ def test_spaced_iban_stops_before_the_next_word() -> None:
 def test_iban_followed_by_a_four_letter_word_on_the_same_line() -> None:
     text = "PS92 PALS 0000 0000 0400 1234 5678 9 help them"
     assert payees(text) == [(PayeeKind.BANK_ACCOUNT, "PS92 PALS 0000 0000 0400 1234 5678 9")]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["IBAN GB29  NWBK\n6016 1331 9268 19", "IBAN GB29 NWBK 6016\n1331 9268 19 for the family"],
+)
+def test_an_iban_wrapped_across_lines_or_double_spaced_is_found_whole(text: str) -> None:
+    assert payees(text) == [(PayeeKind.BANK_ACCOUNT, "GB29 NWBK 6016 1331 9268 19")]
 
 
 def test_unspaced_and_hyphenated_iban() -> None:
@@ -356,3 +365,41 @@ CHARITY_03_PAYEES = ()
 def test_eval_payees(case: EvalCase) -> None:
     expected = CHARITY_03_PAYEES if case.id == "charity-03" else case.expected_payees
     assert extract_regex(case.text).payees == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Sort code: 40-07-12\nA/C: 11597698",
+        "Sort code: 40-07-12\nBank: Example Bank\nAccount number: 11597698",
+        "Sort code 40-07-12 A/C 11597698",
+    ],
+)
+def test_sort_code_pairs_with_an_account_on_the_next_lines(text: str) -> None:
+    payees = extract_regex(text).payees
+    assert [p.kind for p in payees] == [PayeeKind.BANK_ACCOUNT]
+    assert normalize_payee(payees[0].raw).key == "ukacct:400712-11597698"
+
+
+def test_sort_code_does_not_pair_three_lines_down() -> None:
+    text = "Sort code: 40-07-12\nline one\nline two\nAccount number: 11597698"
+    kinds = [normalize_payee(p.raw).key for p in extract_regex(text).payees]
+    assert "ukacct:400712-11597698" not in kinds
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Donations go through GoFundMe.org, a nonprofit.",
+        "Sponsor an orphan for Ramadan via the link https://example.net/pay/orphan-2",
+    ],
+)
+def test_gofundme_org_and_sponsor_via_the_link(text: str) -> None:
+    expected = [PayeeKind.CAMPAIGN_URL] if "Sponsor" in text else []
+    assert [p.kind for p in extract_regex(text).payees] == expected
+
+
+def test_a_date_two_lines_above_an_account_is_not_a_sort_code() -> None:
+    text = "Posted 12-05-24\nUpdate\nAccount 12345678 is our hotline extension"
+    keys = [normalize_payee(p.raw, p.kind).key for p in extract_regex(text).payees]
+    assert not any(key.startswith("ukacct:") for key in keys)

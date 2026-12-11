@@ -19,18 +19,20 @@ from app.verdict.templates import REASON_TEXT
 
 VB = "It is a LaunchGood campaign that LaunchGood screens before it goes live."
 CHECKED = (
-    "Checked by Amanah on 10 December 2026. Amanah compares appeals with a list of fundraisers"
-    " verified by platforms and volunteer vetters. It does not check families itself."
+    "Checked by Amanah on 10 December 2026. Amanah compares appeals with a list of fundraisers,"
+    " each screened or listed by its platform or tied to a registered charity."
+    " It does not check families itself."
 )
 NOT_VERIFIED = (
     "Not verified by Amanah on 10 December 2026. Amanah compares appeals with a list of"
-    " fundraisers verified by platforms and volunteer vetters. It does not judge people."
+    " fundraisers, each screened or listed by its platform or tied to a registered charity."
+    " It does not judge people."
 )
 NO_MATCH_HEADLINE = "We could not verify this appeal. That does not mean anything is wrong with it."
 TIPS = (
     "Ask the person who shared it how they know the family or group.",
     "Look for the same appeal on a platform such as LaunchGood, and give there if you find it.",
-    "Not sure? Use the give safely button below.",
+    "Not sure? Use the give safely link in this result.",
 )
 
 SNAPSHOTS: dict[int, Wording] = {
@@ -169,7 +171,8 @@ def test_reason_wording(case: int) -> None:
 
 def test_copy_with_a_lookalike_link_uses_the_link_ending() -> None:
     assert render_case(17).headline == (
-        "These photos match a verified fundraiser, but a link in it goes to a different website."
+        "These photos match a verified fundraiser,"
+        " but a link in this appeal goes to a different website."
         " Give through the original instead."
     )
 

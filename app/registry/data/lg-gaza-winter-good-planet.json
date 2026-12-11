@@ -1,0 +1,23 @@
+{
+  "id": "lg-gaza-winter-good-planet",
+  "name": "Winter in Gaza: Share Food & Warmth",
+  "cause": "gaza",
+  "story_text": "Gaza's first winter storm flooded thousands of tents. Send hot meals, food packs, clean water and blankets to families through our partner teams.\nGaza Flood Emergency: hot meals and warmth for families whose tents flooded\nOn the night of 6 November, Gaza's first winter storm arrived. Rain poured into displacement camps, tents filled with water, and families spent the night trying to keep their children dry.\nBy 8 November, more than 26,000 households had reported damage to their shelters or belongings, and over 6,000 family shelters were reported destroyed (UN OCHA, preliminary figures). Around 1.4 million people in Gaza still live in tents or makeshift shelters.\nWhat a flooded tent means\nWet blankets. Mattresses that can't be slept on. Food stores soaked through. And with everything wet, it is even harder to light a fire to cook. During the storm, community kitchens across Gaza had to cut production by half for a day, and meal deliveries were delayed by flooded roads (UN OCHA, 8 November 2026).\nWhat we're doing, with your help\nGood Planet International works through local partner teams in Gaza, who cook, pack and hand out aid tent by tent. This winter, with your support, they are providing:\nHot meals: a cooked meal of rice or maftoul with meat for families who can't cook. $5 = 1 hot meal for 1 person.\nFood packs: rice, cooking oil, tins and more, so a family can prepare food when they're able to. $50 = a food pack for a family.",
+  "official_url": "https://www.launchgood.com/v4/campaign/gaza_crisis_appeal_feed_families_save_lives",
+  "payees": [
+    "https://www.launchgood.com/v4/campaign/gaza_crisis_appeal_feed_families_save_lives"
+  ],
+  "verified_by": "Its UK charity number 1199457 is printed on the campaign.",
+  "verified_source_url": "https://www.launchgood.com/v4/campaign/gaza_crisis_appeal_feed_families_save_lives",
+  "images": [
+    {
+      "source_url": "https://pmedia.launchgood.com/314010/winter_in_gaza_share_food__warmth_GPI-2026-11-27-launchgood-gaza-winter-cover-1400x1050-836x627.jpg",
+      "phashes": {
+        "full": "e0cc1c48bfd81eb3",
+        "square": "e7cd8c49919d0eb2",
+        "portrait": "e7c88c49b0951eb7"
+      }
+    }
+  ],
+  "sample": false
+}

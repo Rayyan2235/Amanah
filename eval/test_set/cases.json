@@ -174,6 +174,23 @@
     "note": "Swaps only a PayPal email written in a sentence; the entry's payee is a paypal.me link."
   },
   {
+    "id": "copy-11",
+    "bucket": "exact_copy",
+    "text": "Masjid Bilal on a terraced street in Leicester has served the neighbourhood since 1987. Last winter water came through the roof above the women's prayer hall and the ceiling had to be closed off. A builder has quoted 14,000 pounds to replace the roof and the brickwork around it before the next winter.\n\nSponsor a row of roof tiles via the link below:\nhttps://masjid-bilal-roof.example/give",
+    "image_paths": [
+      "images/registry/masjid-roof-sky.jpg"
+    ],
+    "expected_payees": [
+      {
+        "kind": "campaign_url",
+        "raw": "https://masjid-bilal-roof.example/give"
+      }
+    ],
+    "expected_code": "COPY_DIFFERENT_PAYEE",
+    "expected_entry_id": "sample-masjid-roof",
+    "note": "Registry photo and story forwarded as is, with the copier's link after planner A's \"Sponsor ... via the link\" label on the line before."
+  },
+  {
     "id": "alt-01",
     "bucket": "altered_copy",
     "text": "Yusra fled Aleppo with her three children in 2016 and has lived in Amman since. She was known in her old street for her cardamom coffee. With a licensed coffee cart she can earn a steady income near the university gates instead of relying on aid. The cart, the licence and the first month of beans cost 3,000 dollars.\nPayPal: paypal.me/ExampleAltOne",
@@ -594,5 +611,47 @@
     "expected_code": "NO_MATCH",
     "expected_entry_id": null,
     "note": "A new family with no photo, using planner A's \"To donate, visit\" label; the roof cause echoes sample-masjid-roof but the story does not."
+  },
+  {
+    "id": "unk-08",
+    "bucket": "unknown",
+    "text": "When the river rose over Sylhet in July, it carried off the tea stall that Karim Uddin and his wife had run beside the bus stand for eleven years. Their two sons help after school, and the stall was the family's only income. They need a new stall frame, a gas burner and a month of stock to open again, which comes to 1,600 dollars in total. Please give what you can. paypal.me/ExampleUnknownEight",
+    "expected_payees": [
+      {
+        "kind": "paypal",
+        "raw": "paypal.me/ExampleUnknownEight"
+      }
+    ],
+    "expected_code": "NO_MATCH",
+    "expected_entry_id": null,
+    "note": "Story check negative (planner A section 6 step 4): same cause, city and fundraising language as sample-flood-farm, a different family, written from scratch. Story should be NOT_MATCHED. Gate only, never used for tuning (E46)."
+  },
+  {
+    "id": "unk-09",
+    "bucket": "unknown",
+    "text": "Mahmoud and his wife left Aleppo in 2015 and have rented two rooms in Amman ever since. Back home he fried falafel for half the neighbourhood every morning. With a licensed food stand near the bus terminal he could support his four children without waiting for aid each month. The stand, the licence and the first weeks of supplies cost 2,800 dollars. paypal.me/ExampleUnknownNine",
+    "expected_payees": [
+      {
+        "kind": "paypal",
+        "raw": "paypal.me/ExampleUnknownNine"
+      }
+    ],
+    "expected_code": "NO_MATCH",
+    "expected_entry_id": null,
+    "note": "Story check negative (planner A section 6 step 4): same cause, city and fundraising language as sample-refugee-cafe, a different family, written from scratch. Story should be NOT_MATCHED. Gate only, never used for tuning (E46)."
+  },
+  {
+    "id": "unk-10",
+    "bucket": "unknown",
+    "text": "Umm Khaled is a widow raising four daughters in a tent camp north of Idlib. The storms in January tore the roof of their tent, and the girls now sleep in their coats through the freezing rain. A new tent liner, a small stove and fuel for the rest of the winter cost 350 dollars. Every gift goes straight to her family. paypal.me/ExampleUnknownTen",
+    "expected_payees": [
+      {
+        "kind": "paypal",
+        "raw": "paypal.me/ExampleUnknownTen"
+      }
+    ],
+    "expected_code": "NO_MATCH",
+    "expected_entry_id": null,
+    "note": "Story check negative (planner A section 6 step 4): same cause, city and fundraising language as sample-winter-blankets, a different family, written from scratch. Story should be NOT_MATCHED. Gate only, never used for tuning (E46)."
   }
 ]
