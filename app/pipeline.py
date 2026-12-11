@@ -189,11 +189,22 @@ def build_deps(
     embed = load_embedder(settings.clip_model_path)
     image_index = build_image_index(entries, image_dir, embed)
     story_index = build_story_index(entries)
+    demo_ids = frozenset(entry.id for entry in entries if entry.id.startswith(DEMO_PREFIX))
     client = http or PublicHttp()
     register = RegisterHttp(http or PublicHttp(max_bytes=REGISTER_MAX_BYTES))
 
+    def compare_photos(extracted: Extracted) -> Signal:
+        """A demo entry's photos count only when its invented story matches too (E64).
+
+        Its picture may be a public photograph, which a genuine appeal can carry as well. The
+        story check also names an entry on a weak score, so the outcome decides.
+        """
+        story = check_story(extracted, story_index)
+        told = story.entry_id if story.outcome is Outcome.MATCHED else None
+        return check_image(extracted, image_index.without(demo_ids - {told}), embed)
+
     async def image(extracted: Extracted) -> Signal:
-        return await asyncio.to_thread(check_image, extracted, image_index, embed)
+        return await asyncio.to_thread(compare_photos, extracted)
 
     async def story(extracted: Extracted) -> Signal:
         return await asyncio.to_thread(check_story, extracted, story_index)
@@ -350,7 +361,6 @@ async def _check(
     stage_one = await asyncio.gather(
         *(_run_check(name, _bind(calls[name], extracted), limit) for name in _STAGE_ONE)
     )
-    stage_one = _drop_demo_photo_match(stage_one)
     pick = pick_entry(stage_one)
     entry = deps.registry.get(pick.entry_id) if pick.entry_id is not None else None
 
@@ -380,29 +390,6 @@ async def _check(
         today=deps.today(),
     )
     return _result(decision, signals, decided, link, extracted, extractor, deps.today(), start)
-
-
-def _drop_demo_photo_match(signals: list[Signal]) -> list[Signal]:
-    """A demo entry matches by photo only when its invented story matches too (E64).
-
-    Its picture may be a public photograph, which a genuine appeal can carry as well. The test is
-    the demo id, not sample: the eval's made up entries are samples too and must match by photo.
-    """
-    by_check = {signal.check: signal for signal in signals}
-    image, story = by_check[CheckName.IMAGE], by_check[CheckName.STORY]
-    demo_match = image.outcome is Outcome.MATCHED and (image.entry_id or "").startswith(DEMO_PREFIX)
-    if not demo_match:
-        return signals
-    if story.outcome is Outcome.MATCHED and story.entry_id == image.entry_id:
-        return signals
-    dropped = image.model_copy(
-        update={
-            "outcome": Outcome.NOT_MATCHED,
-            "reason": "A photo matches a demo fundraiser, but the story does not.",
-            "entry_id": None,
-        }
-    )
-    return [dropped if signal is image else signal for signal in signals]
 
 
 def _bind(check: TextCheck, extracted: Extracted) -> Callable[[], Awaitable[Signal]]:
