@@ -93,7 +93,7 @@ textarea::placeholder { color: var(--ink-muted); }
 /* The composer: the screenshot button and the submit pill share one row inside the sheet. */
 .composer-actions { display: flex; flex-direction: column; gap: var(--space-3); }
 .attach, .submit { display: flex; flex-direction: column; gap: var(--space-2); }
-.submit .pill { align-self: stretch; justify-content: center; }
+.submit .pill { align-self: stretch; justify-content: center; scroll-margin-block-end: var(--space-3); }
 /* Kiln's quiet outlined pill. The real file input inside stays reachable by keyboard. */
 .file-button {
   display: inline-flex;
