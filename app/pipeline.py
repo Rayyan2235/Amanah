@@ -24,14 +24,16 @@ from app.checks.charity import REGISTER_MAX_BYTES, RegisterHttp, check_charity
 from app.checks.image import build_image_index, check_image
 from app.checks.link import check_link
 from app.checks.payee import check_payee
-from app.checks.signals import CheckName, Outcome, Signal
+from app.checks.signals import CheckName, LinkFinding, Outcome, Signal
 from app.checks.story import build_story_index, check_story
 from app.extract.llm import MAX_IMAGES, build_llm_extractor
+from app.extract.normalize import normalize_payee
 from app.extract.regex import extract_regex
-from app.extract.schema import Extracted
+from app.extract.schema import Extracted, PayeeKind
 from app.give.router import GENERAL_FALLBACK, GiveLink, route
 from app.registry.loader import DATA_DIR, Registry
 from app.registry.models import RegistryEntry
+from app.registry.vetter import STORY_LIMIT, Candidate, QueuedPayee, queue_candidate
 from app.shared.config import Settings
 from app.shared.db import connect, new_public_id
 from app.shared.http import HttpClient, PublicHttp
@@ -203,6 +205,7 @@ async def save_check_result(result: CheckResult, channel: Channel, *, example: b
 
     example is True for the web page's example buttons, which the stats page leaves out.
     """
+    public_id = new_public_id()
     async with await connect() as conn:
         cursor = await conn.execute(
             "insert into appeal (channel, example) values (%s, %s) returning id",
@@ -217,7 +220,7 @@ async def save_check_result(result: CheckResult, channel: Channel, *, example: b
             " give_detail, ms_taken) values (%s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s)"
             " returning public_id",
             (
-                new_public_id(),
+                public_id,
                 appeal_row["id"],
                 json.dumps([signal.model_dump(mode="json") for signal in result.signals]),
                 result.code.value,
@@ -229,10 +232,48 @@ async def save_check_result(result: CheckResult, channel: Channel, *, example: b
             ),
         )
         result_row = await cursor.fetchone()
+        candidate = vetter_candidate(result, channel, example=example, public_id=public_id)
+        if candidate is not None:
+            await queue_candidate(conn, appeal_row["id"], candidate)
         await conn.commit()
     if result_row is None:
         raise RuntimeError("the check_result insert returned no id")
     return str(result_row["public_id"])
+
+
+def vetter_candidate(
+    result: CheckResult, channel: Channel, *, example: bool, public_id: str
+) -> Candidate | None:
+    """T5.1: an unmatched appeal linking to a campaign page on a known platform waits for a vetter.
+
+    A vetter needs a real page to check against, and an entry's official_url must be a platform
+    campaign page, so an appeal with only a bank account or a payment handle is not queued.
+    """
+    if result.code is not VerdictCode.NO_MATCH or example:
+        return None
+    if channel not in (Channel.WEB, Channel.WHATSAPP):
+        return None
+    link = next((signal for signal in result.signals if signal.check is CheckName.LINK), None)
+    if link is None or link.evidence.get("finding") != LinkFinding.KNOWN:
+        return None
+    final_url = link.evidence.get("final_url")
+    if not isinstance(final_url, str):
+        return None
+    page = normalize_payee(final_url)
+    on_platform = page.kind is PayeeKind.CAMPAIGN_URL and not page.key.startswith("url:")
+    if not on_platform or page.note is not None:
+        return None
+    title = link.evidence.get("page_title")
+    extracted = result.extracted
+    return Candidate(
+        campaign_key=page.key,
+        official_url=final_url,
+        page_title=title if isinstance(title, str) else None,
+        payees=tuple(QueuedPayee(kind=p.kind.value, raw=p.raw) for p in extracted.payees),
+        links=extracted.links,
+        story_text=extracted.text[:STORY_LIMIT],
+        check_public_id=public_id,
+    )
 
 
 async def _extract(

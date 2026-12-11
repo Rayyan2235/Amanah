@@ -72,6 +72,14 @@ create table if not exists vetter_queue (
     decided_at timestamptz
 );
 
+-- T5.1: one row per campaign while it is pending or approved, so two saves cannot queue it twice.
+alter table vetter_queue add column if not exists created_at timestamptz not null default now();
+alter table vetter_queue add column if not exists campaign_key text;
+alter table vetter_queue add column if not exists entry_id text;
+alter table vetter_queue add column if not exists entry jsonb;
+create unique index if not exists vetter_queue_one_per_campaign
+    on vetter_queue (campaign_key) where status in ('pending', 'approved');
+
 create table if not exists job (
     id bigint generated always as identity primary key,
     message_sid text not null unique,
