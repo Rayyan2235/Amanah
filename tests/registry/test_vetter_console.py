@@ -291,6 +291,18 @@ def test_the_item_page_shows_the_details_and_the_e60_line() -> None:
         assert box and "checked" not in box[0], value
 
 
+def test_reject_is_quieter_than_approve() -> None:
+    """Reject deletes the campaign's details, so only Approve is the filled button."""
+    client = console(FakeStore(row()))
+
+    html = client.get("/vetter/1", headers=signed_in(client)).text
+
+    assert re.findall(r'<button class="([^"]+)" type="submit">([^<]+)</button>', html) == [
+        ("button", "Approve and use in checks"),
+        ("link-button", "Reject and delete its details"),
+    ]
+
+
 def test_16_approving_with_the_defaults_stores_only_the_campaign_page() -> None:
     """E60: the appeal may be the copy, so its payees are never stored unless ticked."""
     store = FakeStore(row())
