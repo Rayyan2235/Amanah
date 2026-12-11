@@ -627,3 +627,22 @@ def test_a_queued_payee_that_is_the_campaign_page_is_only_the_locked_box() -> No
 
     assert html.count(f'<span class="detail">{CAMPAIGN}</span>') == 1
     assert 'name="payee" value="0"' not in html and 'name="payee" value="1"' in html
+
+
+@pytest.mark.parametrize("token", [TOKEN, ""])
+def test_every_console_response_asks_search_engines_to_stay_away(token: str) -> None:
+    """Login, pages, redirects, refusals and the console-off 404 all carry the header."""
+    client = console(FakeStore(row()), token=token)
+    responses = [
+        client.get("/vetter/login"),
+        client.post("/vetter/login", data={"token": "wrong"}),
+        client.get("/vetter"),
+        client.get("/vetter/1", headers=signed_in(client)),
+        client.get("/vetter/99", headers=signed_in(client)),
+        client.get("/vetter/not-a-number", headers=signed_in(client)),
+    ]
+
+    for response in responses:
+        assert response.headers["x-robots-tag"] == "noindex, nofollow", response.url
+    if not token:
+        assert {r.status_code for r in responses} == {404}

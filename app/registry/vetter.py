@@ -11,13 +11,16 @@ import hmac
 import re
 import time
 from collections import deque
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Coroutine
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any, Literal, LiteralString, Protocol
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.routing import APIRoute
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -388,6 +391,31 @@ def _page(request: Request, name: str, status: int = 200, **context: Any) -> HTM
     return templates.TemplateResponse(request, name, context, status_code=status)
 
 
+NOINDEX = {"X-Robots-Tag": "noindex, nofollow"}
+
+
+class _NoIndexRoute(APIRoute):
+    """Every console response asks search engines to stay away, errors included: a 404 from
+    the console being off and a 422 from a bad path would otherwise lose a header set on the
+    page."""
+
+    def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
+        handler = super().get_route_handler()
+
+        async def noindex(request: Request) -> Response:
+            try:
+                response = await handler(request)
+            except HTTPException as error:
+                headers = {**(error.headers or {}), **NOINDEX}
+                raise HTTPException(error.status_code, error.detail, headers) from error
+            except RequestValidationError as error:
+                response = await request_validation_exception_handler(request, error)
+            response.headers.update(NOINDEX)
+            return response
+
+        return noindex
+
+
 def _console_on(settings: Annotated[Settings, Depends(get_settings)]) -> None:
     """The console is off, every route a 404, unless ADMIN_TOKEN is long enough."""
     if len(settings.admin_token.get_secret_value()) < MIN_TOKEN:
@@ -417,7 +445,9 @@ def build_router(
     builds checks."""
     queue = store or PostgresVetterStore()
     logins = guard or LoginGuard()
-    router = APIRouter(prefix="/vetter", dependencies=[Depends(_console_on)])
+    router = APIRouter(
+        prefix="/vetter", dependencies=[Depends(_console_on)], route_class=_NoIndexRoute
+    )
 
     def signed_in(request: Request, settings: Settings) -> bool:
         token = settings.admin_token.get_secret_value()
