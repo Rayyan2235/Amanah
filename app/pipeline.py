@@ -133,6 +133,32 @@ async def charity_not_built(extracted: Extracted) -> Signal:
     )
 
 
+class LiveDeps:
+    """The one PipelineDeps the app runs on, swapped whole when the registry changes (T5.1).
+
+    PipelineDeps is frozen and its indexes are built from the registry, so an approved vetter
+    entry needs new deps. Readers take current on each call, so a check already running finishes
+    on the deps it started with. swap builds off the event loop and sets current in one assignment.
+    """
+
+    def __init__(self, current: PipelineDeps, build: Callable[[Registry], PipelineDeps]) -> None:
+        self.current = current
+        self._build = build
+        self._lock = asyncio.Lock()
+
+    async def swap(self, registry: Registry) -> PipelineDeps:
+        async with self._lock:
+            start = monotonic()
+            deps = await asyncio.to_thread(self._build, registry)
+            self.current = deps
+            ms = round((monotonic() - start) * 1000)
+        _LOG.info("registry reloaded %s entries in %s ms", len(registry), ms)
+        return deps
+
+    async def check(self, appeal: Appeal) -> CheckResult:
+        return await check_appeal(appeal, self.current)
+
+
 def build_deps(
     settings: Settings,
     registry: Registry,

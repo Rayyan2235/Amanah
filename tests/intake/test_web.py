@@ -498,7 +498,7 @@ async def test_a_result_with_no_database_set_up_is_not_found(
 
     monkeypatch.setattr(web, "connect", no_database)
 
-    assert started and await LivePipeline(app.state.deps).saved(PUBLIC) is None
+    assert started and await LivePipeline(app.state.live).saved(PUBLIC) is None
 
 
 def test_a_result_page_with_no_database_set_up_is_the_not_found_page(

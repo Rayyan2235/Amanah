@@ -119,3 +119,44 @@ async def test_create_schema_adds_the_queue_columns_to_an_older_table() -> None:
         await conn.rollback()
 
     assert {"created_at", "campaign_key", "entry_id", "entry"} <= columns
+
+
+async def test_a_bad_approved_row_is_skipped_and_the_good_ones_kept(
+    campaign: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """One transaction, rolled back. One bad row must not drop every approval at boot."""
+    caplog.set_level(logging.WARNING, logger="amanah")
+    good = RegistryEntry.model_validate(
+        {
+            "id": f"vet-medical-{secrets.token_hex(4)}",
+            "name": "Example surgery fund",
+            "cause": "medical",
+            "story_text": "A made up story for tests.",
+            "official_url": campaign,
+            "payees": (campaign,),
+            "verified_by": "A volunteer vetter compared this page with the organiser's posts.",
+            "verified_source_url": campaign,
+        }
+    )
+    bad = good.model_copy(update={"id": f"{good.id}-2", "verified_by": "No full stop here"})
+    async with await connect() as conn:
+        cursor = await conn.execute("insert into appeal (channel) values ('web') returning id")
+        appeal = await cursor.fetchone()
+        assert appeal is not None
+        ids: list[int] = []
+        for n, entry in enumerate((bad, good)):
+            cursor = await conn.execute(
+                "insert into vetter_queue"
+                " (appeal_id, evidence, status, campaign_key, entry_id, entry)"
+                " values (%s, '{}'::jsonb, 'approved', %s, %s, %s::jsonb) returning id",
+                (appeal["id"], f"{campaign}-{n}", entry.id, entry.model_dump_json()),
+            )
+            row = await cursor.fetchone()
+            assert row is not None
+            ids.append(int(row["id"]))
+        approved = await vetter.approved_entries(conn)
+        await conn.rollback()
+
+    assert good in approved and all(entry.id != bad.id for entry in approved)
+    warnings = [r.getMessage() for r in caplog.records if r.name == "amanah.vetter"]
+    assert warnings == [f"vetter entry {ids[0]} skipped: RegistryError"]

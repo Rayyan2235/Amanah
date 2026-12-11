@@ -26,8 +26,7 @@ from app.pipeline import (
     MAX_IMAGES,
     Appeal,
     Channel,
-    PipelineDeps,
-    check_appeal,
+    LiveDeps,
     save_check_result,
     settle,
 )
@@ -108,12 +107,12 @@ class WebPipeline(Protocol):
 
 
 class LivePipeline:
-    def __init__(self, deps: PipelineDeps) -> None:
-        self.deps = deps
+    def __init__(self, live: LiveDeps) -> None:
+        self.live = live
 
     async def check(self, text: str, image_paths: tuple[str, ...], example: bool) -> Card:
         appeal = Appeal(text=text, image_paths=image_paths, channel=Channel.WEB)
-        result = await check_appeal(appeal, self.deps)
+        result = await self.live.check(appeal)
         saved = await settle(save_check_result(result, Channel.WEB, example=example))
         if isinstance(saved, Exception):
             _LOG.error("web result not saved after %s", type(saved).__name__)
@@ -133,7 +132,7 @@ class LivePipeline:
         except (DatabaseError, MissingSecretError) as error:
             _LOG.error("saved result not read after %s", type(error).__name__)
             return None
-        return None if row is None else saved_card(public_id, row, self.deps.registry)
+        return None if row is None else saved_card(public_id, row, self.live.current.registry)
 
 
 def saved_card(public_id: str, row: Mapping[str, Any], registry: Registry) -> Card:
@@ -162,7 +161,8 @@ class InputError(Exception):
 
 
 def _registry(request: Request) -> Registry:
-    return request.app.state.registry
+    live: LiveDeps = request.app.state.live
+    return live.current.registry
 
 
 def _page(request: Request, name: str, status: int = 200, **context: Any) -> HTMLResponse:
