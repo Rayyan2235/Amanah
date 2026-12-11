@@ -9,6 +9,7 @@ dependencies = [
     "httpx2>=2.18.1",
     "imagehash>=4.3.2",
     "jinja2>=3.1.6",
+    "onnxruntime>=1.32.0",
     "pillow>=13.0.0",
     "psycopg[binary]>=3.3.10",
     "pydantic>=2.14.4",
@@ -63,7 +64,7 @@ extend-select = ["E", "F", "I", "B", "UP", "T20", "TID251"]
 "app/intake/whatsapp.py" = ["TID251"]
 
 [tool.pyright]
-include = ["app", "eval", "tests"]
+include = ["app", "eval", "scripts", "tests"]
 strict = ["app/verdict", "app/checks", "app/pipeline.py"]
 venvPath = "."
 venv = ".venv"

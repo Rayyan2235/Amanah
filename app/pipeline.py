@@ -21,6 +21,7 @@ from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.checks.charity import REGISTER_MAX_BYTES, RegisterHttp, check_charity
+from app.checks.clip import load_embedder
 from app.checks.image import build_image_index, check_image
 from app.checks.link import check_link
 from app.checks.payee import check_payee
@@ -182,16 +183,17 @@ def build_deps(
 
     The LLM extractor is bound when settings has a key. C5 reads the register through its own
     host scoped client with the larger read cap.
-    T1.4 binds its CLIP embedder to the image check here and puts it in image_embedder.
+    The CLIP embedder joins the image check when the pinned model file is there (T1.4).
     """
     entries = tuple(registry)
-    image_index = build_image_index(entries, image_dir)
+    embed = load_embedder(settings.clip_model_path)
+    image_index = build_image_index(entries, image_dir, embed)
     story_index = build_story_index(entries)
     client = http or PublicHttp()
     register = RegisterHttp(http or PublicHttp(max_bytes=REGISTER_MAX_BYTES))
 
     async def image(extracted: Extracted) -> Signal:
-        return await asyncio.to_thread(check_image, extracted, image_index)
+        return await asyncio.to_thread(check_image, extracted, image_index, embed)
 
     async def story(extracted: Extracted) -> Signal:
         return await asyncio.to_thread(check_story, extracted, story_index)
@@ -207,7 +209,9 @@ def build_deps(
 
     checks = CheckSet(image=image, story=story, link=link, charity=charity, payee=payee)
     extract_llm = build_llm_extractor(settings, timeout_s=PipelineDeps.extract_budget_s)
-    return PipelineDeps(registry=registry, extract_llm=extract_llm, checks=checks)
+    return PipelineDeps(
+        registry=registry, extract_llm=extract_llm, checks=checks, image_embedder=embed
+    )
 
 
 async def check_appeal(appeal: Appeal, deps: PipelineDeps) -> CheckResult:

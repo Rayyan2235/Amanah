@@ -11,9 +11,23 @@ import numpy as np
 from numpy.typing import NDArray
 from PIL import Image, ImageChops, ImageOps, ImageStat, UnidentifiedImageError
 
+from app.checks.clip import (
+    CLIP_ALONE_MIN,
+    CLIP_WITH_WEAK_PHASH_MIN,
+    EMBED_ERRORS,
+    ClipPair,
+    Embedder,
+    IndexedVector,
+    Vector,
+    best_pair,
+    clip_pairs,
+)
 from app.checks.signals import CheckName, EvidenceValue, Outcome, Signal
 from app.extract.schema import Extracted
 from app.registry.models import PhashVariant, RegistryEntry
+from app.shared.logging import get_logger
+
+log = get_logger("checks.image")
 
 AppealVariant = Literal["full", "trimmed", "band", "mirror"]
 
@@ -31,6 +45,10 @@ CHROME_SHARE = 0.6
 CHROME_LEVELS = 8
 BAND_GAP = 3
 BAND_MIN_SHARE = 0.25
+# A screenshot row is page when this share of it sits within PAGE_LEVELS of the page colour.
+PAGE_LEVELS = 2
+# Phone screenshots are tall (about 2 to 1); photos and their crops are not cut by screen_photo.
+SCREEN_MIN_RATIO = 1.5
 FLAT_HASHES = ("0" * 16, "f" * 16)
 TRIM_TABLE = [255 if level > TRIM_TOLERANCE else 0 for level in range(256)]
 
@@ -46,6 +64,13 @@ class IndexedHash:
 @dataclass(frozen=True)
 class ImageIndex:
     hashes: tuple[IndexedHash, ...]
+    vectors: tuple[IndexedVector, ...] = ()
+
+
+@dataclass(frozen=True)
+class _AppealImage:
+    hashes: dict[AppealVariant, imagehash.ImageHash]
+    vectors: dict[str, Vector]
 
 
 @dataclass(frozen=True)
@@ -146,6 +171,26 @@ def _band(img: Image.Image) -> Image.Image | None:
     return img.crop((left, top, right, bottom))
 
 
+def screen_photo(img: Image.Image) -> Image.Image | None:
+    """The photo in a screenshot, for CLIP only: the longest run of rows that are not page.
+
+    _band treats any flat row as app chrome, so a white sky on a white page is lost there.
+    Here a row is page only when it is mostly the page's own colour, the commonest level in
+    the picture. A pale sky a few levels off white stays with the photo (eval case alt-07).
+    """
+    if img.height < SCREEN_MIN_RATIO * img.width:
+        return None
+    scale = BAND_WIDTH / img.width
+    small = img.convert("L").resize((BAND_WIDTH, max(1, round(img.height * scale))))
+    gray: NDArray[np.uint8] = np.asarray(small, dtype=np.uint8)
+    page = int(np.bincount(gray.ravel(), minlength=256).argmax())
+    near_page = np.abs(gray.astype(np.int16) - page) <= PAGE_LEVELS
+    rows = _longest_run(near_page.mean(axis=1) < CHROME_SHARE)
+    if rows is None or rows == (0, gray.shape[0]):
+        return None
+    return img.crop((0, round(rows[0] / scale), img.width, round(rows[1] / scale)))
+
+
 def _registry_shapes(img: Image.Image) -> dict[PhashVariant, Image.Image]:
     return {"full": img, "square": _centre_crop(img, 1, 1), "portrait": _centre_crop(img, 4, 5)}
 
@@ -187,73 +232,132 @@ def hash_registry_photo(img: Image.Image) -> dict[PhashVariant, str]:
     return {variant: str(h) for variant, h in _registry_hashes(img).items()}
 
 
-def build_image_index(entries: Sequence[RegistryEntry], base_dir: Path) -> ImageIndex:
+def build_image_index(
+    entries: Sequence[RegistryEntry], base_dir: Path, embed: Embedder | None = None
+) -> ImageIndex:
     """Run once at boot. Image paths are relative to base_dir."""
     items: list[IndexedHash] = []
+    vectors: list[IndexedVector] = []
     for entry in entries:
         for image in entry.images:
             ref = image.path or str(image.source_url)
             hashes: dict[PhashVariant, imagehash.ImageHash] = {}
             if image.path is not None:
                 with Image.open(base_dir / image.path) as img:
-                    hashes = _registry_hashes(img)
+                    prepared = prepare(img)
+                hashes = _hash_shapes(_registry_shapes(prepared))
+                if embed is not None:
+                    try:
+                        vectors.append(IndexedVector(entry.id, ref, embed(prepared)))
+                    except EMBED_ERRORS:
+                        log.warning("CLIP could not embed %s; it keeps its pHashes only.", ref)
+            elif embed is not None and image.clip_vec is not None:
+                stored = np.array(image.clip_vec, dtype=np.float32)
+                vectors.append(IndexedVector(entry.id, ref, stored))
             for variant, hex_hash in image.phashes.items():
                 hashes[variant] = imagehash.hex_to_hash(hex_hash)
             items.extend(IndexedHash(entry.id, ref, v, h) for v, h in hashes.items())
-    return ImageIndex(tuple(items))
+    return ImageIndex(tuple(items), tuple(vectors))
 
 
-def _hash_files(paths: Sequence[str]) -> tuple[list[dict[AppealVariant, imagehash.ImageHash]], int]:
-    hashed: list[dict[AppealVariant, imagehash.ImageHash]] = []
-    unreadable = 0
-    for path in paths:
+def _read_files(paths: Sequence[str], embed: Embedder | None) -> list[_AppealImage]:
+    read: list[_AppealImage] = []
+    for i, path in enumerate(paths):
         try:
             with Image.open(path) as img:
-                hashes = _hash_capped(img)
+                read.append(_read_capped(img, embed, i))
         except (UnidentifiedImageError, Image.DecompressionBombError, OSError):
-            hashes = {}
-        unreadable += not hashes
-        hashed.append(hashes)
-    return hashed, unreadable
+            read.append(_AppealImage({}, {}))
+    return read
 
 
-def _hash_capped(img: Image.Image) -> dict[AppealVariant, imagehash.ImageHash]:
+def _read_capped(img: Image.Image, embed: Embedder | None, i: int) -> _AppealImage:
     """Image.open reads only the header, so the size check runs before any decoding (E41)."""
     if img.width * img.height > MAX_PIXELS:
-        return {}
+        return _AppealImage({}, {})
     img.draft("RGB", JPEG_DRAFT)
-    return hash_appeal_image(img)
+    prepared = prepare(img)
+    shapes = _appeal_shapes(prepared)
+    hashes = _hash_shapes(shapes)
+    if not hashes or embed is None:
+        return _AppealImage(hashes, {})
+    try:
+        vectors = {v: embed(shape) for v, shape in shapes.items() if v in ("full", "band")}
+        screen = screen_photo(prepared)
+        if screen is not None:
+            vectors["screen"] = embed(screen)
+    except EMBED_ERRORS:
+        log.warning("CLIP could not embed appeal photo %d; it is checked with pHash only.", i)
+        vectors = {}
+    return _AppealImage(hashes, dict(vectors))
 
 
-def check_image(extracted: Extracted, index: ImageIndex) -> Signal:
+def check_image(extracted: Extracted, index: ImageIndex, embed: Embedder | None = None) -> Signal:
+    """pHash first; CLIP, when an embedder is given, catches crops and edits (E12, E18, E19)."""
     if not extracted.image_paths:
         return _signal(Outcome.NO_INPUT, "The appeal has no photo.", None, 0, 0)
-    per_image, unreadable = _hash_files(extracted.image_paths)
-    checked = len(per_image) - unreadable
+    read = _read_files(extracted.image_paths, embed)
+    unreadable = sum(not image.hashes for image in read)
+    checked = len(read) - unreadable
     if not checked:
         reason = "The photos could not be read or carry too little detail to compare."
         return _signal(Outcome.NO_INPUT, reason, None, checked, unreadable)
     pairs = [
         _Pair(int(appeal_hash - item.hash), item, i, variant)
-        for i, hashes in enumerate(per_image)
-        for variant, appeal_hash in hashes.items()
+        for i, image in enumerate(read)
+        for variant, appeal_hash in image.hashes.items()
         for item in index.hashes
     ]
     best = min(pairs, key=_Pair.sort_key, default=None)
-    if best is None or best.distance > WEAK_MAX:
-        reason = "No verified fundraiser photo is close to these photos."
-        return _signal(Outcome.NOT_MATCHED, reason, best, checked, unreadable, entry=False)
-    if best.distance <= STRONG_MAX:
+    clips = clip_pairs([image.vectors for image in read], index.vectors)
+    strength = _strength(best)
+    if best is not None and strength == "strong":
         reason = (
             "A photo matches a verified fundraiser photo "
             f"(pHash distance {best.distance} of {HASH_BITS})."
         )
-        return _signal(Outcome.MATCHED, reason, best, checked, unreadable)
+        support = best_pair(clips, best.item.entry_id)
+        return _signal(Outcome.MATCHED, reason, best, checked, unreadable, clip=support)
+    alone = best_pair(clips)
+    if alone is not None and alone.cosine >= CLIP_ALONE_MIN:
+        return _clip_match(alone, pairs, checked, unreadable)
+    weak = sorted((p for p in pairs if _strength(p) == "weak"), key=_Pair.sort_key)
+    for pair in weak:
+        support = best_pair(clips, pair.item.entry_id)
+        if support is not None and support.cosine >= CLIP_WITH_WEAK_PHASH_MIN:
+            return _clip_match(support, pairs, checked, unreadable)
+    if best is not None and strength == "weak":
+        reason = (
+            "A photo is somewhat similar to a verified fundraiser photo "
+            f"(distance {best.distance} of {HASH_BITS}), which is not enough on its own."
+        )
+        return _signal(Outcome.NOT_MATCHED, reason, best, checked, unreadable, clip=alone)
+    reason = "No verified fundraiser photo is close to these photos."
+    return _signal(Outcome.NOT_MATCHED, reason, best, checked, unreadable, entry=False, clip=alone)
+
+
+def _clip_match(clip: ClipPair, pairs: list[_Pair], checked: int, unreadable: int) -> Signal:
+    """The pHash fields come from the CLIP entry's own best pHash pair, if it has one."""
     reason = (
-        "A photo is somewhat similar to a verified fundraiser photo "
-        f"(distance {best.distance} of {HASH_BITS}), which is not enough on its own."
+        "A photo shows the same picture as a verified fundraiser photo, "
+        f"possibly cropped or edited ({round(clip.cosine * 100)}% similar)."
     )
-    return _signal(Outcome.NOT_MATCHED, reason, best, checked, unreadable)
+    own = [p for p in pairs if p.item.entry_id == clip.item.entry_id]
+    best = min(own, key=_Pair.sort_key, default=None)
+    signal = _signal(Outcome.MATCHED, reason, best, checked, unreadable, clip=clip)
+    evidence = signal.evidence | {
+        "appeal_image_index": clip.appeal_index,
+        "appeal_variant": clip.appeal_variant,
+        "registry_image": clip.item.image_ref,
+        "registry_variant": "full",
+    }
+    return signal.model_copy(
+        update={
+            "entry_id": clip.item.entry_id,
+            "score": round(clip.cosine, 3),
+            "evidence": evidence,
+        }
+    )
 
 
 def _strength(best: _Pair | None) -> str:
@@ -269,6 +373,7 @@ def _signal(
     checked: int,
     unreadable: int,
     entry: bool = True,
+    clip: ClipPair | None = None,
 ) -> Signal:
     evidence: dict[str, EvidenceValue] = {
         "phash_distance": best.distance if best else None,
@@ -279,7 +384,7 @@ def _signal(
         "registry_variant": best.item.variant if best else None,
         "images_checked": checked,
         "images_unreadable": unreadable,
-        "clip_cosine": None,
+        "clip_cosine": round(clip.cosine, 4) if clip else None,
     }
     return Signal(
         check=CheckName.IMAGE,

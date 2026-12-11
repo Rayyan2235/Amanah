@@ -9,6 +9,8 @@ run = ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8
 # A Reserved VM never sleeps: the WhatsApp job worker runs in the background, and the web rate
 # limit lives in one process's memory. Autoscale would pause the first and split the second.
 deploymentTarget = "vm"
+# The pinned CLIP model is downloaded and checked here, never committed (T1.4).
+build = ["uv", "run", "python", "-m", "scripts.fetch_clip_model"]
 run = ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
 
 [[ports]]
