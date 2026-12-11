@@ -247,7 +247,10 @@ def build_image_index(
                     prepared = prepare(img)
                 hashes = _hash_shapes(_registry_shapes(prepared))
                 if embed is not None:
-                    vectors.append(IndexedVector(entry.id, ref, embed(prepared)))
+                    try:
+                        vectors.append(IndexedVector(entry.id, ref, embed(prepared)))
+                    except EMBED_ERRORS:
+                        log.warning("CLIP could not embed %s; it keeps its pHashes only.", ref)
             elif embed is not None and image.clip_vec is not None:
                 stored = np.array(image.clip_vec, dtype=np.float32)
                 vectors.append(IndexedVector(entry.id, ref, stored))

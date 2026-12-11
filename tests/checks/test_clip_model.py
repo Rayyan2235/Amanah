@@ -4,15 +4,18 @@ The model is not in git. Run `uv run python scripts/fetch_clip_model.py` once; C
 """
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 import numpy as np
 import pytest
+from numpy.typing import NDArray
+from onnxruntime.capi import onnxruntime_pybind11_state as onnx_errors
 from PIL import Image, ImageDraw, ImageEnhance
 from pydantic import HttpUrl
 
-from app.checks.clip import Embedder, load_embedder
+from app.checks import clip
+from app.checks.clip import Embedder, OnnxEmbedder, load_embedder
 from app.checks.image import build_image_index, check_image, screen_photo
 from app.checks.signals import Outcome
 from app.extract.schema import Extracted
@@ -180,3 +183,55 @@ def test_the_screen_crop_finds_a_photo_whose_sky_matches_the_page() -> None:
 
 def test_a_plain_photo_has_no_screen_crop() -> None:
     assert screen_photo(photo(SURGERY)) is None
+
+
+class FailingSession:
+    def run(
+        self, output_names: Sequence[str] | None, input_feed: Mapping[str, NDArray[np.float32]]
+    ) -> list[NDArray[np.float32]]:
+        raise onnx_errors.Fail("the CPU cannot run this op")
+
+
+def test_an_onnxruntime_failure_leaves_the_photo_to_phash(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    index = build_image_index([SURGERY], DATA_DIR)
+    path = tmp_path / "same.png"
+    photo(SURGERY).save(path)
+    with caplog.at_level(logging.WARNING):
+        signal = check_image(
+            Extracted(text="", image_paths=(str(path),)), index, OnnxEmbedder(FailingSession())
+        )
+
+    assert signal.outcome is Outcome.MATCHED and signal.evidence["clip_cosine"] is None
+    assert len([r for r in caplog.records if "CLIP" in r.getMessage()]) == 1
+
+
+def test_a_model_that_cannot_load_means_phash_only(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def no_session(path: str, providers: Sequence[str] | None = None) -> None:
+        raise onnx_errors.InvalidProtobuf("not a model this runtime can read")
+
+    load_embedder.cache_clear()
+    monkeypatch.setattr(clip.onnxruntime, "InferenceSession", no_session)
+    try:
+        with caplog.at_level(logging.WARNING):
+            assert load_embedder(CLIP_MODEL_PATH) is None
+    finally:
+        load_embedder.cache_clear()
+
+    assert "could not load" in caplog.text
+
+
+def test_a_registry_photo_clip_cannot_read_keeps_its_phashes(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def failing(img: Image.Image) -> NDArray[np.float32]:
+        raise onnx_errors.Fail("bad image")
+
+    with caplog.at_level(logging.WARNING):
+        index = build_image_index([SURGERY], DATA_DIR, failing)
+
+    assert index.vectors == () and index.hashes
+    assert len([r for r in caplog.records if "CLIP" in r.getMessage()]) == 1

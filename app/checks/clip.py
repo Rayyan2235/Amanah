@@ -1,14 +1,16 @@
 """CLIP layer of C1: compares what is in a photo. Thresholds E12 and E18."""
 
 import hashlib
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
+from typing import Protocol
 
 import numpy as np
 import onnxruntime
 from numpy.typing import NDArray
+from onnxruntime.capi import onnxruntime_pybind11_state as onnx_errors
 from PIL import Image
 
 from app.shared.config import CLIP_MODEL_SHA256
@@ -18,8 +20,14 @@ Vector = NDArray[np.float32]
 Embedder = Callable[[Image.Image], Vector]
 
 CLIP_ALONE_MIN = 0.95
+# onnxruntime's own errors (Fail, InvalidArgument and the rest) derive from Exception only.
+ONNX_ERRORS: tuple[type[Exception], ...] = tuple(
+    error
+    for error in vars(onnx_errors).values()
+    if isinstance(error, type) and issubclass(error, Exception)
+)
 # What a failing embedder raises (model runtime, bad input, memory). C1 then uses pHash only.
-EMBED_ERRORS = (RuntimeError, ValueError, OSError, MemoryError)
+EMBED_ERRORS = (RuntimeError, ValueError, OSError, MemoryError, *ONNX_ERRORS)
 CLIP_WITH_WEAK_PHASH_MIN = 0.90
 
 # Planner A section 5: the ViT-B-32 image tower's input, as open_clip prepares it.
@@ -78,10 +86,16 @@ def pixel_values(img: Image.Image) -> NDArray[np.float32]:
     return scaled.transpose(2, 0, 1)[np.newaxis].astype(np.float32)
 
 
+class Session(Protocol):
+    def run(
+        self, output_names: Sequence[str] | None, input_feed: Mapping[str, NDArray[np.float32]]
+    ) -> list[NDArray[np.float32]]: ...
+
+
 class OnnxEmbedder:
     """The pinned CLIP image tower. onnxruntime sessions are safe to run from several threads."""
 
-    def __init__(self, session: onnxruntime.InferenceSession) -> None:
+    def __init__(self, session: Session) -> None:
         self.session = session
 
     def __call__(self, img: Image.Image, /) -> Vector:
@@ -109,6 +123,9 @@ def load_embedder(model_path: Path) -> Embedder | None:
             "CLIP model at %s has the wrong SHA-256; the image check uses pHash only.", model_path
         )
         return None
-    return OnnxEmbedder(
-        onnxruntime.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
-    )
+    try:
+        session = onnxruntime.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
+    except EMBED_ERRORS as error:
+        log.warning("CLIP model could not load (%s); the image check uses pHash only.", error)
+        return None
+    return OnnxEmbedder(session)
