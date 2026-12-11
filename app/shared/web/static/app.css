@@ -149,18 +149,13 @@ textarea::placeholder { color: var(--ink-muted); }
 .pill:hover .chip { transform: translateX(var(--nudge)); }
 .pill:disabled { background: var(--stone); color: var(--ink-muted); cursor: default; }
 .pill:disabled .chip { display: none; }
-.text-link {
-  padding: 0;
-  font: inherit;
-  color: var(--link);
-  background: none;
-  border: 0;
-  text-decoration: underline;
-  text-decoration-color: var(--stone);
-  text-underline-offset: var(--ring-offset);
-  cursor: pointer;
+/* Plan 9.4: the examples are Kiln Tags, big enough to tap (WCAG 2.5.8). */
+.examples { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--ink-muted); }
+.example { min-height: 24px; font: inherit; cursor: pointer; }
+.example:hover { border-color: var(--stone); }
+@media (pointer: coarse) {
+  .example { min-height: 44px; }
 }
-.examples { color: var(--ink-muted); }
 
 /* Checking state: shown by HTMX while the request runs. No fake steps. */
 .checking { display: none; }
@@ -235,6 +230,10 @@ textarea::placeholder { color: var(--ink-muted); }
 .rows li:first-child { border-top: 0; }
 .give { display: flex; flex-direction: column; gap: var(--space-2); }
 .ways { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+/* Plan 9.11: each link is a 24 px target by itself, not by the gap between rows. */
+.ways a, .ways .link-button { padding-block: var(--space-1); }
+/* Plan 9.7: the reasons fold under How we checked; the summary is a full-height target. */
+.checked summary { padding-block: var(--space-2); color: var(--link); cursor: pointer; }
 /* Plan 9.8: Copy link reads as one of the links beside it. */
 .link-button {
   padding: 0;
