@@ -124,9 +124,7 @@
   --chip: 28px;
   --dot: 8px;
   --bar: 3px;
-  --star-tile: 56px;
-  --backdrop-height: 40px;
-  --backdrop-empty: 240px;
+  --scene-stats: 240px;
   --rule: 2px;
   --column: 640px;
   --content: 1160px;

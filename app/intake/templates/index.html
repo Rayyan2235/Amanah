@@ -4,9 +4,9 @@
 <section id="how" class="how">
   <h2 class="title">How it works</h2>
   <ol class="rows body">
-    <li><strong>{% if count %}{{ count }} real fundraisers{% else %}Real fundraisers{% endif %}</strong> to compare with, each screened or listed by its platform or tied to a registered charity.</li>
-    <li><strong>Up to {{ check_limit_s }} seconds</strong> to read the appeal's photos, story, links and payment details and compare each one.</li>
-    <li><strong>No sign in</strong>, and we delete your screenshot right after the check. We tell you what matched, what did not, and where to give safely. We never accuse anyone.</li>
+    <li><span class="label" aria-hidden="true">01</span><span><strong>{% if count %}{{ count }} real fundraisers{% else %}Real fundraisers{% endif %}</strong> to compare with, each screened or listed by its platform or tied to a registered charity.</span></li>
+    <li><span class="label" aria-hidden="true">02</span><span><strong>Up to {{ check_limit_s }} seconds</strong> to read the appeal's photos, story, links and payment details and compare each one.</span></li>
+    <li><span class="label" aria-hidden="true">03</span><span><strong>No sign in</strong>, and we delete your screenshot right after the check. We tell you what matched, what did not, and where to give safely. We never accuse anyone.</span></li>
   </ol>
 </section>
 {% endblock %}

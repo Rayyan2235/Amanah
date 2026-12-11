@@ -904,9 +904,22 @@ def test_the_card_comes_in_with_a_view_transition_that_reduced_motion_stops(
     )
 
 
+HOW_ROW = r'<li><span class="label" aria-hidden="true">(\d\d)</span><span>(.*?)</span></li>'
+
+
 def how_rows(html: str) -> list[str]:
     section = html[html.index('<section id="how"') : html.index("</section>")]
-    return re.findall(r"<li>(.*?)</li>", section, re.DOTALL)
+    return [text for _, text in re.findall(HOW_ROW, section, re.DOTALL)]
+
+
+def test_the_how_it_works_rows_carry_figure_numbers(client: TestClient) -> None:
+    """Plan 10.5: "01" to "03" in .label beside each row, hidden from screen readers, since the
+    list already numbers itself."""
+    html = client.get("/").text
+    section = html[html.index('<section id="how"') : html.index("</section>")]
+
+    assert [n for n, _ in re.findall(HOW_ROW, section, re.DOTALL)] == ["01", "02", "03"]
+    assert section.count("<li>") == 3
 
 
 def test_each_how_it_works_row_starts_with_one_bold_fact_from_code(client: TestClient) -> None:
@@ -1254,3 +1267,47 @@ def test_from_960_px_only_a_card_with_payment_details_splits() -> None:
         ".card h1 { font-size: 44px; line-height: 1.05; font-weight: 500; letter-spacing: -1px; }"
         in headline
     )
+
+
+def test_the_lantern_sways_and_the_night_stars_fade_from_960_px() -> None:
+    """Plan 10.5 (Kiln principle 4): slow motion, only in the art. Phones draw neither."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    wide = css[css.index("@media (min-width: 960px)") :]
+    wide = wide[: wide.index("\n}\n")]
+
+    assert "@keyframes scene-sway { from { rotate: -2deg; } to { rotate: 2deg; } }" in css
+    assert "@keyframes scene-twinkle { from { opacity: 1; } to { opacity: 0.5; } }" in css
+    sway = "scene-sway var(--dur-drift) var(--ease-inout) infinite alternate"
+    assert f".scene .sway {{ animation: {sway};" in wide
+    assert ':where(.scene[data-sky="night"]) .star {' in wide and "animation: scene-twinkle" in wide
+    assert "animation-play-state: var(--scene-play, running);" in css
+
+
+def test_each_star_fades_on_its_own_delay(client: TestClient) -> None:
+    scene = scene_of(client.get("/").text)
+    stars = re.findall(r'<circle class="star" [^>]*" style="--i: (\d+)"/>', scene)
+
+    assert sorted(map(int, stars)) == list(range(24))
+    assert '<g class="sway">' in scene
+
+
+def test_reduced_motion_stops_both_loops() -> None:
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    reduced = [b for b in css.split("@media (prefers-reduced-motion: reduce)")[1:]]
+
+    assert any(
+        ".scene .sway, .scene .star { animation: none; }" in b.split("\n}\n")[0] for b in reduced
+    )
+
+
+def test_the_scene_pauses_off_screen() -> None:
+    """Plan 10.5: an IntersectionObserver sets the loops' play state, so nothing runs unseen."""
+    script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+    helper = script[script.index("function watchScenes(") :]
+    helper = helper[: helper.index("\n}\n")]
+
+    assert "new IntersectionObserver(" in script
+    assert 'setProperty("--scene-play", entry.isIntersecting ? "running" : "paused")' in script
+    assert 'within(root, ".scene")' in helper and "observe(" in helper
+    set_up = script[script.index("function setUp(") :]
+    assert "watchScenes(root);" in set_up[: set_up.index("\n}\n")]

@@ -1,5 +1,6 @@
 {# CourtyardScene (plan 10.3): Amanah's world, a mosque courtyard in the hour before iftar.
-   Sky, a star tiled wall, and from 960 px one lantern, the sun or moon and night stars. Kiln
+   Sky, a star tiled wall, and from 960 px (on /stats at every width) one lantern, the sun or
+   moon and night stars. Kiln
    tokens only, set in app.css, and no text inside. The server draws dusk; app.js moves it to the visitor's hour. #}
 <div class="scene" data-sky="dusk" aria-hidden="true">
   <svg focusable="false">
@@ -21,30 +22,30 @@
     </defs>
     <rect class="sky" width="100%" height="100%" fill="url(#scene-sky)"/>
     <g class="sky-stars">
-      <circle class="star" cx="33.8%" cy="13.0%" r="2"/>
-      <circle class="star" cx="63.9%" cy="8.8%" r="1.5"/>
-      <circle class="star" cx="53.3%" cy="24.4%" r="1.5"/>
-      <circle class="star" cx="9.3%" cy="31.9%" r="2"/>
-      <circle class="star" cx="7.4%" cy="28.0%" r="1.5"/>
-      <circle class="star" cx="10.4%" cy="9.8%" r="1.5"/>
-      <circle class="star" cx="43.1%" cy="48.8%" r="2"/>
-      <circle class="star" cx="15.4%" cy="16.8%" r="1.5"/>
-      <circle class="star" cx="61.7%" cy="55.2%" r="1.5"/>
-      <circle class="star" cx="57.1%" cy="26.0%" r="2"/>
-      <circle class="star" cx="93.8%" cy="7.5%" r="1.5"/>
-      <circle class="star" cx="83.0%" cy="20.3%" r="1.5"/>
-      <circle class="star" cx="17.3%" cy="11.2%" r="2"/>
-      <circle class="star" cx="32.4%" cy="48.3%" r="1.5"/>
-      <circle class="star" cx="20.6%" cy="35.8%" r="1.5"/>
-      <circle class="star" cx="62.8%" cy="24.7%" r="2"/>
-      <circle class="star" cx="54.4%" cy="8.3%" r="1.5"/>
-      <circle class="star" cx="9.5%" cy="15.9%" r="1.5"/>
-      <circle class="star" cx="66.6%" cy="27.7%" r="2"/>
-      <circle class="star" cx="32.9%" cy="36.0%" r="1.5"/>
-      <circle class="star" cx="45.7%" cy="20.9%" r="1.5"/>
-      <circle class="star" cx="77.1%" cy="42.0%" r="2"/>
-      <circle class="star" cx="26.5%" cy="35.4%" r="1.5"/>
-      <circle class="star" cx="52.3%" cy="51.4%" r="1.5"/>
+      <circle class="star" cx="33.8%" cy="13.0%" r="2" style="--i: 0"/>
+      <circle class="star" cx="63.9%" cy="8.8%" r="1.5" style="--i: 1"/>
+      <circle class="star" cx="53.3%" cy="24.4%" r="1.5" style="--i: 2"/>
+      <circle class="star" cx="9.3%" cy="31.9%" r="2" style="--i: 3"/>
+      <circle class="star" cx="7.4%" cy="28.0%" r="1.5" style="--i: 4"/>
+      <circle class="star" cx="10.4%" cy="9.8%" r="1.5" style="--i: 5"/>
+      <circle class="star" cx="43.1%" cy="48.8%" r="2" style="--i: 6"/>
+      <circle class="star" cx="15.4%" cy="16.8%" r="1.5" style="--i: 7"/>
+      <circle class="star" cx="61.7%" cy="55.2%" r="1.5" style="--i: 8"/>
+      <circle class="star" cx="57.1%" cy="26.0%" r="2" style="--i: 9"/>
+      <circle class="star" cx="93.8%" cy="7.5%" r="1.5" style="--i: 10"/>
+      <circle class="star" cx="83.0%" cy="20.3%" r="1.5" style="--i: 11"/>
+      <circle class="star" cx="17.3%" cy="11.2%" r="2" style="--i: 12"/>
+      <circle class="star" cx="32.4%" cy="48.3%" r="1.5" style="--i: 13"/>
+      <circle class="star" cx="20.6%" cy="35.8%" r="1.5" style="--i: 14"/>
+      <circle class="star" cx="62.8%" cy="24.7%" r="2" style="--i: 15"/>
+      <circle class="star" cx="54.4%" cy="8.3%" r="1.5" style="--i: 16"/>
+      <circle class="star" cx="9.5%" cy="15.9%" r="1.5" style="--i: 17"/>
+      <circle class="star" cx="66.6%" cy="27.7%" r="2" style="--i: 18"/>
+      <circle class="star" cx="32.9%" cy="36.0%" r="1.5" style="--i: 19"/>
+      <circle class="star" cx="45.7%" cy="20.9%" r="1.5" style="--i: 20"/>
+      <circle class="star" cx="77.1%" cy="42.0%" r="2" style="--i: 21"/>
+      <circle class="star" cx="26.5%" cy="35.4%" r="1.5" style="--i: 22"/>
+      <circle class="star" cx="52.3%" cy="51.4%" r="1.5" style="--i: 23"/>
     </g>
     <svg class="orb" x="18%" y="30%" width="1" height="1" overflow="visible">
       <g transform="scale(1.6)">
@@ -57,10 +58,12 @@
     <line class="wall-top" x1="0" y1="67%" x2="100%" y2="67%"/>
     <svg class="lantern" x="66%" y="0" width="1" height="1" overflow="visible">
       <g transform="translate(-28 0) scale(1.4)">
-        <line class="cord" x1="20" y1="0" x2="20" y2="44"/>
-        <path class="frame" d="M14 44 H26 L30 52 H10 Z"/>
-        <rect class="glass" x="11" y="52" width="18" height="30"/>
-        <path class="frame" d="M10 82 H30 L26 90 H14 Z M19 90 H21 V96 H19 Z"/>
+        <g class="sway">
+          <line class="cord" x1="20" y1="0" x2="20" y2="44"/>
+          <path class="frame" d="M14 44 H26 L30 52 H10 Z"/>
+          <rect class="glass" x="11" y="52" width="18" height="30"/>
+          <path class="frame" d="M10 82 H30 L26 90 H14 Z M19 90 H21 V96 H19 Z"/>
+        </g>
       </g>
     </svg>
   </svg>

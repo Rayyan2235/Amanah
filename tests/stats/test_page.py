@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app as main_app
 from app.shared.db import DatabaseError
+from app.shared.web import STATIC_DIR
 from app.stats import routes
 from app.stats.counts import Counts, StatsCache
 
@@ -95,7 +96,8 @@ def test_3_at_zero_the_empty_state_replaces_the_statement_and_datasheet(
     assert "Checks run" not in text and "appeals checked." not in text
     assert html.count("Check an appeal") == 1
     assert re.search(r'<a class="pill pill-primary" href="/">Check an appeal', html)
-    assert 'class="backdrop backdrop-empty"' in html
+    assert '<div class="scene" data-sky="dusk" aria-hidden="true">' in html
+    assert "backdrop" not in html
 
 
 def test_4_a_thousands_comma_and_none_so_far(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -186,3 +188,15 @@ def test_11_only_the_apps_own_assets_no_script_and_cached_a_minute(
     assert response.headers["cache-control"] == "public, max-age=60"
     assert not ASSET.search(response.text)
     assert "<script" not in response.text
+
+
+def test_the_empty_state_scene_draws_its_lantern_and_sky_at_every_width() -> None:
+    """Plan 10.5 review: phones hide the lantern and the sun or moon because the home headline
+    fills the sky. The stats scene carries no text, so it draws them at every width. Motion still
+    runs only from 960 px, and the home phone keeps its rule."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    shown = ".stats .scene .lantern, .stats .scene .orb, .stats .scene .sky-stars"
+
+    # Unindented: a top-level rule, so no media query limits it to wide screens.
+    assert f"\n{shown} {{ display: inline; }}\n" in css
+    assert "\n.scene .lantern, .scene .orb, .scene .sky-stars { display: none; }\n" in css
