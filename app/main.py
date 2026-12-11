@@ -74,7 +74,12 @@ async def reload_registry() -> bool:
     return True
 
 
-app.include_router(vetter.build_router(reload_registry))
+async def story_owner(text: str) -> str | None:
+    live: LiveDeps = app.state.live
+    return await live.story_owner(text)
+
+
+app.include_router(vetter.build_router(reload_registry, story_owner=story_owner))
 
 
 @app.get("/health")

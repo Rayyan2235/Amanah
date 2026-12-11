@@ -79,6 +79,9 @@ alter table vetter_queue add column if not exists entry_id text;
 alter table vetter_queue add column if not exists entry jsonb;
 create unique index if not exists vetter_queue_one_per_campaign
     on vetter_queue (campaign_key) where status in ('pending', 'approved');
+-- The registry keys by id, so two rows with one entry id would drop an approval.
+create unique index if not exists vetter_queue_one_per_entry
+    on vetter_queue (entry_id) where entry_id is not null;
 
 create table if not exists job (
     id bigint generated always as identity primary key,

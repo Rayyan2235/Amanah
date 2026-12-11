@@ -13,8 +13,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from test_pipeline import LI, NM, gives, make_deps, run, sig
-from test_vetter_console import PAYPAL, TOKEN, CampaignHttp, approve_form
+from test_pipeline import E1, LI, NM, gives, make_deps, run, sig
+from test_vetter_console import PAYPAL, TOKEN, CampaignHttp, approve_form, nobody
 
 from app.checks.signals import LinkFinding
 from app.pipeline import Appeal, Channel, CheckResult, LiveDeps, build_deps, save_check_result
@@ -180,9 +180,10 @@ async def queue_id_for(campaign: str) -> int:
     return int(row["id"])
 
 
-def postgres_console(reload: vetter.Reload) -> TestClient:
+def postgres_console(reload: vetter.Reload, owner: vetter.StoryOwner = nobody) -> TestClient:
     app = FastAPI()
-    app.include_router(vetter.build_router(reload, vetter.PostgresVetterStore()))
+    store = vetter.PostgresVetterStore()
+    app.include_router(vetter.build_router(reload, store, story_owner=owner))
     app.dependency_overrides[get_settings] = lambda: Settings(admin_token=SecretStr(TOKEN))
     return TestClient(app, follow_redirects=False)
 
@@ -244,7 +245,7 @@ async def test_11_and_12_done_an_approval_matches_now_and_after_a_restart(campai
         await live.swap(Registry([*files, *approved]))
         return True
 
-    client = postgres_console(reload)
+    client = postgres_console(reload, live.story_owner)
     headers = {"Cookie": f"{vetter.COOKIE}={vetter.session_cookie(TOKEN, time.time())}"}
     form = approve_form(story_text=before.extracted.text, payee=["official", "0", "1"])
     response = client.post(f"/vetter/{queue_id}/approve", data=form, headers=headers)
@@ -256,3 +257,23 @@ async def test_11_and_12_done_an_approval_matches_now_and_after_a_restart(campai
     assert after.entry is not None and after.entry.id.startswith("vet-")
     restarted = await vetter.boot_entries()
     assert after.entry in restarted
+
+
+async def test_two_approvals_cannot_store_one_entry_id(campaign: str) -> None:
+    """The registry keys by id, so a second row with the same id would drop an approval."""
+    other = f"{campaign}-other"
+    for url in (campaign, other):
+        await save_check_result(await unmatched_on(url), Channel.WEB)
+    first, second = await queue_id_for(campaign), await queue_id_for(other)
+    entry = E1.model_copy(update={"id": f"vet-local-{secrets.token_hex(6)}"})
+    store = vetter.PostgresVetterStore()
+    try:
+        assert await store.approve(first, entry)
+        with pytest.raises(vetter.IdTaken):
+            await store.approve(second, entry)
+        still = await store.get(second)
+        assert still is not None and still.status == "pending"
+    finally:
+        async with await connect() as conn:
+            await conn.execute("delete from vetter_queue where id in (%s, %s)", (first, second))
+            await conn.commit()
