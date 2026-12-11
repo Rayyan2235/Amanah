@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% from "lede.html" import home_preview, preview %}
+{% from "lede.html" import home_preview %}
+{% from "preview.html" import preview %}
 {# A shared result says what the check found, in the card's own words; nothing from the appeal. #}
 {% block meta %}{% if card %}{{ preview(card.w.label, card.w.headline) }}{% else %}{{ home_preview(count) }}{% endif %}{% endblock %}
 {% block main %}
