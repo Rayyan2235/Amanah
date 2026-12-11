@@ -26,7 +26,7 @@ from app.registry.models import RegistryEntry
 from app.shared.address import visitor_address
 from app.shared.banned import BANNED_WORDS
 from app.shared.config import MissingSecretError, Settings, get_settings
-from app.shared.db import Connection, DatabaseError, connect
+from app.shared.db import Connection, DatabaseError, UniqueViolation, connect
 from app.shared.logging import get_logger
 from app.shared.web import TEMPLATES_DIR
 
@@ -132,6 +132,8 @@ NOTES = {
 
 # Rebuilds the checks with the approved entries; True when they use them (main.py passes it).
 Reload = Callable[[], Awaitable[bool]]
+# The name of the entry whose story a text already matches, or None (main.py passes it).
+StoryOwner = Callable[[str], Awaitable[str | None]]
 Clock = Callable[[], float]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
@@ -148,6 +150,10 @@ class QueueRow(BaseModel):
     """None once rejected: its evidence is cleared."""
 
 
+class IdTaken(Exception):
+    """Another approval stored this entry id first."""
+
+
 class VetterStore(Protocol):
     async def pending(self, limit: int) -> list[QueueRow]: ...
 
@@ -158,7 +164,7 @@ class VetterStore(Protocol):
     async def taken_ids(self) -> set[str]: ...
 
     async def approve(self, queue_id: int, entry: RegistryEntry) -> bool:
-        """False when the row is no longer pending."""
+        """False when the row is no longer pending. Raises IdTaken when the id is stored."""
         ...
 
     async def reject(self, queue_id: int) -> bool:
@@ -212,12 +218,15 @@ class PostgresVetterStore:
             return {row["entry_id"] for row in await cursor.fetchall()}
 
     async def approve(self, queue_id: int, entry: RegistryEntry) -> bool:
-        return await self._decide(
-            "update vetter_queue set status = 'approved', decided_at = now(), decided_by = %s,"
-            " entry_id = %s, entry = %s::jsonb where id = %s and status = 'pending'"
-            " returning id",
-            (DECIDED_BY, entry.id, entry.model_dump_json(), queue_id),
-        )
+        try:
+            return await self._decide(
+                "update vetter_queue set status = 'approved', decided_at = now(),"
+                " decided_by = %s, entry_id = %s, entry = %s::jsonb"
+                " where id = %s and status = 'pending' returning id",
+                (DECIDED_BY, entry.id, entry.model_dump_json(), queue_id),
+            )
+        except UniqueViolation as taken:
+            raise IdTaken(entry.id) from taken
 
     async def reject(self, queue_id: int) -> bool:
         """A rejected appeal's text and payment details have no further use, so they go."""
@@ -400,10 +409,12 @@ def build_router(
     reload: Reload,
     store: VetterStore | None = None,
     *,
+    story_owner: StoryOwner,
     guard: LoginGuard | None = None,
     clock: Clock = time.time,
 ) -> APIRouter:
-    """The /vetter routes. main.py passes reload, so the registry layer never builds checks."""
+    """The /vetter routes. main.py passes reload and story_owner, so the registry layer never
+    builds checks."""
     queue = store or PostgresVetterStore()
     logins = guard or LoginGuard()
     router = APIRouter(prefix="/vetter", dependencies=[Depends(_console_on)])
@@ -518,6 +529,9 @@ def build_router(
         if row.status != "pending" or row.evidence is None:
             return decided(request, row)
         errors = approve_errors(form, row.evidence)
+        owner = None if errors else await story_owner(form.story_text)
+        if owner is not None:
+            errors = [f"This story already matches {owner}. If this page copies it, reject it."]
         entry: RegistryEntry | None = None
         if not errors:
             taken = {e.id for e in load_registry()} | await queue.taken_ids()
@@ -527,7 +541,11 @@ def build_router(
                 errors = ["These details do not make a valid entry. Check the source link."]
         if entry is None:
             return item(request, row, form, tuple(errors))
-        if not await queue.approve(queue_id, entry):
+        try:
+            stored = await queue.approve(queue_id, entry)
+        except IdTaken:
+            return item(request, row, form, ("Try again.",))
+        if not stored:
             return decided(request, await pending_row(queue_id))
         _LOG.info("vetter approved %s as %s", queue_id, entry.id)
         if await reload():

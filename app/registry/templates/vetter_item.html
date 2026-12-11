@@ -45,9 +45,9 @@
       <legend class="label">Payment details</legend>
       <p class="small">Tick a payment detail only if you found it on the campaign page itself.</p>
       <label class="tick"><input type="checkbox" name="payee" value="{{ official }}" checked required> <span><span class="small muted">The campaign page</span><br><span class="detail">{{ c.official_url }}</span></span></label>
-      {% for payee in c.payees %}
+      {% for payee in c.payees %}{% if payee.raw != c.official_url %}
       <label class="tick"><input type="checkbox" name="payee" value="{{ loop.index0 }}"{% if (loop.index0|string) in form.payee %} checked{% endif %}> <span><span class="small muted">{{ payee.kind|replace("_", " ") }}</span><br><span class="detail">{{ payee.raw }}</span></span></label>
-      {% endfor %}
+      {% endif %}{% endfor %}
     </fieldset>
     <label>
       <span class="label">Verified by</span>
