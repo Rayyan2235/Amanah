@@ -1,0 +1,6 @@
+{# A page's link preview words (plan 11.3): the description, og:title and og:description. #}
+{% macro preview(title, description) -%}
+<meta name="description" content="{{ description }}">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+{%- endmacro %}

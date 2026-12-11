@@ -215,3 +215,23 @@ def test_the_stats_page_previews_with_the_share_picture(monkeypatch: pytest.Monk
     head = html[: html.index("</head>")]
     assert head.count('<meta property="og:image" ') == 1
     assert '<meta property="og:image" content="https://amanah.example/static/share.png">' in head
+
+
+STATS_DESCRIPTION = (
+    "How many appeals Amanah has checked, and how many matched a verified fundraiser but "
+    "pointed somewhere else to give."
+)
+
+
+@pytest.mark.parametrize("state", sorted(STATES))
+def test_the_stats_preview_is_fixed_words_never_the_live_counts(
+    monkeypatch: pytest.MonkeyPatch, state: str
+) -> None:
+    """Plan 11.3: WhatsApp keeps a preview for days, so a count in it would go stale."""
+    client, _ = serve(monkeypatch, STATES[state])
+    head = client.get("/stats").text.split("</head>")[0]
+
+    assert '<meta property="og:title" content="Amanah: counts">' in head
+    assert f'<meta property="og:description" content="{STATS_DESCRIPTION}">' in head
+    assert f'<meta name="description" content="{STATS_DESCRIPTION}">' in head
+    assert not BANNED.search(STATS_DESCRIPTION)
