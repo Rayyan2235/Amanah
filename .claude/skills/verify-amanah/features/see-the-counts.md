@@ -8,7 +8,7 @@ A public page at `/stats` that says how many appeals Amanah has checked and how 
 * With counts: a headline with the number of appeals checked and how many matched a verified fundraiser but pointed somewhere else to give, then a Counts list: checks run, each result, give safely taps on the web, and checks on the web and on WhatsApp. A dated "As of" line sits above it.
 * With no checks yet: "No appeals checked yet."
 * With no database, or when the count query fails: "Counts are not available right now." and "Checking still works."
-* A "Check an appeal" pill back to the home page.
+* A "Check an appeal" button back to the home page.
 * The page is cached for 60 s (`Cache-Control: public, max-age=60`), and the counts query runs at most once a minute.
 
 ## How to get to it

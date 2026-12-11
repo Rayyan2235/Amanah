@@ -9,13 +9,12 @@
   <h1 class="heading-2">Counts are not available right now.</h1>
   <p class="lede">Checking still works.</p>
 {% elif snapshot.counts.checks == 0 %}
-  {% include "scene.html" %}
   <h1 class="heading-2">No appeals checked yet.</h1>
   <p class="lede">Counts appear here after the first real check.</p>
 {% else %}
   {% set c = snapshot.counts %}
   <h1 class="headline">{{ c.checks|number }} {{ "appeal" if c.checks == 1 else "appeals" }} checked.
-    <span class="muted">{% if c.different_payee %}{{ c.different_payee|number }} matched a verified fundraiser but pointed somewhere else to give.{% else %}None so far matched a verified fundraiser with different payment details.{% endif %}</span></h1>
+    <span class="heading-1 muted">{% if c.different_payee %}{{ c.different_payee|number }} matched a verified fundraiser but pointed somewhere else to give.{% else %}None so far matched a verified fundraiser with different payment details.{% endif %}</span></h1>
   <section class="spec" aria-labelledby="counts-title">
     <div class="spec-head">
       <h2 id="counts-title" class="heading-2">Counts</h2>
@@ -39,6 +38,6 @@
   </section>
   <p class="small muted">Counts start {{ c.since|day }}. Every check counts, so an appeal checked twice counts twice. Demo fundraisers and the example buttons are left out. We keep counts only: never the appeal, the photo or who sent it.</p>
 {% endif %}
-  <a class="pill pill-primary" href="/">Check an appeal <span class="chip">{% include "icons/arrow-right.svg" %}</span></a>
+  <a class="button" href="/">Check an appeal</a>
 </div>
 {% endblock %}

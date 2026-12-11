@@ -12,15 +12,15 @@ STATIC_DIR = HERE / "static"
 TEMPLATES_DIR = HERE / "templates"
 
 
-def _paper() -> str:
-    """The tab colour (plan 11): the light theme's paper, read from tokens.css, its one source."""
-    found = re.search(r"--paper: (#[0-9a-f]{6});", (STATIC_DIR / "tokens.css").read_text("utf-8"))
+def _ground() -> str:
+    """The tab colour (plan 12.4): the bar's ground, read from tokens.css, its one source."""
+    found = re.search(r"--ground: (#[0-9a-f]{6});", (STATIC_DIR / "tokens.css").read_text("utf-8"))
     if found is None:
-        raise RuntimeError("tokens.css defines no --paper colour")
+        raise RuntimeError("tokens.css defines no --ground colour")
     return found[1]
 
 
-PAPER = _paper()
+GROUND = _ground()
 
 
 def public_base(request: Request) -> str:
@@ -30,4 +30,4 @@ def public_base(request: Request) -> str:
 
 def shell_context(request: Request) -> dict[str, str]:
     """What base.html needs on every page: the share picture's address and the tab colour."""
-    return {"site_base": public_base(request), "paper": PAPER}
+    return {"site_base": public_base(request), "ground": GROUND}

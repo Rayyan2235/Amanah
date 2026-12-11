@@ -9,7 +9,7 @@ A donor arrives worried, often on a phone, with an appeal pasted from a group ch
 
 ## 1. Start from Kiln
 
-Load the `kiln` skill and read `KILN-AGENT.md` first. Use its tokens and components. Name Amanah's world before choosing an accent, and change only `accent` and `accent-fill` until two screens prove more is needed.
+Load the `kiln` skill and read `KILN-AGENT.md` first. Use its tokens and components. Amanah's world is one real photo, a hand pump on grass (E63), so its colours live in `app/shared/web/static/tokens.css` and replace Kiln's. `mark` is only for the part of an appeal that differs. Headlines are Figtree, labels are sentence case, and mono is only for text people compare by character.
 
 ## 2. Research before you draw
 

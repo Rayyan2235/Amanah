@@ -5,7 +5,7 @@
 <div class="vetter">
   <p class="small"><a href="/vetter">Back to the campaigns to check</a></p>
   <h1 class="heading-2">{{ c.page_title or campaign }}</h1>
-  <p class="small muted">{{ platform }} · {{ campaign }} · queued {{ row.created_at|day }}</p>
+  <p class="small muted">{{ platform }}, {{ campaign }}, queued {{ row.created_at|day }}</p>
   <ul class="rows body">
     <li><a href="{{ c.official_url }}" target="_blank" rel="noopener noreferrer">Open the campaign page</a> <span class="small muted">in a new tab</span></li>
     <li><a href="/result/{{ c.check_public_id }}">Open the result card</a></li>
@@ -58,11 +58,11 @@
       <span class="label">Source link</span>
       <input type="url" name="verified_source_url" value="{{ form.verified_source_url }}" required>
     </label>
-    <button class="pill pill-primary" type="submit">Approve and use in checks</button>
+    <button class="button" type="submit">Approve and use in checks</button>
   </form>
 
   <form method="post" action="/vetter/{{ row.id }}/reject">
-    <button class="pill" type="submit">Reject and delete its details</button>
+    <button class="button" type="submit">Reject and delete its details</button>
   </form>
 </div>
 {% endblock %}
