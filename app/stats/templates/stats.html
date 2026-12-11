@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Amanah: counts{% endblock %}
+{% from "preview.html" import preview %}
+{# Fixed words, never the live counts: WhatsApp keeps a preview for days (plan 11.3). #}
+{% block meta %}{{ preview("Amanah: counts", "How many appeals Amanah has checked, and how many matched a verified fundraiser but pointed somewhere else to give.") }}{% endblock %}
 {% block main %}
 <div class="stats">
 {% if snapshot is none %}

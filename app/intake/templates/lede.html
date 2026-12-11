@@ -1,12 +1,7 @@
 {# The home lede, one source for the page and its link preview (plan 11). #}
+{% from "preview.html" import preview %}
 {% macro lede(count, linked=True) -%}
 Paste the message, a link or a screenshot. We compare it with {% if linked %}<a href="#how">{% endif %}{% if count %}{{ count }} {% endif %}real fundraisers{% if linked %}</a>{% endif %} and show you a safe place to give.
-{%- endmacro %}
-
-{% macro preview(title, description) -%}
-<meta name="description" content="{{ description }}">
-  <meta property="og:title" content="{{ title }}">
-  <meta property="og:description" content="{{ description }}">
 {%- endmacro %}
 
 {% macro home_preview(count) -%}
