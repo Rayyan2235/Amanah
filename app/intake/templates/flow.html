@@ -3,9 +3,10 @@
 {% include "card.html" %}
 {% else %}
 <div class="hero">
-{% include "scene.html" %}
+<div class="opening">
 <h1 class="headline">Before you give, check the appeal.</h1>
 <p class="body-lg lede">{{ lede(count) }}</p>
+</div>
 {% include "check_form.html" %}
 </div>
 {% endif %}

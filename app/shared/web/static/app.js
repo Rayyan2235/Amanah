@@ -15,40 +15,7 @@ function within(root, selector) {
   return [...own, ...root.querySelectorAll(selector)];
 }
 
-// Plan 10.3 (Kiln LivingSky): the courtyard follows the visitor's hour. The server draws dusk,
-// so with no script the page still shows the hour before iftar.
-function skyFor(hour) {
-  if (hour >= 5 && hour < 8) return "dawn";
-  if (hour >= 8 && hour < 17) return "day";
-  if (hour >= 17 && hour < 20) return "dusk";
-  return "night";
-}
-
-function setSky(root) {
-  const sky = skyFor(new Date().getHours());
-  within(root, "[data-sky]").forEach((scene) => {
-    scene.dataset.sky = sky;
-  });
-}
-
-// Plan 10.5: the lantern and the night stars move only while the scene is on screen.
-const sceneWatch =
-  "IntersectionObserver" in window
-    ? new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          entry.target.style.setProperty("--scene-play", entry.isIntersecting ? "running" : "paused");
-        });
-      })
-    : null;
-
-function watchScenes(root) {
-  if (!sceneWatch) return;
-  within(root, ".scene").forEach((scene) => sceneWatch.observe(scene));
-}
-
 function setUp(root) {
-  setSky(root);
-  watchScenes(root);
   showCopy(root);
   setUpDrop(root);
 }
@@ -194,8 +161,8 @@ function setUpDrop(root) {
       error.textContent = refusal;
       error.hidden = !refusal;
       sync();
-      // Plan 9.11: the thumbnails push the pill down, so the donor sees it again after each add.
-      bringIntoView(zone.querySelector(".pill-primary"));
+      // Plan 9.11: the thumbnails push the button down, so the donor sees it again after each add.
+      bringIntoView(zone.querySelector(".button"));
     };
 
     const showTarget = (on) => {
@@ -204,7 +171,7 @@ function setUpDrop(root) {
     };
 
     input.addEventListener("change", () => add([...input.files]));
-    zone.querySelector("form").addEventListener("submit", freeUrls);
+    input.form.addEventListener("submit", freeUrls);
     zone.addEventListener("dragover", (event) => {
       if (!event.dataTransfer.types.includes("Files")) return;
       event.preventDefault();

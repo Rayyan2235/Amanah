@@ -40,12 +40,12 @@ Each row names the source, the behavior, and where it goes in Amanah.
 
 ### The check page
 
-1. **The tool is the hero.** Wise puts a working calculator in the first screen. GiveDirectly puts the amount form there. Have I Been Pwned, Mercury and VirusTotal put the field there, and VirusTotal's whole tool fits one screen. For Amanah: the headline and the appeal field both show in the first screen at 375 by 812 and at 1280 by 695. The star backdrop is a short strip above them, never a tall block that pushes the field down.
-2. **One composer for every kind of input.** VirusTotal offers File, URL and Search as tabs. Amanah's rule is one input with no choice before the check, so take the idea and drop the tabs: one sheet holds the text area, an "Add a screenshot" button inside the sheet, and the submit pill. A screenshot can also be dropped on the sheet or pasted from the clipboard. Each added screenshot shows as a small thumbnail with a remove button and its file name as the accessible name. The browser's own file control is hidden but still works by keyboard.
-3. **Field and action in one frame.** Have I Been Pwned and Mercury join the field to its button, so the eye reads them as one act. For Amanah: the submit pill sits inside the composer sheet, bottom right on wide screens and full width on phones.
-4. **One reassurance line under the button.** Yendo sets "Checking your offer does not impact your credit score" right under its button. Amanah's line is already true and specific: no sign in, and the screenshot is deleted right after the check. Keep it directly under the pill, and add nothing to it.
+1. **The tool is the hero.** Wise puts a working calculator in the first screen. GiveDirectly puts the amount form there. Have I Been Pwned, Mercury and VirusTotal put the field there, and VirusTotal's whole tool fits one screen. For Amanah: the headline and the appeal field both show in the first screen at 375 by 812 and at 1280 by 695. The form sits on the green ground, with nothing drawn above it.
+2. **One composer for every kind of input.** VirusTotal offers File, URL and Search as tabs. Amanah's rule is one input with no choice before the check, so take the idea and drop the tabs: one sheet holds the text area, an "Add a screenshot" button inside the sheet, and the submit button. A screenshot can also be dropped on the sheet or pasted from the clipboard. Each added screenshot shows as a small thumbnail with a remove button and its file name as the accessible name. The browser's own file control is hidden but still works by keyboard.
+3. **Field and action in one frame.** Have I Been Pwned and Mercury join the field to its button, so the eye reads them as one act. For Amanah: the submit button sits inside the composer sheet, bottom right on wide screens and full width on phones.
+4. **One reassurance line under the button.** Yendo sets "Checking your offer does not impact your credit score" right under its button. Amanah's line is already true and specific: no sign in, and the screenshot is deleted right after the check. Keep it directly under the button, and add nothing to it.
 5. **A short list with one bold fact per line.** Yendo's hero list and Wise's result rows each put one bold figure in a plain sentence. For "How it works": each row leads with one real fact in bold, such as the 30 second limit, the count of fundraisers we compare against, and no sign in. Use only numbers the app can prove.
-6. **Examples as chips.** Notion uses small pills for choices. Show "Try an example" as three Kiln Tags that submit, not as links inside a sentence.
+6. **Examples as one sentence.** Notion offers ready choices beside its field. Show "Or try an example" as three underlined words that submit, under the sheet, so the one button stays the main action.
 
 ### While the check runs
 
@@ -55,17 +55,17 @@ Each row names the source, the behavior, and where it goes in Amanah.
 
 ### The result card
 
-10. **Color only for meaning.** Linear keeps structure gray and spends color on status. On the card, only the band, the status tag and the "Different" dot carry color, and each also has words and an icon.
-11. **The answer, then the action, in the first screen.** Have I Been Pwned shows its answer right under the field on the same page. On a phone the order is: status label, headline, give safely pill, then the comparison, then the reasons. The headline is the one loud moment, in the display face.
-12. **Comparison as rows with the difference marked.** Wise's result is rows of a label and one bold value. On phones, show the payee comparison as two rows ("This appeal pays to", "The verified fundraiser pays to") before any photos. When both payees are the same kind (two web addresses, or two masked bank accounts), mark the characters that differ in bold with an `accent-fill` background, beside the "Different" tag, so a swapped digit is visible at a glance and never by color alone. When the kinds differ (a bank account against a web address), show the "Different" tag only. Never show more of a payee than the card already shows (E44). The marked spans are built on the server and tested.
-13. **The button says what happens.** GiveDirectly's button names the result of pressing it. The give pill already names the destination. Keep the host in mono under it.
+10. **Color only for meaning.** Linear keeps structure gray and spends color on status. On the card, only the band, its icon and what differs in the appeal carry color, and each also has words and an icon.
+11. **The answer, then the action, in the first screen.** Have I Been Pwned shows its answer right under the field on the same page. On a phone the order is: status label, headline, give safely button, then the comparison, then the reasons. The headline is the one loud moment.
+12. **Comparison as rows with the difference marked.** Wise's result is rows of a label and one bold value. On phones, show the payee comparison as two rows ("This appeal pays to", "The verified fundraiser pays to") before any photos. When both payees are the same kind (two web addresses, or two masked bank accounts), mark the appeal's differing characters in bold on `mark`, and underline the original's in ink, beside the "Different" tag, so a swapped digit is visible at a glance and never by color alone. When the kinds differ (a bank account against a web address), show the "Different" tag only. Never show more of a payee than the card already shows (E44). The marked spans are built on the server and tested.
+13. **The button says what happens.** GiveDirectly's button names the result of pressing it. The give button already names the destination. Keep the host in mono under it.
 14. **Details on request.** Notion shows the core first and lets people go deeper. Put "How we checked" in a native `details` element under the reasons. It needs no script.
 15. **Send the answer back to the group.** Appeals arrive from group chats. Next to "Link to this result", add a copy button that confirms in words ("Copied"), and a "Share on WhatsApp" link that opens WhatsApp with the result link. The share text comes from the templates, names no verdict, fundraiser or payee, and passes the banned word test. It is a plain link, so no outside script loads (E48). Build this only after result links use a random public id (E58): a link that can be guessed must never be made easy to pass around.
 
 ### Motion
 
 16. **One entrance.** The card's view transition (item 9) is the only entrance. Do not reveal the verdict headline word by word: Kiln keeps WordReveal for display lines under 14 words, the verdict headlines run longer, and a safety message must never be held back.
-17. **Hover and press.** Keep the pill's gap and chip nudge at `--dur-quick`. Give the thumbnails, tags and the copy button the same timing.
+17. **Hover and press.** The button changes its fill over `--dur-quick` and nothing else moves.
 
 ## Leave
 

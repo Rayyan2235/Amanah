@@ -6,30 +6,30 @@ body {
   background: var(--paper);
   color: var(--ink);
 }
-a { color: var(--link); text-decoration-color: var(--stone); text-underline-offset: var(--ring-offset); }
+a { color: var(--link); text-underline-offset: var(--ring-offset); }
+/* The focus ring follows what is behind it: the ground on paper, the light ink on the ground. */
+:root, .sheet { --focus: var(--ground); }
+.topbar, #flow { --focus: var(--on-ground); }
 a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
-  outline: var(--ring) solid var(--accent);
+  outline: var(--ring) solid var(--focus);
   outline-offset: var(--ring-offset);
 }
 h1, h2, p, ol, ul, blockquote { margin: 0; }
 
+/* The bar, the first screen and How it works share their left and right edges. */
+.topbar, #flow, .how { padding-inline: max(var(--space-3), calc((100% - var(--content)) / 2)); }
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-3);
-  background: var(--paper-raised);
-  border-bottom: var(--line) solid var(--hairline);
+  height: var(--topbar);
+  color: var(--on-ground);
+  background: var(--ground);
 }
-.brand {
-  font-variation-settings: "SOFT" 100;
-  color: var(--ink);
-  text-decoration: none;
-}
-.topnav { display: flex; gap: var(--space-3); }
-.topnav a { color: var(--ink-soft); }
-.topnav a[aria-current="page"] { color: var(--ink); text-decoration-color: var(--ink); }
+.topbar a { display: inline-flex; align-items: center; min-height: var(--touch); color: inherit; text-decoration: none; }
+.topnav { display: flex; gap: var(--space-4); }
+.topnav a[aria-current="page"] { text-decoration: underline; }
 
 .column {
   display: flex;
@@ -37,62 +37,69 @@ h1, h2, p, ol, ul, blockquote { margin: 0; }
   gap: var(--space-4);
   max-width: var(--column);
   margin: 0 auto;
-  padding: var(--space-2) var(--space-3) var(--space-6);
+  padding: var(--space-4) var(--space-3) var(--space-6);
 }
-/* #flow holds the hero and form, or the card that replaces them. The hero sits closer than the
-   column's rhythm so the field and its button fit the first screen (plan 9.11). It holds at
-   least a screen, so checking and the card never pull the page up (plan 9.5). */
-#flow { display: flex; flex-direction: column; gap: var(--space-3); min-height: 100svh; }
+/* #flow holds the headline and form, or the card that replaces them, on the ground across the
+   window. It fills the screen under the bar, so checking and the card never pull the page up. It
+   overlaps the bar by a line, or a scaled screen shows a hair of paper between the two. */
+#flow {
+  margin-top: calc(-1 * var(--line));
+  min-height: calc(100svh - var(--topbar));
+  padding-block: var(--space-4) var(--space-5);
+  background: var(--ground);
+}
+#flow > .card { max-width: var(--column); margin-inline: auto; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.opening { display: flex; flex-direction: column; gap: var(--space-3); }
+.hero .headline, .hero .lede a, .examples, .example { color: var(--on-ground); }
 .lede { color: var(--ink-soft); }
+.hero .lede { color: var(--on-ground-soft); }
 .muted { color: var(--ink-muted); }
 
-/* A sheet is a card you act on: the form, then the result in its place. */
+/* A sheet is white paper you act on: the form, then the result in its place. */
 .sheet {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-3);
+  padding: var(--space-3);
+  color: var(--ink);
   background: var(--paper-raised);
-  border: var(--line) solid var(--hairline);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sheet);
   overflow: hidden;
 }
-.check-form { display: flex; flex-direction: column; gap: var(--space-3); }
+.check-form { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.field-label { margin-bottom: calc(-1 * var(--space-2)); }
 textarea {
   width: 100%;
-  min-height: calc(var(--touch) * 3);
+  min-height: calc(4lh + 2 * var(--space-2) + 2 * var(--line));
   padding: var(--space-2) var(--space-3);
   font: inherit;
   color: var(--ink);
   background: var(--paper);
-  border: var(--line) solid var(--stone);
+  border: var(--line) solid var(--field-line);
   border-radius: var(--radius-sm);
   resize: vertical;
 }
 textarea::placeholder { color: var(--ink-muted); }
 .form-error { color: var(--danger); }
-/* The composer: the screenshot button and the submit pill share one row inside the sheet. */
-.composer-actions { display: flex; flex-direction: column; gap: var(--space-3); }
-.attach, .submit { display: flex; flex-direction: column; gap: var(--space-2); }
-.submit .pill { align-self: stretch; justify-content: center; scroll-margin-block-end: var(--space-3); }
-/* Kiln's quiet outlined pill. The real file input inside stays reachable by keyboard. */
+/* The screenshot button and the check button share one row inside the sheet from 640 px. */
+.composer-actions { display: flex; flex-direction: column; gap: var(--space-2); }
+.composer-actions .button { align-self: stretch; scroll-margin-block-end: var(--space-3); }
+.attach { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+/* Underlined text. The real file input inside stays reachable by keyboard. */
 .file-button {
   display: inline-flex;
   align-self: flex-start;
   align-items: center;
-  gap: var(--space-2);
-  min-height: var(--touch);
-  padding: 0 var(--space-3);
-  font-weight: 500;
-  color: var(--ink);
-  background: var(--paper-raised);
-  border: var(--line) solid var(--hairline);
-  border-radius: var(--radius-pill);
+  min-height: var(--button);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: var(--ring-offset);
+  white-space: nowrap;
   cursor: pointer;
 }
-.file-button span { white-space: nowrap; }
 /* Plan 9.2: a dashed line and words mark the drop target, not colour alone. */
 .sheet.dragover { outline: var(--line) dashed var(--ink-muted); outline-offset: calc(-1 * var(--space-2)); }
 .drop-hint { color: var(--ink); }
@@ -107,50 +114,43 @@ textarea::placeholder { color: var(--ink-muted); }
   border-radius: var(--radius-sm);
 }
 .thumbs .link-button { min-height: var(--target-min); align-self: flex-start; }
-.file-button:hover { background: var(--paper-sunk); }
 /* Keyboard focus only: a mouse click on the button opens the picker with no ring. */
-.file-button:has(:focus-visible) { outline: var(--ring) solid var(--accent); outline-offset: var(--ring-offset); }
+.file-button:has(:focus-visible) { outline: var(--ring) solid var(--focus); outline-offset: var(--ring-offset); }
 [data-files]:empty { display: none; }
-.icon { width: var(--icon); height: var(--icon); flex: none; }
 
-/* Button: the one dark pill with a round arrow chip. */
-.pill {
+/* Button: the verb alone. */
+.button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   align-self: flex-start;
-  gap: var(--space-2);
-  min-height: var(--touch);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  min-height: var(--button);
+  padding: var(--space-2) var(--button-pad);
   font: inherit;
-  font-weight: 600;
-  line-height: 1;
-  color: var(--button-ink);
-  background: var(--button-bg);
-  border: 0;
-  border-radius: var(--radius-pill);
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
   text-decoration: none;
+  color: var(--on-ground);
+  background: var(--ground);
+  border: 0;
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: gap var(--dur-quick) var(--ease-out);
+  transition: background-color var(--dur-quick) var(--ease-out);
 }
-.pill .chip {
-  display: inline-grid;
-  place-items: center;
-  width: var(--chip);
-  height: var(--chip);
-  margin-left: var(--space-1);
-  color: var(--button-bg);
-  background: var(--button-ink);
-  border-radius: var(--radius-pill);
-  transition: transform var(--dur-quick) var(--ease-out);
+.button:hover { background: var(--ink); }
+.button:disabled { color: var(--ink-muted); background: var(--stone); cursor: default; }
+/* The examples read as one sentence, and each stays big enough to tap (WCAG 2.5.8). */
+.example {
+  min-height: var(--target-min);
+  padding: 0;
+  font: inherit;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: var(--ring-offset);
+  cursor: pointer;
 }
-.pill:hover { gap: var(--space-3); }
-.pill:hover .chip { transform: translateX(var(--nudge)); }
-.pill:disabled { background: var(--stone); color: var(--ink-muted); cursor: default; }
-.pill:disabled .chip { display: none; }
-/* Plan 9.4: the examples are Kiln Tags, big enough to tap (WCAG 2.5.8). */
-.examples { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--ink-muted); }
-.example { min-height: var(--target-min); font: inherit; cursor: pointer; }
-.example:hover { border-color: var(--stone); }
 @media (pointer: coarse) {
   .example { min-height: var(--touch); }
 }
@@ -165,7 +165,7 @@ textarea::placeholder { color: var(--ink-muted); }
   left: 0;
   width: 40%;
   height: var(--bar);
-  background: var(--accent);
+  background: var(--ground);
   animation: travel var(--dur-drift) linear infinite;
 }
 @keyframes travel { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
@@ -175,17 +175,17 @@ textarea::placeholder { color: var(--ink-muted); }
 @media (prefers-reduced-motion: reduce) {
   .checking.htmx-request::before { width: 100%; animation: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
-  .pill, .pill .chip { transition: none; }
+  .button { transition: none; }
 }
 
 /* Result card: status band along the top, label words always next to the colour. */
-.card { padding-top: calc(var(--space-4) + var(--band)); }
+.card { padding: calc(var(--space-4) + var(--band)) var(--space-3) var(--space-4); }
 .card::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--band); }
-.band-signal::before { background: var(--signal); }
+.band-mark::before { background: var(--mark); }
 .band-success::before { background: var(--success); }
 .band-neutral::before { background: var(--stone); }
 .status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--ink-soft); }
-/* Plan 10.4: the verdict's icon in a round chip of the band's colour, its words beside it in ink. */
+/* Plan 10.4: the verdict's icon in a round of the band's colour, its words beside it in ink. */
 .verdict-chip {
   display: inline-grid;
   place-items: center;
@@ -193,27 +193,19 @@ textarea::placeholder { color: var(--ink-muted); }
   width: var(--verdict-chip);
   height: var(--verdict-chip);
   border-radius: var(--radius-pill);
-  color: var(--on-art);
 }
 .verdict-chip .icon { width: var(--verdict-icon); height: var(--verdict-icon); }
-.band-signal .verdict-chip { background: var(--signal); }
-.band-success .verdict-chip { background: var(--success); }
-.band-neutral .verdict-chip { background: var(--stone); color: var(--ink); }
+.band-mark .verdict-chip { color: var(--on-mark); background: var(--mark); }
+.band-success .verdict-chip { color: var(--on-ground); background: var(--success); }
+.band-neutral .verdict-chip { color: var(--ink); background: var(--stone); }
 .status .title { color: var(--ink); }
 .verdict, .evidence { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .tag {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: var(--space-1);
   padding: 0 var(--space-2);
   color: var(--ink);
-  background: var(--paper);
-  border: var(--line) solid var(--hairline);
-  border-radius: var(--radius-pill);
+  background: var(--paper-sunk);
+  border-radius: var(--radius-sm);
 }
-.status .tag { background: var(--accent-fill); border-color: var(--accent-fill); }
-.dot { width: var(--dot); height: var(--dot); border-radius: var(--radius-pill); background: var(--signal); }
 /* Focus moves to the headline after a check for screen readers; it is not a control. */
 .card h1:focus, .card h1:focus-visible { outline: none; }
 
@@ -242,8 +234,6 @@ textarea::placeholder { color: var(--ink-muted); }
 .figure .cell { display: flex; flex-direction: column; min-width: 0; background: var(--paper-raised); }
 .figure .cell .label { padding: var(--space-2); color: var(--ink-muted); }
 .figure .shot { max-height: none; border-radius: 0; }
-/* A mono caption reads as a sentence, so it keeps its own capitals. */
-.caption { color: var(--ink-muted); letter-spacing: 0; text-transform: none; }
 .side { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .shot { width: 100%; aspect-ratio: 4 / 3; max-height: var(--shot-max); object-fit: cover; border-radius: var(--radius-sm); background: var(--paper-sunk); }
 .quote {
@@ -257,12 +247,23 @@ textarea::placeholder { color: var(--ink-muted); }
   color: var(--ink-soft);
 }
 .payee { font-family: var(--font-mono); overflow-wrap: anywhere; }
-/* Plan 9.6: the characters that differ, in bold as well as colour. */
-.payee mark { color: var(--ink); background: var(--accent-fill); font-weight: 700; }
+/* Plan 12.4: the mark colour sits only on what differs in the appeal. The original's characters
+   carry an ink underline, and both are bold, so the difference never rests on colour alone. */
+.payee mark, .differs { color: var(--on-mark); background: var(--mark); }
+.payee mark { font-weight: 700; }
+.payees div + div mark {
+  color: inherit;
+  background: none;
+  text-decoration: underline var(--rule) var(--ink);
+  text-underline-offset: var(--ring-offset);
+}
 
 .rows { padding: 0; list-style: none; color: var(--ink-soft); }
 .rows li { padding: var(--space-2) 0; border-top: var(--line) solid var(--hairline); }
 .rows li:first-child { border-top: 0; }
+/* How it works: three plain sentences, no lines and no numbers. */
+.facts { display: flex; flex-direction: column; gap: var(--space-4); padding: 0; list-style: none; color: var(--ink-soft); }
+.facts strong { color: var(--ink); }
 .give { display: flex; flex-direction: column; gap: var(--space-2); }
 .ways { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 /* Plan 9.11: each link is a 24 px target by itself, not by the gap between rows. */
@@ -277,28 +278,16 @@ textarea::placeholder { color: var(--ink-muted); }
   color: var(--link);
   font: inherit;
   text-decoration: underline;
-  text-decoration-color: var(--stone);
   text-underline-offset: var(--ring-offset);
   cursor: pointer;
 }
 
-.how {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  max-width: var(--column);
-  padding-top: var(--space-5);
-}
-/* Plan 10.5: figure numbers beside each row, hairlines between (Kiln SpecSheet rows). */
-.how .rows li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: baseline; }
-.how .rows .label { color: var(--ink-muted); }
+.how { display: grid; gap: var(--space-4); padding-block: var(--space-6); }
+
 /* Stats: the statement, then the counts as Kiln's SpecSheet (labels above values on phones). */
 .stats { display: flex; flex-direction: column; gap: var(--space-4); }
-/* Plan 10.5: the empty state shows the courtyard, framed, so the project has one backdrop. */
-.stats .scene { height: var(--scene-stats); margin: 0; border-radius: var(--radius-frame); }
-/* No text sits on this sky, so the phone rule that hides the lantern and the sun or moon does
-   not apply here. The stars stay still on a phone: motion runs only from 960 px. */
-.stats .scene .lantern, .stats .scene .orb, .stats .scene .sky-stars { display: inline; }
+/* The total is the statement; what it means sits under it, smaller, so the counts stay on screen. */
+.stats h1 span { display: block; margin-top: var(--space-3); }
 .spec-head {
   display: flex;
   flex-wrap: wrap;
@@ -319,125 +308,27 @@ textarea::placeholder { color: var(--ink-muted); }
 .footer { padding: var(--space-4) var(--space-3); color: var(--ink-muted); text-align: center; }
 
 @media (min-width: 640px) {
-  .topbar { padding: var(--space-3) var(--space-6); }
-  .sheet { padding: var(--space-5); }
-  .card { padding-top: calc(var(--space-5) + var(--band)); }
-  .composer-actions { flex-direction: row; justify-content: space-between; align-items: flex-start; }
-  .submit { align-items: flex-end; text-align: right; }
-  .submit .pill { align-self: auto; }
+  .topbar, #flow, .how { padding-inline: max(var(--space-5), calc((100% - var(--content)) / 2)); }
+  .column { padding-top: var(--space-5); }
+  .sheet { padding: var(--space-4); }
+  .card { padding: calc(var(--space-5) + var(--band)) var(--space-5) var(--space-5); }
+  .composer-actions { flex-direction: row; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+  .composer-actions .button { flex: none; align-self: auto; }
   .spec dl div { flex-direction: row; align-items: baseline; gap: var(--space-2); }
   .spec dt { display: flex; flex: 1; align-items: baseline; gap: var(--space-2); }
   .spec dt::after { content: ""; flex: 1; min-width: var(--space-4); border-bottom: var(--rule) dotted var(--stone); }
   .figure .frame { margin-inline: 0; }
 }
 
-/* CourtyardScene (plan 10.3): the home screen's one loud moment. Gradients and glow stay inside
-   the art (Kiln section 3). Mood sets the colours; each change takes --dur-mood. Phones: the scene
-   runs full bleed with the headline on its sky. 960 and up: Kiln Split, the headline on paper on
-   the left, the scene framed on the right. */
-.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
-.hero:has(> [data-sky="dawn"]), [data-sky="dawn"] {
-  --scene-top: var(--sky-dawn-top);
-  --scene-low: var(--sky-dawn-low);
-  --scene-title: var(--ink);
-  --scene-sun: var(--signal);
-  --scene-sun-shown: 1;
-  --scene-night: 0;
-}
-.hero:has(> [data-sky="day"]), [data-sky="day"] {
-  --scene-top: var(--sky-day-top);
-  --scene-low: var(--sky-day-low);
-  --scene-title: var(--ink);
-  --scene-sun: color-mix(in srgb, var(--glow) 45%, var(--on-art));
-  --scene-sun-shown: 1;
-  --scene-night: 0;
-}
-.hero:has(> [data-sky="dusk"]), [data-sky="dusk"] {
-  --scene-top: var(--sky-dusk-top);
-  --scene-low: var(--sky-dusk-low);
-  --scene-title: var(--on-art);
-  --scene-sun: var(--signal);
-  --scene-sun-shown: 0;
-  --scene-night: 0;
-}
-.hero:has(> [data-sky="night"]), [data-sky="night"] {
-  --scene-top: var(--sky-night-top);
-  --scene-low: var(--sky-night-low);
-  --scene-title: var(--on-art);
-  --scene-sun: var(--signal);
-  --scene-sun-shown: 0;
-  --scene-night: 1;
-}
-.scene {
-  grid-area: 1 / 1;
-  height: var(--scene-phone);
-  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0;
-  overflow: hidden;
-}
-.scene svg { display: block; width: 100%; height: 100%; }
-.scene .sky-top, .scene .sky-low, .scene .wall, .scene .sun, .scene .moon, .scene .sky-stars {
-  transition-duration: var(--dur-mood);
-  transition-timing-function: var(--ease-inout);
-  transition-property: stop-color, fill, opacity;
-}
-.scene .sky-top { stop-color: var(--scene-top); }
-.scene .sky-low { stop-color: var(--scene-low); }
-.scene .wall { fill: color-mix(in srgb, var(--paper-sunk) 65%, var(--scene-low)); }
-.scene .tile { fill: none; stroke: var(--land); stroke-width: var(--rule); stroke-opacity: 0.55; }
-.scene .wall-top { stroke: var(--land); stroke-width: var(--rule); }
-.scene .sun { fill: var(--scene-sun); opacity: var(--scene-sun-shown); }
-.scene .moon { fill: var(--on-art); opacity: calc(1 - var(--scene-sun-shown)); }
-.scene .sky-stars { fill: var(--on-art); opacity: var(--scene-night); }
-/* On a phone the headline fills the sky, so the lantern, sun, moon and stars wait for 960 px. */
-.scene .lantern, .scene .orb, .scene .sky-stars { display: none; }
-.scene .cord { stroke: var(--land); stroke-width: var(--rule); }
-.scene .frame { fill: var(--land); }
-.scene .glass { fill: var(--glow); }
-/* Plan 10.5 (Kiln principle 4): the lantern sways around its hanging point and the night stars
-   fade, slowly, from 960 px. app.js pauses both while the scene is off screen. */
-.scene .sway { transform-box: fill-box; transform-origin: 50% 0; }
-@keyframes scene-sway { from { rotate: -2deg; } to { rotate: 2deg; } }
-@keyframes scene-twinkle { from { opacity: 1; } to { opacity: 0.5; } }
-.hero .headline {
-  grid-area: 1 / 1;
-  align-self: start;
-  padding-top: var(--space-3);
-  color: var(--scene-title, var(--on-art));
-  transition: color var(--dur-mood) var(--ease-inout);
-}
-@media (min-width: 640px) {
-  .scene { margin: 0; border-radius: var(--radius-frame); }
-  .hero .headline { padding: var(--space-4) var(--space-4) 0; }
-}
 @media (min-width: 960px) {
-  .column:has(> #flow .hero) { max-width: var(--content); }
-  .hero {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-template-rows: auto auto 1fr;
-    gap: var(--space-2) var(--space-5);
-  }
-  .hero > * { grid-column: 1 / span 5; }
-  .hero > .sheet { align-self: start; padding: var(--space-4); }
-  .hero .composer-actions { flex-direction: column; align-items: stretch; }
-  .hero .submit { align-items: stretch; text-align: left; }
-  .hero .submit .pill { align-self: stretch; }
-  .hero .scene { grid-area: 1 / 6 / span 3 / span 7; height: auto; min-height: var(--scene-wide); }
-  .hero .headline { grid-area: 1 / 1 / auto / span 5; padding: 0; color: var(--ink); }
-  .scene .lantern, .scene .orb, .scene .sky-stars { display: inline; }
-  .scene .sway { animation: scene-sway var(--dur-drift) var(--ease-inout) infinite alternate; animation-play-state: var(--scene-play, running); }
-  :where(.scene[data-sky="night"]) .star {
-    animation: scene-twinkle var(--dur-drift) var(--ease-inout) calc(var(--i) * var(--dur-drift) / -24) infinite alternate;
-    animation-play-state: var(--scene-play, running);
-  }
+  #flow { padding-block: var(--space-6); }
+  .hero, .how { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; column-gap: var(--split-gap); }
+  .opening { gap: var(--space-4); }
+  .hero textarea { min-height: calc(5lh + 2 * var(--space-2) + 2 * var(--line)); }
   /* Plan 10.4: a card with payment details is Kiln's Split, the verdict and give on the left,
      the evidence right. A card without them keeps one column at the reading width. */
-  .column:has(> #flow > .card > .evidence > .spec), .column:has(> .card > .evidence > .spec) { max-width: var(--content); }
+  #flow > .card:has(> .evidence > .spec), .column:has(> .card > .evidence > .spec) { max-width: var(--content); }
   .card:has(> .evidence > .spec) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: var(--space-5); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .scene .sky-top, .scene .sky-low, .scene .wall, .scene .sun, .scene .moon, .scene .sky-stars,
-  .hero .headline { transition: none; }
-  .scene .sway, .scene .star { animation: none; }
 }
 
 /* Read by screen readers only, as in the GOV.UK error message. */
@@ -460,7 +351,7 @@ textarea::placeholder { color: var(--ink-muted); }
   font: inherit;
   color: var(--ink);
   background: var(--paper);
-  border: var(--line) solid var(--stone);
+  border: var(--line) solid var(--field-line);
   border-radius: var(--radius-sm);
 }
 .vetter fieldset {
@@ -476,5 +367,5 @@ textarea::placeholder { color: var(--ink-muted); }
 .vetter .tick input { flex: none; width: var(--target-min); height: var(--target-min); margin: 0; }
 .vetter .detail, .vetter .story { overflow-wrap: anywhere; }
 .vetter .story { white-space: pre-line; }
-.vetter .note { padding: var(--space-2) var(--space-3); border-left: var(--bar) solid var(--accent); }
+.vetter .note { padding: var(--space-2) var(--space-3); border-left: var(--bar) solid var(--ground); }
 .vetter .rows li { display: flex; flex-direction: column; gap: var(--space-1); }
