@@ -1071,6 +1071,18 @@ def test_files_with_the_same_name_get_their_position_in_both_names() -> None:
     assert "`${zone.dataset.remove} ${shown[index]}`" in script
 
 
+def test_the_check_button_is_the_one_disabled_while_a_check_runs(client: TestClient) -> None:
+    """With a screenshot added, the form's first button is the thumbnail's Remove, so htmx must
+    look for the first submit button. Otherwise quick clicks send the same check twice."""
+    html = client.get("/").text
+    form = html[html.index('<form id="check"') : html.index("</form>")]
+
+    assert """hx-disabled-elt="find button[type='submit']\"""" in form
+    first_submit = re.search(r'<button[^>]*type="submit"[^>]*>([^<]*)<', form)
+    assert first_submit and first_submit[1] == "Check this appeal"
+    assert 'remove.type = "button"' in (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+
+
 def test_adding_a_screenshot_brings_the_check_button_back_into_view() -> None:
     """Plan 9.11: the thumbnails push the button below the first screen at 375 by 812, so each add
     brings it back with the same reduced-motion aware scroll, and focus does not move."""

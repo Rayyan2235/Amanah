@@ -1,6 +1,6 @@
 <form id="check" class="check-form" action="/check" method="post" enctype="multipart/form-data"
       hx-post="/check" hx-encoding="multipart/form-data" hx-target="#flow" hx-swap="innerHTML transition:true"
-      hx-indicator="#checking" hx-disabled-elt="find button" hx-request='{"timeout": {{ request_timeout_ms }}}'
+      hx-indicator="#checking" hx-disabled-elt="find button[type='submit']" hx-request='{"timeout": {{ request_timeout_ms }}}'
       hx-on::before-request="this.querySelectorAll('#appeal-error, [data-net-error], [data-rate-error], [data-file-error]').forEach((line) => { line.hidden = true }); const box = this.querySelector('textarea'); box.removeAttribute('aria-invalid'); box.removeAttribute('aria-describedby')"
       hx-on::timeout="const line = this.querySelector('[data-net-error]'); const box = this.querySelector('textarea'); line.hidden = false; box.setAttribute('aria-invalid', 'true'); box.setAttribute('aria-describedby', line.id); box.focus()"
       hx-on::send-error="const line = this.querySelector('[data-net-error]'); const box = this.querySelector('textarea'); line.hidden = false; box.setAttribute('aria-invalid', 'true'); box.setAttribute('aria-describedby', line.id); box.focus()"
