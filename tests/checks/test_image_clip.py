@@ -209,7 +209,7 @@ def test_without_an_embedder_clip_never_runs(tmp_path: Path) -> None:
     assert (signal.outcome, signal.evidence["clip_cosine"]) == (Outcome.NOT_MATCHED, None)
 
 
-def test_the_appeal_photo_and_its_band_are_embedded(tmp_path: Path) -> None:
+def test_the_screenshot_its_band_and_its_screen_photo_are_embedded(tmp_path: Path) -> None:
     sizes: list[tuple[int, int]] = []
 
     def recording(img: Image.Image) -> Vector:
@@ -225,8 +225,9 @@ def test_the_appeal_photo_and_its_band_are_embedded(tmp_path: Path) -> None:
         Extracted(text="", image_paths=(saved(screen, tmp_path),)), index_of((), {}), recording
     )
 
-    assert len(sizes) == 2
-    assert sizes[0] == (473, 1024) and sizes[1][1] < sizes[1][0]
+    assert len(sizes) == 3
+    assert sizes[0] == (473, 1024)
+    assert all(height < width for width, height in sizes[1:])
 
 
 def test_index_embeds_photos_with_files_only(tmp_path: Path) -> None:

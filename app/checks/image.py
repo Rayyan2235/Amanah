@@ -45,6 +45,10 @@ CHROME_SHARE = 0.6
 CHROME_LEVELS = 8
 BAND_GAP = 3
 BAND_MIN_SHARE = 0.25
+# A screenshot row is page when this share of it sits within PAGE_LEVELS of the page colour.
+PAGE_LEVELS = 2
+# Phone screenshots are tall (about 2 to 1); photos and their crops are not cut by screen_photo.
+SCREEN_MIN_RATIO = 1.5
 FLAT_HASHES = ("0" * 16, "f" * 16)
 TRIM_TABLE = [255 if level > TRIM_TOLERANCE else 0 for level in range(256)]
 
@@ -167,6 +171,26 @@ def _band(img: Image.Image) -> Image.Image | None:
     return img.crop((left, top, right, bottom))
 
 
+def screen_photo(img: Image.Image) -> Image.Image | None:
+    """The photo in a screenshot, for CLIP only: the longest run of rows that are not page.
+
+    _band treats any flat row as app chrome, so a white sky on a white page is lost there.
+    Here a row is page only when it is mostly the page's own colour, the commonest level in
+    the picture. A pale sky a few levels off white stays with the photo (eval case alt-07).
+    """
+    if img.height < SCREEN_MIN_RATIO * img.width:
+        return None
+    scale = BAND_WIDTH / img.width
+    small = img.convert("L").resize((BAND_WIDTH, max(1, round(img.height * scale))))
+    gray: NDArray[np.uint8] = np.asarray(small, dtype=np.uint8)
+    page = int(np.bincount(gray.ravel(), minlength=256).argmax())
+    near_page = np.abs(gray.astype(np.int16) - page) <= PAGE_LEVELS
+    rows = _longest_run(near_page.mean(axis=1) < CHROME_SHARE)
+    if rows is None or rows == (0, gray.shape[0]):
+        return None
+    return img.crop((0, round(rows[0] / scale), img.width, round(rows[1] / scale)))
+
+
 def _registry_shapes(img: Image.Image) -> dict[PhashVariant, Image.Image]:
     return {"full": img, "square": _centre_crop(img, 1, 1), "portrait": _centre_crop(img, 4, 5)}
 
@@ -224,6 +248,9 @@ def build_image_index(
                 hashes = _hash_shapes(_registry_shapes(prepared))
                 if embed is not None:
                     vectors.append(IndexedVector(entry.id, ref, embed(prepared)))
+            elif embed is not None and image.clip_vec is not None:
+                stored = np.array(image.clip_vec, dtype=np.float32)
+                vectors.append(IndexedVector(entry.id, ref, stored))
             for variant, hex_hash in image.phashes.items():
                 hashes[variant] = imagehash.hex_to_hash(hex_hash)
             items.extend(IndexedHash(entry.id, ref, v, h) for v, h in hashes.items())
@@ -246,12 +273,16 @@ def _read_capped(img: Image.Image, embed: Embedder | None, i: int) -> _AppealIma
     if img.width * img.height > MAX_PIXELS:
         return _AppealImage({}, {})
     img.draft("RGB", JPEG_DRAFT)
-    shapes = _appeal_shapes(prepare(img))
+    prepared = prepare(img)
+    shapes = _appeal_shapes(prepared)
     hashes = _hash_shapes(shapes)
     if not hashes or embed is None:
         return _AppealImage(hashes, {})
     try:
         vectors = {v: embed(shape) for v, shape in shapes.items() if v in ("full", "band")}
+        screen = screen_photo(prepared)
+        if screen is not None:
+            vectors["screen"] = embed(screen)
     except EMBED_ERRORS:
         log.warning("CLIP could not embed appeal photo %d; it is checked with pHash only.", i)
         vectors = {}
