@@ -871,9 +871,13 @@ def test_a_check_brings_the_checking_block_into_view_without_motion_when_reduced
     as little as needed; reduced motion jumps instead of gliding. Focus does not move."""
     script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
 
-    assert 'scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" })' in script
-    assert 'matchMedia("(prefers-reduced-motion: reduce)").matches' in script
+    helper = script[script.index("function bringIntoView(") :]
+    helper = helper[: helper.index("\n}\n")]
+    assert 'scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" })' in helper
+    assert 'matchMedia("(prefers-reduced-motion: reduce)").matches' in helper
+    assert ".focus(" not in helper
     checking = script[script.index("htmx:beforeRequest") : script.index("htmx:afterRequest")]
+    assert 'bringIntoView(counter.closest(".checking"))' in checking
     assert ".focus(" not in checking
 
 
@@ -951,3 +955,17 @@ def test_files_with_the_same_name_get_their_position_in_both_names() -> None:
     assert "`${file.name} (${index + 1})`" in script
     assert 'names.textContent = shown.join(", ")' in script
     assert "`${zone.dataset.remove} ${shown[index]}`" in script
+
+
+def test_adding_a_screenshot_brings_the_check_pill_back_into_view() -> None:
+    """Plan 9.11: the thumbnails push the pill below the first screen at 375 by 812, so each add
+    brings it back with the same reduced-motion aware scroll, and focus does not move."""
+    script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+    add = script[script.index("const add = (list) => {") :]
+    add = add[: add.index("\n    };\n")]
+
+    assert 'bringIntoView(zone.querySelector(".pill-primary"))' in add
+    assert add.index("sync();") < add.index("bringIntoView(")
+    assert ".focus(" not in add
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    assert re.search(r"\.submit \.pill \{[^}]*scroll-margin-block-end: var\(--space-3\)", css)

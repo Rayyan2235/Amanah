@@ -75,14 +75,15 @@ document.addEventListener("htmx:beforeRequest", (event) => {
   stopCounter();
   show();
   counterTimer = setInterval(show, 1000);
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // The block shows once htmx marks the request, so scroll on the next frame.
-  requestAnimationFrame(() =>
-    counter
-      .closest(".checking")
-      .scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" }),
-  );
+  requestAnimationFrame(() => bringIntoView(counter.closest(".checking")));
 });
+
+// Scroll as little as needed; reduced motion jumps instead of gliding. Focus does not move.
+function bringIntoView(element) {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  element.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+}
 
 for (const name of ["htmx:afterRequest", "htmx:timeout", "htmx:sendError", "htmx:sendAbort"]) {
   document.addEventListener(name, stopCounter);
@@ -160,6 +161,8 @@ function setUpDrop(root) {
       error.textContent = refusal;
       error.hidden = !refusal;
       sync();
+      // Plan 9.11: the thumbnails push the pill down, so the donor sees it again after each add.
+      bringIntoView(zone.querySelector(".pill-primary"));
     };
 
     const showTarget = (on) => {
