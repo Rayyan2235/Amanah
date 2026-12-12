@@ -7,9 +7,9 @@ description: "Use before designing, building, restyling or reviewing any screen 
 
 A donor arrives worried, often on a phone, with an appeal pasted from a group chat. The page has one job: give a clear answer fast and point to a safe way to give. Every choice below serves that.
 
-## 1. Start from Kiln
+## 1. Start from Daybreak
 
-Load the `kiln` skill and read `KILN-AGENT.md` first. Use its tokens and components. Amanah's world is one real photo, a hand pump on grass (E63), so its colours live in `app/shared/web/static/tokens.css` and replace Kiln's. `mark` is only for the part of an appeal that differs. Headlines are Figtree, labels are sentence case, and mono is only for text people compare by character.
+Amanah follows Daybreak, Rayyan's design system on claude.ai, in its `light` theme. The values Amanah uses live in `app/shared/web/static/tokens.css`, so read that file first and write no colour, size or font anywhere else. Pages are quiet paper. The one picture is the scene of a well behind the opening headline: the part of it around the well is the demo entry's picture, shape for shape, because the story shrinks one into the other. `mark` is only for the part of an appeal that differs. Headlines are the serif at weight 400, never bold or italic. Labels are sentence case, and no small label stands above a heading. Mono is only for addresses, figure captions and numbers.
 
 ## 2. Research before you draw
 
@@ -17,7 +17,7 @@ Before designing a screen, study at least three live references online and write
 
 * flows that answer a worried person quickly, such as GOV.UK service patterns, bank fraud checkers and shipment trackers
 * donation and checkout flows that remove steps
-* the component sources in Kiln's `Sources.md`
+* the component sources in Daybreak's `Sources.md`
 
 Take behavior, not looks. Never copy a brand's look, name or art.
 
@@ -25,7 +25,7 @@ Start from `references.md` in this folder. It holds the sites already studied, t
 
 ## 3. Components
 
-Use Kiln components first. When one is missing, port it from a source in `Sources.md`, rebuild its styling from Kiln tokens, and say in the PR so Rayyan can add it to Kiln. Pick components that make the answer easier to read, not ones that decorate. Keep one loud moment per screen: the verdict.
+Use Daybreak components first. When one is missing, port it from a source in its `Sources.md`, rebuild its styling from `tokens.css`, and say in the PR so Rayyan can add it to Daybreak. Pick components that make the answer easier to read, not ones that decorate. Group with space and hairlines, not boxes in boxes, and use no glass, glows or gradient text. Keep one loud moment per screen: the scene on the opening, the verdict on a result.
 
 ## 4. The donor journey, without friction
 

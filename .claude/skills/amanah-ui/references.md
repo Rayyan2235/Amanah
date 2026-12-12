@@ -1,6 +1,6 @@
 # Reference study for Amanah's screens
 
-Studied on Dec 10, 2026. Read this before designing or restyling a screen, then add your own references for the screen in hand (SKILL.md, section 2). Every item here is a behavior to rebuild from Kiln tokens. Nothing here is a look, a brand or an asset to copy.
+Studied on Dec 10, 2026. Read this before designing or restyling a screen, then add your own references for the screen in hand (SKILL.md, section 2). Every item here is a behavior to rebuild from the tokens in `tokens.css`. Nothing here is a look, a brand or an asset to copy.
 
 ## How the sites were studied
 
@@ -31,7 +31,7 @@ Also opened: GoCardless, GiveWell, charity: water, Spell UI, Monument (Awwwards 
 
 Two things follow from the numbers:
 
-* Kiln's `--dur-quick` (180ms) and `--ease-out` sit inside the range every one of these sites uses for hover and state changes (150 to 300ms). Add no new durations or easings.
+* `--dur-quick` (180ms) and `--ease-out` sit inside the range every one of these sites uses for hover and state changes (150 to 300ms). Add no new durations or easings.
 * The sites that people trust with money or safety (Wise, GOV.UK, Have I Been Pwned, Linear, Claude) all carry many reduced motion rules. Every motion Amanah adds needs one.
 
 ## Take
@@ -49,7 +49,7 @@ Each row names the source, the behavior, and where it goes in Amanah.
 
 ### While the check runs
 
-7. **Real elapsed time.** The wait is up to 30 seconds. Show a mono counter of seconds passed beside the limit, with the moving bar that exists now. It is a real number, which Kiln prefers to decoration.
+7. **Real elapsed time.** The wait is up to 30 seconds. Show a mono counter of seconds passed beside the limit, with the moving bar that exists now. It is a real number, which Daybreak prefers to decoration.
 8. **Say what is being compared, not which step finished.** List the four things being compared (photos, story, payment details, links) as plain rows. The server answers once, so the page must never tick a row as done. A made up step is an invented fact.
 9. **Hold the layout.** Linear settles content in 150ms and never jumps. Keep the composer visible and reserve the card's space, so the answer does not push the page around. Swap the card in with the browser's view transition where it exists, and with no motion where it does not or when reduced motion is on.
 
@@ -64,12 +64,12 @@ Each row names the source, the behavior, and where it goes in Amanah.
 
 ### Motion
 
-16. **One entrance.** The card's view transition (item 9) is the only entrance. Do not reveal the verdict headline word by word: Kiln keeps WordReveal for display lines under 14 words, the verdict headlines run longer, and a safety message must never be held back.
+16. **One entrance.** The card's view transition (item 9) is the only entrance. Do not reveal the verdict headline word by word: Daybreak moves one thing at a time, the verdict headlines run long, and a safety message must never be held back.
 17. **Hover and press.** The button changes its fill over `--dur-quick` and nothing else moves.
 
 ## Leave
 
-* Dark canvases with glows and gradient meshes (Mercury, Stripe, Resend, Have I Been Pwned). Kiln is paper first, with no glow and no gradient.
+* Dark canvases with glows and gradient meshes (Mercury, Stripe, Resend, Have I Been Pwned). Daybreak is paper first, with no glow and no gradient.
 * WebGL and video heroes (Monument runs five canvases, Family nine videos). They cost load time on a phone and add nothing to an answer.
 * Ratings, download counts and press logos (Yendo). Amanah has none, and never invents one.
 * Photos of people in need (GiveDirectly, charity: water). Amanah has no such photos of its own, and an appeal checker should not borrow anyone's face.
