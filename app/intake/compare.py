@@ -32,8 +32,21 @@ def payee_rows(appeal: str, verified: str) -> tuple[list[Piece], list[Piece]]:
     if _BANK.fullmatch(left) and _BANK.fullmatch(right):
         return _marked(appeal, verified, min_run=1)
     if _WEB.fullmatch(left) and _WEB.fullmatch(right):
-        return _marked(appeal, verified, min_run=_MIN_WEB_RUN)
+        return _web_rows(appeal, verified)
     return plain
+
+
+def _web_rows(appeal: str, verified: str) -> tuple[list[Piece], list[Piece]]:
+    """An appeal that gives only a site's name was never compared by path, so the verified
+    fundraiser's path stays unmarked."""
+    site, _, path = appeal.partition("/")
+    if path:
+        return _marked(appeal, verified, min_run=_MIN_WEB_RUN)
+    own_site = verified.partition("/")[0]
+    pieces, own_pieces = _marked(site, own_site, min_run=_MIN_WEB_RUN)
+    _add(pieces, appeal[len(site) :], False)
+    _add(own_pieces, verified[len(own_site) :], False)
+    return pieces, own_pieces
 
 
 def _marked(appeal: str, verified: str, *, min_run: int) -> tuple[list[Piece], list[Piece]]:

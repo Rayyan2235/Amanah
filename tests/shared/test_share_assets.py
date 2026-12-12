@@ -1,8 +1,8 @@
-"""Plan 11: the tab icon and the share picture are the app's own files, small and text free."""
+"""Plan 11: the tab icon and the share picture are the app's own files, and small."""
 
 import re
 
-from PIL import Image
+from PIL import Image, ImageColor
 
 from app.shared.web import STATIC_DIR
 
@@ -43,3 +43,19 @@ def test_the_share_picture_is_1200_by_630_and_under_300_kb() -> None:
         assert picture.format == "PNG"
         assert picture.size == (1200, 630)
     assert SHARE.stat().st_size < 300_000
+
+
+def test_the_share_picture_is_the_story_s_two_slips_on_the_ground() -> None:
+    """Plan 12.9: white paper side by side on the green, the mark on the left slip alone."""
+    colours = {name: ImageColor.getrgb(token(name)) for name in ("ground", "paper-raised", "mark")}
+    with Image.open(SHARE) as picture:
+        rgb = picture.convert("RGB")
+
+    assert all(rgb.getpixel(corner) == colours["ground"] for corner in ((0, 0), (1199, 629)))
+    for side, marked in (
+        (rgb.crop((0, 0, 600, 630)), True),
+        (rgb.crop((600, 0, 1200, 630)), False),
+    ):
+        seen = {colour for _, colour in side.getcolors(600 * 630) or []}
+        assert colours["paper-raised"] in seen
+        assert (colours["mark"] in seen) is marked
