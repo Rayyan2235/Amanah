@@ -9,7 +9,7 @@ A donor arrives worried, often on a phone, with an appeal pasted from a group ch
 
 ## 1. Start from Daybreak
 
-Amanah follows Daybreak, Rayyan's design system on claude.ai, in its `light` theme. The values Amanah uses live in `app/shared/web/static/tokens.css`, so read that file first and write no colour, size or font anywhere else. Pages are quiet paper. The one picture is the scene of a well behind the opening headline: the part of it around the well is the demo entry's picture, shape for shape, because the story shrinks one into the other. `mark` is only for the part of an appeal that differs. Headlines are the serif at weight 400, never bold or italic. Labels are sentence case, and no small label stands above a heading. Mono is only for addresses, figure captions and numbers.
+Amanah follows Daybreak, Rayyan's design system on claude.ai, in its `light` theme. The values Amanah uses live in `app/shared/web/static/tokens.css`, so read that file first and write no colour, size or font anywhere else. Pages are quiet paper. The one picture is the painted scene of a well, `well-wide.webp`, behind the opening headline and in the share picture. Text stands on its calm sky or on its sand, never over the well. `mark` is only for the part of an appeal that differs. Headlines are the serif at weight 400, never bold or italic. Labels are sentence case, and no small label stands above a heading. Mono is only for addresses, figure captions and numbers.
 
 ## 2. Research before you draw
 
