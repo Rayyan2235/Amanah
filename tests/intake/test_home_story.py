@@ -1,0 +1,279 @@
+"""Plan 12.7: the home page's story, as it reads with no script, and who sees it."""
+
+import json
+import re
+import shutil
+from collections.abc import Iterator
+from dataclasses import replace
+from html import unescape
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.intake.compare import payee_rows
+from app.intake.ratelimit import WebLimiter, web_limiter
+from app.intake.web import EXAMPLES_DIR
+from app.main import app
+from app.pipeline import Appeal, Channel, build_deps, check_appeal
+from app.registry.loader import DATA_DIR, load_registry
+from app.shared.config import Settings
+from app.shared.web import STATIC_DIR
+from eval.run_eval import RecordedHttp, recorded_extractor
+
+APPEAL, ORIGINAL = "example.net/pay/water-well", "example.org/demo/water-well"
+WORDS_IN_ORDER = (
+    "Before you give, check the appeal.",
+    "It comes from someone you trust.",
+    "A photo, a short story, a place to pay.",
+    "Then it travels.",
+    "Group to group, the photo stays the same.",
+    "One line can change on the way.",
+    "Same photo, same words, a different place to pay.",
+    "We lay it beside the original.",
+    "Amanah says",
+    "Now check yours.",
+)
+
+
+@pytest.fixture(scope="module")
+def started() -> Iterator[TestClient]:
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def client(started: TestClient) -> Iterator[TestClient]:
+    limiter = WebLimiter()
+    app.dependency_overrides[web_limiter] = lambda: limiter
+    yield started
+    app.dependency_overrides.pop(web_limiter, None)
+
+
+@pytest.fixture
+def home(client: TestClient) -> str:
+    return client.get("/").text
+
+
+def story_of(html: str) -> str:
+    found = re.search(r'<section class="story".*?</section>', html, re.DOTALL)
+    assert found
+    return found[0]
+
+
+def chapters(html: str) -> list[str]:
+    return story_of(html).split('<div class="chapter')[1:]
+
+
+def words(html: str) -> str:
+    return " ".join(unescape(re.sub(r"<[^>]+>", "", html)).split())
+
+
+def slips(html: str) -> list[str]:
+    return re.findall(r'<p class="fine payee">(.*?)</p>', html, re.DOTALL)
+
+
+def marked(text: str, pieces: list[tuple[str, bool]]) -> bool:
+    return text == "".join(f"<mark>{t}</mark>" if differs else t for t, differs in pieces)
+
+
+def story_headline(html: str) -> str:
+    found = re.search(r'<h2 class="verdict-words">(.*?)</h2>', chapters(html)[4], re.DOTALL)
+    assert found
+    return unescape(found[1])
+
+
+def test_with_no_script_the_story_tells_every_chapter_in_order(home: str) -> None:
+    page = words(home[home.index('<section class="story"') :])
+    places = [page.index(line) for line in WORDS_IN_ORDER]
+
+    assert places == sorted(places)
+    assert len(chapters(home)) == 5
+    html_tag = re.search(r"<html[^>]*>", home)
+    assert html_tag and "data-story" not in html_tag[0]
+
+
+def test_each_state_shows_one_h1(home: str) -> None:
+    """The story's line is the h1. The folded form block has its own, which CSS shows in place
+    of "Now check yours."."""
+    assert len(re.findall(r"<h1", story_of(home))) == 1
+    rest = home.replace(story_of(home), "")
+    assert re.findall(r'<h([12]) class="headline (\w+)">', rest) == [("2", "told"), ("1", "folded")]
+    assert len(re.findall(r"<h1", rest)) == 1
+
+    css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
+    assert re.search(
+        r':root\[data-story="folded"\] :is\(\.story, \.told\),\s*'
+        r':root:not\(\[data-story="folded"\]\) \.folded \{ display: none; \}',
+        css,
+    )
+
+
+def test_the_slips_mark_what_payee_rows_marks(home: str) -> None:
+    appeal, original = payee_rows(APPEAL, ORIGINAL)
+    trusted, travels, changed, beside, alone = (slips(chapter) for chapter in chapters(home))
+
+    assert trusted == [ORIGINAL] and travels == [ORIGINAL] * 6 and alone == [ORIGINAL]
+    assert len(changed) == 1 and marked(changed[0], appeal)
+    assert len(beside) == 2 and marked(beside[0], appeal) and marked(beside[1], original)
+
+
+def test_the_addresses_come_from_the_copy_example_and_the_registry() -> None:
+    example = json.loads((EXAMPLES_DIR / "copy.json").read_text(encoding="utf-8"))
+    entry = load_registry().get("demo-water-well")
+
+    assert entry is not None and example["image_of"] == entry.id
+    assert f"https://{APPEAL}" in example["text"] and entry.story_text in example["text"]
+    assert str(entry.official_url) == f"https://{ORIGINAL}"
+    template = Path("app/intake/templates/story.html").read_text(encoding="utf-8")
+    assert "example.net" not in template and "example.org" not in template
+
+
+@pytest.mark.anyio
+async def test_the_story_ends_on_the_headline_the_copy_example_gets(
+    home: str, tmp_path: Path
+) -> None:
+    """The real checks run on the example, with no network and the photo's text read."""
+    example = json.loads((EXAMPLES_DIR / "copy.json").read_text(encoding="utf-8"))
+    registry = load_registry()
+    entry = registry.get(example["image_of"])
+    assert entry is not None and entry.images[0].path is not None
+    photo = shutil.copy(DATA_DIR / entry.images[0].path, tmp_path / "appeal.jpg")
+    deps = replace(
+        build_deps(Settings(), registry, RecordedHttp()), extract_llm=recorded_extractor("")
+    )
+
+    result = await check_appeal(
+        Appeal(text=example["text"], image_paths=(str(photo),), channel=Channel.EVAL), deps
+    )
+
+    assert story_headline(home) == result.wording.headline
+
+
+def test_pictures_are_hidden_from_screen_readers_and_the_change_is_said_once(home: str) -> None:
+    story = story_of(home)
+
+    assert len(re.findall(r'<div class="(?:photo|picture)[^"]*" aria-hidden="true">', story)) == 6
+    assert f"The address it pays to changed from {ORIGINAL} to {APPEAL}." in story
+
+
+def test_every_chapter_with_a_slip_says_it_is_made_up(home: str) -> None:
+    for chapter in chapters(home):
+        assert slips(chapter) and "Made up example" in words(chapter)
+
+
+def test_the_comparison_is_a_list_of_three_rows(home: str) -> None:
+    rows = re.findall(r"<dt>(.*?)</dt>\s*<dd>(.*?)</dd>", chapters(home)[3], re.DOTALL)
+
+    assert [(name, words(value)) for name, value in rows] == [
+        ("Photo", "Same"),
+        ("Story", "Same"),
+        ("Pays to", "Different"),
+    ]
+
+
+def test_a_page_that_comes_back_from_a_check_opens_folded(client: TestClient) -> None:
+    refused = client.post("/check", data={"text": ""})
+
+    assert refused.status_code == 422
+    assert '<html lang="en" data-story="folded">' in refused.text
+
+
+def test_only_the_home_page_tells_the_story(client: TestClient) -> None:
+    for path in ("/stats", "/result/zZ9yY8xX7wW6vV5u"):
+        html = client.get(path).text
+        assert 'class="story"' not in html and "story.css" not in html, path
+        assert "data-story" not in html, path
+
+
+def test_the_bar_on_the_home_page_leads_to_the_form(client: TestClient, home: str) -> None:
+    link = '<a class="to-check" href="/#check">Check an appeal</a>'
+
+    assert link in home[home.index("<header") : home.index("</header>")]
+    assert link not in client.get("/stats").text
+
+
+def test_the_footer_holds_the_ways_the_phone_bar_has_no_room_for(client: TestClient) -> None:
+    for path in ("/", "/stats"):
+        html = client.get(path).text
+        footer = html[html.index("<footer") :]
+        assert 'href="/#how">How it works</a>' in footer and 'href="/stats"' in footer, path
+
+
+MOTION = STATIC_DIR / "motion.js"
+
+
+def test_the_motion_script_runs_before_the_styles_and_the_first_paint(home: str) -> None:
+    tag = '<script src="/static/motion.js"></script>'
+
+    assert tag in home
+    assert home.index(tag) < home.index('rel="stylesheet"')
+
+
+def test_storage_that_refuses_never_breaks_the_page() -> None:
+    """A private window can throw on localStorage, so it is read and written in one place each."""
+    script = MOTION.read_text(encoding="utf-8")
+
+    assert len(re.findall(r"localStorage\.", script)) == 2
+    assert re.search(r"try \{\s*return localStorage\.getItem\(key\);\s*\} catch", script)
+    assert re.search(r"try \{\s*localStorage\.setItem\(key, value\);\s*\} catch", script)
+
+
+def test_the_visitors_choice_of_motion_rules_every_moving_part() -> None:
+    """The attribute decides; with no script the system setting still does."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    start = css.index("@media (prefers-reduced-motion: reduce)")
+    system = css[start : css.index("\n}\n", start)]
+    always = css.replace(system, "")
+
+    for part in (
+        " .checking.htmx-request::before { width: 100%; animation: none; }",
+        "::view-transition-group(*), ",
+        "::view-transition-old(*), ",
+        "::view-transition-new(*) { animation: none; }",
+        " .button { transition: none; }",
+    ):
+        assert f':root[data-motion="off"]{part}' in always, part
+        assert f':root:not([data-motion="on"]){part}' in system, part
+
+
+def test_a_swapped_in_check_folds_the_story_and_shows_its_top() -> None:
+    script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+    swap = script[script.index('"htmx:afterSwap"') :]
+    swap = swap[: swap.index("\n});\n")]
+
+    assert 'document.documentElement.dataset.story = "folded"' in swap
+    assert "scrollTo(0, 0)" in swap
+
+
+def test_only_the_form_is_called_check(client: TestClient, home: str) -> None:
+    """The bar's link leads to id="check". A result that took the name kept the link on itself."""
+    result = client.post("/check", data={"example": "copy"})
+    swapped = client.post("/check", data={"example": "copy"}, headers={"HX-Request": "true"})
+
+    assert home.count('id="check"') == 1 and '<form id="check"' in home
+    for html in (result.text, swapped.text):
+        assert 'id="card-headline"' in html
+        assert 'id="check"' not in html
+    assert 'href="/#check"' in result.text
+
+
+def test_check_an_appeal_loads_the_home_page_when_a_card_took_the_form() -> None:
+    """Without this the link changes only the address, since no form is there to scroll to."""
+    script = MOTION.read_text(encoding="utf-8")
+    start = script.index("""closest('a[href$="#check"]')""")
+    link = script[start : script.index("[data-unfold]", start)]
+
+    assert 'if (!document.querySelector("#check")' in link
+    assert 'location.assign("/")' in link
+
+
+def test_the_form_lands_below_the_bar_and_the_story_wraps_well() -> None:
+    css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
+
+    assert "#check { scroll-margin-top: var(--space-4); }" in css
+    assert ".words > .body-lg { text-wrap: pretty; }" in css
+    # One edge for the big word and the strip under it.
+    edge = "max(var(--gutter), calc((100% - var(--content)) / 2))"
+    assert f"padding-inline: {edge};" in css
+    assert f"left: {edge};" in css

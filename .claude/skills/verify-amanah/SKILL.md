@@ -59,7 +59,7 @@ It runs six steps and saves `whatsapp-transcript.json`:
 * a bad signature gets 403 and no job;
 * no log line holds the sender's number.
 
-The web flow, from the home page `/`, which is one sheet with the appeal box, "Add a screenshot" and "Check this appeal":
+The web flow, from the home page `/`. A first visit scrolls through the story of one appeal down to the form; after that the story is folded and the form comes first. The form is one sheet with the appeal box, "Add a screenshot" and "Check this appeal":
 * Drive it in a real browser at 375 by 812 first and then 1280 by 800, and save a screenshot of each screen. Use Claude in Chrome, or the built-in browser pane with its mobile viewport. The steps are in `features/check-an-appeal.md`.
 * The card reads, top to bottom: status label, headline, give button, then the comparison.
 * Result links are `/result/<random 16 character id>`, and `/result/1` or `/result/abc` gets the 404 page.

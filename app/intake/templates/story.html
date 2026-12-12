@@ -1,0 +1,64 @@
+{% from "slip.html" import slip %}
+{% set told = "A village walks two hours each day to reach clean water. One well, a hand pump, a year of repairs." %}
+{% macro appeal(pieces) %}{{ slip("Family group", "Forwarded", story.photo.src, told ~ " Please share.", pieces) }}{% endmacro %}
+{% macro original(pieces) %}{{ slip("Water well for a village", "Fundraiser page", story.photo.src, told, pieces, original=True) }}{% endmacro %}
+{% set before = [(story.original, False)] %}
+<section class="story" aria-label="How one appeal changes">
+  <div class="first">
+    <div class="photo" aria-hidden="true"><img src="{{ story.photo.src }}" alt=""><p class="big">Amanah</p></div>
+    <div class="strip">
+      <h1 class="line" tabindex="-1">Before you give, check the appeal.</h1>
+      <a class="button light" href="#check">Check an appeal</a>
+      <p class="fine credit">{{ story.photo.credit }}</p>
+    </div>
+  </div>
+  <div class="chapter">
+    <div class="picture" aria-hidden="true">{{ appeal(before) }}</div>
+    <div class="words">
+      <h2>It comes from someone you trust.</h2>
+      <p class="body-lg">A photo, a short story, a place to pay.</p>
+      <p class="small">Made up example</p>
+    </div>
+  </div>
+  <div class="chapter wide">
+    <div class="picture field" aria-hidden="true">{% for _ in range(6) %}{{ appeal(before) }}{% endfor %}</div>
+    <div class="words">
+      <h2>Then it travels.</h2>
+      <p class="body-lg">Group to group, the photo stays the same.</p>
+      <p class="small">Made up example</p>
+    </div>
+  </div>
+  <div class="chapter">
+    <div class="picture" aria-hidden="true">{{ appeal(story.appeal_pieces) }}</div>
+    <div class="words">
+      <h2>One line can change on the way.</h2>
+      <p class="body-lg">Same photo, same words, a different place to pay.</p>
+      <p class="visually-hidden">The address it pays to changed from {{ story.original }} to {{ story.appeal }}.</p>
+      <p class="small">Made up example</p>
+    </div>
+  </div>
+  <div class="chapter">
+    <div class="picture pair" aria-hidden="true">
+      <div><p class="label">This appeal</p>{{ appeal(story.appeal_pieces) }}</div>
+      <div><p class="label">The original</p>{{ original(story.original_pieces) }}</div>
+    </div>
+    <div class="words">
+      <h2>We lay it beside the original.</h2>
+      <dl class="body-lg">
+        <div><dt>Photo</dt> <dd>Same</dd></div>
+        <div><dt>Story</dt> <dd>Same</dd></div>
+        <div><dt>Pays to</dt> <dd><span class="differs">Different</span></dd></div>
+      </dl>
+      <p class="small payee addresses">{{ story.appeal }}<br>{{ story.original }}</p>
+      <p class="small">Made up example</p>
+    </div>
+  </div>
+  <div class="chapter">
+    <div class="picture" aria-hidden="true">{{ original(before) }}</div>
+    <div class="words">
+      <p class="label">Amanah says</p>
+      <h2 class="verdict-words">{{ story.headline }}</h2>
+      <p class="small">Made up example</p>
+    </div>
+  </div>
+</section>

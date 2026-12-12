@@ -12,12 +12,13 @@ A donor pastes an appeal's text (and optionally its photos) and gets one result:
 
 ## How to get to it
 
-Open the home page, paste the appeal into the text box, optionally add photos, tap Check. A checking state shows, then the result card.
+Open the home page, tap "Check an appeal" (the first visit opens on the story), paste the appeal into the text box, optionally add photos, tap Check. A checking state shows, then the result card.
 
 ## Driving it in Chrome (amanah-ui section 5)
 
 1. Launch, then use Claude in Chrome. A maximized Chrome window cannot shrink to 375, so open `/health` and replace its body with an iframe of the app: 390 by 812 for the phone view (a 15 px scrollbar leaves the page 375 wide) and 1280 by 800 for desktop. Scale it with `transform` so the whole frame shows. Check `contentDocument.documentElement.clientWidth` is 375.
-2. Paste screen: the headline "Before you give, check the appeal.", the live count ("We compare it with 38 real fundraisers"), then one sheet holding the textarea labelled "The appeal", the underlined "Add a screenshot" and the green "Check this appeal" button. The three examples are underlined text under the sheet, still inside the form.
+2. The story, on a first visit (clear `localStorage` to get one): the photo with "Before you give, check the appeal." and a "Check an appeal" button in the first screen, five chapters, then the form under "Now check yours.". Reaching the form, sending a check or tapping "Check an appeal" marks it as seen. On the next visit, and at any address with a `#`, the story is folded and "See how one appeal changes" opens it again. A check or an error also folds it, with the answer at the top of the page; the "Too many checks" line does not.
+2a. Paste screen with the story folded: the headline "Before you give, check the appeal.", the live count ("We compare it with 38 real fundraisers"), then one sheet holding the textarea labelled "The appeal", the underlined "Add a screenshot" and the green "Check this appeal" button. The three examples are underlined text under the sheet, still inside the form.
 3. Each verdict:
    - The three example buttons: "a copy" gives Different payment details, "a verified appeal" gives Matches a verified fundraiser, and "an unknown appeal" gives No match found.
    - For give via the original, paste the demo water well story without its link.
@@ -32,6 +33,7 @@ Name screenshots `check-an-appeal-<nn>-<state>-<width>.png` and copy them from t
 
 ## Gotchas
 
+* A hidden browser pane draws no frames, so a screenshot taken there during the change from form to card can come out blank. Count `requestAnimationFrame` calls first; if there are none, show the pane or use a Chrome that draws.
 * The server deletes its temp copy of each photo after checking, so GET /result/{id} shows 'Your photo is not stored.' instead of the photo. A browser upload never touches the donor's file.
 * The eval's sample registry is not the live registry; demo entries start with `demo-`.
 * Without JavaScript the page posts the plain form: it works, with no checking state.

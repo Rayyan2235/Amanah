@@ -65,6 +65,7 @@ ENTRY = RegistryEntry.model_validate(
     }
 )
 DEMO = next(e for e in load_registry() if e.id == "demo-surgery-fund")
+WELL = next(e for e in load_registry() if e.id == "demo-water-well")
 CHARITY: dict[str, EvidenceValue] = {
     "charity_name": "Example Relief Trust",
     "register_name": "Charity Commission register for England and Wales",
@@ -306,14 +307,14 @@ def test_10_every_card_is_clean_and_has_one_give_button(
 
 
 def test_11_the_copy_example_shows_the_demo_tag(client: TestClient) -> None:
-    fake = use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
+    fake = use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=WELL))
     html = client.post("/check", data={"example": "copy"}, headers=HX).text
 
     ((text, paths),) = fake.calls
     assert "Demo fundraiser" in html
     assert "This is a made up fundraiser used to show how Amanah works." in html
-    assert 'src="/registry-images/demo-surgery-fund/0"' in html
-    assert DEMO.story_text[:60] in text and len(paths) == 1
+    assert 'src="/registry-images/demo-water-well/0"' in html
+    assert WELL.story_text in text and len(paths) == 1
 
 
 ASSET = re.compile(r"""(?:src=|<link[^>]*href=|url\()\s*["']?(https?:)?//""", re.IGNORECASE)
@@ -541,7 +542,8 @@ def test_every_token_in_tokens_css_is_read() -> None:
 def test_the_footer_says_what_it_is_for_and_credits_the_icons(client: TestClient) -> None:
     html = client.get("/").text
 
-    assert ">Made for BuildGood Ramadan 2026. Icons by Lucide (ISC).</footer>" in html
+    footer = html[html.index("<footer") :]
+    assert "<p>Made for BuildGood Ramadan 2026. Icons by Lucide (ISC).</p>" in footer
 
 
 def test_the_headline_font_is_asked_for_before_the_styles(client: TestClient) -> None:
@@ -783,13 +785,13 @@ def test_the_share_text_is_plain() -> None:
     assert SHARE_TEXT.count("{url}") == 1
 
 
-def test_the_page_loads_only_its_own_two_scripts(client: TestClient) -> None:
-    """Plan 9.1: htmx and one small script of our own, both served by the app."""
+def test_the_page_loads_only_its_own_scripts(client: TestClient) -> None:
+    """Plan 9.1 and 12.7: htmx and two small scripts of our own, all served by the app."""
     html = client.get("/").text
 
     sources = re.findall(r'<script src="([^"]+)"', html)
-    assert sources == ["/static/htmx.min.js", "/static/app.js"]
-    assert client.get("/static/app.js").status_code == 200
+    assert sources == ["/static/motion.js", "/static/htmx.min.js", "/static/app.js"]
+    assert all(client.get(source).status_code == 200 for source in sources)
 
 
 def copy_paying(client: TestClient, display: str) -> str:
@@ -819,7 +821,7 @@ def test_only_the_appeals_difference_carries_the_mark_colour(client: TestClient)
 
     assert '<span class="tag label differs">Different</span>' in html
     assert ".payee mark, .differs { color: var(--on-mark); background: var(--mark); }" in css
-    original = re.search(r"\.payees div \+ div mark \{([^}]*)\}", css)
+    original = re.search(r"\.payees div \+ div mark, \.original mark \{([^}]*)\}", css)
     assert original and "background: none;" in original[1]
     assert "text-decoration: underline var(--rule) var(--ink);" in original[1]
 
@@ -907,7 +909,8 @@ def test_the_card_comes_in_with_a_view_transition_that_reduced_motion_stops(
 
 
 def how_rows(html: str) -> list[str]:
-    section = html[html.index('<section id="how"') : html.index("</section>")]
+    start = html.index('<section id="how"')
+    section = html[start : html.index("</section>", start)]
     return re.findall(r"<li>(.*?)</li>", section, re.DOTALL)
 
 
@@ -982,13 +985,13 @@ def test_the_checking_block_tells_screen_readers_the_time_limit(client: TestClie
 
 def test_a_check_brings_the_checking_block_into_view_without_motion_when_reduced() -> None:
     """Plan 9.5: the block sits below the composer, often under the fold, so it is scrolled to
-    as little as needed; reduced motion jumps instead of gliding. Focus does not move."""
+    as little as needed; motion off jumps instead of gliding. Focus does not move."""
     script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
 
     helper = script[script.index("function bringIntoView(") :]
     helper = helper[: helper.index("\n}\n")]
-    assert 'scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" })' in helper
-    assert 'matchMedia("(prefers-reduced-motion: reduce)").matches' in helper
+    assert 'scrollIntoView({ block: "nearest", behavior: moves ? "smooth" : "auto" })' in helper
+    assert 'const moves = document.documentElement.dataset.motion === "on";' in helper
     assert ".focus(" not in helper
     checking = script[script.index("htmx:beforeRequest") : script.index("htmx:afterRequest")]
     assert 'bringIntoView(counter.closest(".checking"))' in checking

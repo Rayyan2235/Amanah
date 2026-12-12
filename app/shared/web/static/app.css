@@ -28,8 +28,9 @@ h1, h2, p, ol, ul, blockquote { margin: 0; }
   background: var(--ground);
 }
 .topbar a { display: inline-flex; align-items: center; min-height: var(--touch); color: inherit; text-decoration: none; }
-.topnav { display: flex; gap: var(--space-4); }
-.topnav a[aria-current="page"] { text-decoration: underline; }
+.topnav, .ways-on, .footnav { display: flex; gap: var(--space-4); }
+.ways-on { display: none; }
+.topnav a[aria-current="page"], .topbar .to-check { text-decoration: underline; }
 
 .column {
   display: flex;
@@ -139,6 +140,8 @@ textarea::placeholder { color: var(--ink-muted); }
   transition: background-color var(--dur-quick) var(--ease-out);
 }
 .button:hover { background: var(--ink); }
+.button.light { color: var(--ink); background: var(--on-ground); }
+.button.light:hover { background: var(--stone); }
 .button:disabled { color: var(--ink-muted); background: var(--stone); cursor: default; }
 /* The examples read as one sentence, and each stays big enough to tap (WCAG 2.5.8). */
 .example {
@@ -172,10 +175,15 @@ textarea::placeholder { color: var(--ink-muted); }
 /* Plan 9.5: the seconds counter, and the examples step aside so the page does not grow. */
 .counter { margin-left: var(--space-2); font-family: var(--font-mono); color: var(--ink-muted); }
 .check-form:has(.checking.htmx-request) .examples { display: none; }
+/* Plan 12.8: motion.js writes the visitor's choice, or the system's, on <html>. Where no script
+   ran, the system setting still rules. */
+:root[data-motion="off"] .checking.htmx-request::before { width: 100%; animation: none; }
+:root[data-motion="off"]::view-transition-group(*), :root[data-motion="off"]::view-transition-old(*), :root[data-motion="off"]::view-transition-new(*) { animation: none; }
+:root[data-motion="off"] .button { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  .checking.htmx-request::before { width: 100%; animation: none; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
-  .button { transition: none; }
+  :root:not([data-motion="on"]) .checking.htmx-request::before { width: 100%; animation: none; }
+  :root:not([data-motion="on"])::view-transition-group(*), :root:not([data-motion="on"])::view-transition-old(*), :root:not([data-motion="on"])::view-transition-new(*) { animation: none; }
+  :root:not([data-motion="on"]) .button { transition: none; }
 }
 
 /* Result card: status band along the top, label words always next to the colour. */
@@ -251,12 +259,28 @@ textarea::placeholder { color: var(--ink-muted); }
    carry an ink underline, and both are bold, so the difference never rests on colour alone. */
 .payee mark, .differs { color: var(--on-mark); background: var(--mark); }
 .payee mark { font-weight: 700; }
-.payees div + div mark {
+.payees div + div mark, .original mark {
   color: inherit;
   background: none;
   text-decoration: underline var(--rule) var(--ink);
   text-underline-offset: var(--ring-offset);
 }
+
+/* A slip: one message as paper, in the story and on the card (plan 12.6). */
+.slip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--slip-pad);
+  color: var(--ink);
+  background: var(--paper-raised);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sheet);
+}
+.slip img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); }
+.slip-from { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--space-2); }
+.slip-pays { padding-top: var(--space-2); border-top: var(--line) solid var(--hairline); }
 
 .rows { padding: 0; list-style: none; color: var(--ink-soft); }
 .rows li { padding: var(--space-2) 0; border-top: var(--line) solid var(--hairline); }
@@ -306,9 +330,13 @@ textarea::placeholder { color: var(--ink-muted); }
 .payees dt { flex-basis: 100%; }
 
 .footer { padding: var(--space-4) var(--space-3); color: var(--ink-muted); text-align: center; }
+.footnav { justify-content: center; }
+.footnav a { display: inline-flex; align-items: center; min-height: var(--touch); }
 
 @media (min-width: 640px) {
   .topbar, #flow, .how { padding-inline: max(var(--space-5), calc((100% - var(--content)) / 2)); }
+  .ways-on { display: flex; }
+  .footnav { display: none; }
   .column { padding-top: var(--space-5); }
   .sheet { padding: var(--space-4); }
   .card { padding: calc(var(--space-5) + var(--band)) var(--space-5) var(--space-5); }

@@ -1,0 +1,92 @@
+/* The home page's story (plan 12.7), and the bar that stays with it. Colours and spacing are the
+   tokens; the story's own sizes are the custom properties on .story. */
+.story {
+  /* The height bound keeps the letters' tops inside the dark part of the gradient on a short window. */
+  --big: clamp(84px, min(23vw, 35svh), 400px);
+  --line-size: 26px;
+  --heading-size: 34px;
+  --slip: 340px;
+  --field-slip: max(56vw, 208px);
+  --words: 470px;
+  color: var(--on-ground);
+  background: var(--ground);
+  overflow-x: clip;
+}
+.story, .story .button { --focus: var(--on-ground); }
+html { scroll-padding-top: var(--topbar); }
+#check { scroll-margin-top: var(--space-4); }
+.topbar { position: sticky; top: 0; z-index: 1; }
+
+/* One visible h1 in each state: the story's line, or the folded form block's own headline. */
+:root[data-story="folded"] :is(.story, .told),
+:root:not([data-story="folded"]) .folded { display: none; }
+/* Offered only where the script ran, since only the script folds and unfolds. */
+.unfold { display: none; color: var(--on-ground); }
+:root[data-story="folded"][data-motion] .unfold { display: inline; }
+
+/* The first screen: the photo, then a solid strip, so no words sit on the sky. */
+.first { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: calc(100svh - var(--topbar)); }
+.photo { position: relative; min-height: 0; overflow: hidden; }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 44% 50%; }
+.photo::after {
+  content: "";
+  position: absolute;
+  inset: 55% 0 0;
+  background: linear-gradient(to top, var(--ground), color-mix(in srgb, var(--ground) 80%, transparent) 75%, transparent);
+}
+.big {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  left: max(var(--gutter), calc((100% - var(--content)) / 2));
+  font-size: var(--big);
+  font-weight: 700;
+  line-height: 0.86;
+  letter-spacing: -0.065em;
+}
+.strip, .chapter { --gutter: var(--space-3); padding-inline: max(var(--gutter), calc((100% - var(--content)) / 2)); }
+.photo { --gutter: var(--space-3); }
+/* It overlaps the photo by a line, or a scaled screen shows a hair of photo between the two. */
+.strip { position: relative; display: grid; gap: var(--space-3); margin-top: calc(-1 * var(--line)); padding-block: var(--space-3); background: var(--ground); }
+.line { font-size: var(--line-size); font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; text-wrap: balance; }
+.line:focus { outline: none; }
+.strip .button { align-self: auto; }
+.credit { color: var(--on-ground-soft); }
+
+/* On a phone the picture comes first, then the words. */
+.chapter { display: grid; gap: var(--space-4); padding-block: var(--space-5); }
+.story h2 { font-size: var(--heading-size); font-weight: 650; line-height: 1.04; letter-spacing: -0.04em; text-wrap: balance; }
+.words { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.words > .small:not(.addresses), .words .label { color: var(--on-ground-soft); }
+.words > .body-lg { text-wrap: pretty; }
+.picture { min-width: 0; }
+.picture > .slip { max-width: var(--slip); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.pair .label { padding-bottom: var(--space-2); }
+/* Wider than the window on both sides, as a message that went everywhere. On a phone the second
+   row is cut, so the words under it are on the same screen. */
+.field { display: grid; grid-template-columns: repeat(2, var(--field-slip)); justify-content: center; gap: var(--space-3); max-height: 60svh; margin-inline: calc(-1 * var(--space-5)); overflow-y: clip; }
+.field .slip:nth-child(n + 5) { display: none; }
+.words dl { margin: 0; }
+.words dl div { display: flex; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); border-top: var(--line) solid var(--ink-muted); }
+.words dl div:first-child { border-top: 0; }
+.words dd { margin: 0; font-weight: 650; }
+.words .differs { padding: 0 var(--space-2); border-radius: var(--radius-sm); }
+
+@media (min-width: 640px) {
+  .strip, .chapter, .photo { --gutter: var(--space-5); }
+  .strip { grid-template-columns: 1fr auto; align-items: center; }
+  .addresses { display: none; }
+  .pair { gap: var(--space-4); }
+  .field { --field-slip: max(264px, 17vw); grid-template-columns: repeat(6, var(--field-slip)); max-height: none; overflow-y: visible; }
+  .field .slip:nth-child(n + 5) { display: flex; }
+}
+@media (min-width: 960px) {
+  .story { --line-size: 34px; --heading-size: clamp(40px, 4.1vw, 60px); }
+  .chapter { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; column-gap: var(--split-gap); min-height: 80svh; }
+  .chapter:not(.wide) .picture { grid-area: 1 / 2; }
+  .picture > .slip { margin-inline: auto; }
+  .wide { grid-template-columns: minmax(0, 1fr); align-content: center; row-gap: var(--space-5); }
+  .words { max-width: var(--words); }
+  .wide .words { max-width: none; }
+}
