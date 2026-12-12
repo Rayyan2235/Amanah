@@ -12,18 +12,38 @@ from app.jobs import worker
 from app.pipeline import LiveDeps, build_deps, settle
 from app.registry import vetter
 from app.registry.loader import Registry, load_registry
-from app.shared.config import get_settings
-from app.shared.db import connect
+from app.shared.config import Settings, get_settings
+from app.shared.db import connect, create_schema
 from app.shared.logging import get_logger
 from app.shared.web import STATIC_DIR
 from app.stats import routes as stats_routes
 
 _LOG = get_logger("main")
+# Long enough for a hosted database that was asleep.
+TABLES_TIMEOUT_S = 15.0
+
+
+async def _create_tables(settings: Settings) -> None:
+    async with await connect(settings) as conn:
+        await create_schema(conn)
+
+
+async def _prepare_database(settings: Settings) -> None:
+    """Make the tables in a new database, so adding DATABASE_URL is the whole set up.
+
+    The app starts without its database: checks still run, and nothing is saved.
+    """
+    if not settings.database_url.get_secret_value():
+        return
+    outcome = await settle(_create_tables(settings), TABLES_TIMEOUT_S)
+    if isinstance(outcome, Exception):
+        _LOG.error("database not ready after %s, so nothing is saved", type(outcome).__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
+    await _prepare_database(settings)
     # Approved vetter entries join the files, so a restart keeps every approval (T5.1).
     registry = Registry([*load_registry(), *await vetter.boot_entries(settings)])
     # The one PipelineDeps: the web page and the WhatsApp worker share it, so the indexes load
