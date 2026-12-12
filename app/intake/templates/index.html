@@ -3,7 +3,7 @@
 {% block meta %}{{ home_preview(count) }}{% endblock %}
 {% block html %}{% if folded or not story %} data-story="folded"{% endif %}{% endblock %}
 {% block styles %}<link rel="stylesheet" href="/static/story.css">{% endblock %}
-{% block bar %}<a class="to-check" href="#check">Check an appeal</a>{% endblock %}
+{% block bar %}<a class="to-check" href="/#check">Check an appeal</a>{% endblock %}
 {% block credit %}{% if story %}<p>{{ story.photo.credit }}</p>{% endif %}{% endblock %}
 {% block main_class %}{% endblock %}
 {% block main %}
