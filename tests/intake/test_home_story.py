@@ -314,3 +314,12 @@ def test_the_form_lands_below_the_bar_and_the_story_wraps_well() -> None:
     edge = "max(var(--gutter), calc((100% - var(--content)) / 2))"
     assert f"padding-inline: {edge};" in css
     assert f"left: {edge};" in css
+
+
+def test_the_picture_is_credited_in_the_opening_and_the_footer(home: str) -> None:
+    credit = "Picture drawn for Amanah"
+    footer = home[home.index("<footer") :]
+
+    assert f'<p class="fine credit">{credit}</p>' in story_of(home)
+    assert f"<p>{credit}</p>" in footer
+    assert "stand in" not in home.lower()

@@ -27,8 +27,8 @@ class Photo:
     credit: str
 
 
-# The stand in until the hand pump photo is approved. This does not merge with it (plan 12.6).
-PHOTO = Photo("/registry-images/demo-water-well/0", "Stand in picture, made for Amanah")
+# The demo fundraiser's own picture, so the story and the first example's result show the same one.
+PHOTO = Photo("/registry-images/demo-water-well/0", "Picture drawn for Amanah")
 
 
 @dataclass(frozen=True)
