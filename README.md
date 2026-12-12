@@ -105,10 +105,10 @@ If WhatsApp replies that it is off, or a shared link shows another address, set 
 
 * **A second vetter approval.** The vetter console uses one shared token, so there is no second identity to approve with. Giving each vetter their own token would allow a second approval and a record of who approved.
 * **Photos on approved entries.** A campaign a vetter approves matches by its story, link and payment details, but not yet by photo.
-* **CLIP for the real fundraisers.** [CLIP_REAL_COUNT] of the 38 real fundraisers have CLIP vectors, and the rest match photos by pHash only. Task T1.7 adds the vectors. The eval's 39 of 39 runs on test set images that have files, so it measures CLIP where photos are available, which the real fundraisers are not yet.
+* **CLIP for the real fundraisers.** The 38 real fundraisers match photos by pHash only, because none of them has a CLIP vector yet. Adding the vectors would let Amanah catch crops and heavier edits of their photos too. The eval's 39 of 39 runs on test set images that have files, so it measures CLIP where photos are available, which the real fundraisers are not yet.
 
 ## Tools and credits
 
 Built with FastAPI, Jinja2 and htmx, Pillow and ImageHash, ONNX Runtime with a CLIP model, RapidFuzz, tldextract, the Anthropic API, Twilio for WhatsApp, and Postgres with psycopg. Checked with uv, Ruff, Pyright, import-linter and pytest. The pictures were drawn for Amanah.
 
-[CREDITS]
+Made by Rayyan Syed.
