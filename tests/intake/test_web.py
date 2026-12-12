@@ -1378,7 +1378,7 @@ def test_an_example_gives_its_card_through_the_real_checks(
 SITE = "https://amanah.example"
 HOME_TITLE = "Amanah: check a donation appeal before you give"
 PREVIEW_ALT = (
-    "Two copies of one appeal with the same photo. The address each one pays to is different."
+    "Two copies of one appeal with the same picture. The address each one pays to is different."
 )
 
 
