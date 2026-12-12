@@ -20,7 +20,7 @@ from starlette.datastructures import UploadFile
 
 from app.checks.signals import CheckName, Signal
 from app.give.router import GENERAL_FALLBACK
-from app.intake.compare import payee_rows, shown_address
+from app.intake.compare import Piece, payee_rows, shown_address
 from app.intake.ratelimit import WebLimiter, web_limiter
 from app.intake.story import Story, tell_story
 from app.pipeline import (
@@ -74,13 +74,20 @@ templates.env.globals.update(
 THUMB_SIDE = 480
 THUMB_QUALITY = 70
 QUOTE_CHARS = 140
-BANDS = {
-    VerdictCode.COPY_DIFFERENT_PAYEE: ("mark", "copy"),
-    VerdictCode.VERIFIED_MATCH: ("success", "badge-check"),
-    VerdictCode.VERIFIED_MATCH_GIVE_VIA_ORIGINAL: ("success", "badge-check"),
-    VerdictCode.REGISTERED_CHARITY: ("success", "landmark"),
-    VerdictCode.NO_MATCH: ("neutral", "search"),
+# Past this the headline would push the give button off a laptop's first screen at full size.
+LONG_HEADLINE = 140
+TONES = {
+    VerdictCode.COPY_DIFFERENT_PAYEE: "mark",
+    VerdictCode.VERIFIED_MATCH: "success",
+    VerdictCode.VERIFIED_MATCH_GIVE_VIA_ORIGINAL: "success",
+    VerdictCode.REGISTERED_CHARITY: "success",
+    VerdictCode.NO_MATCH: "neutral",
 }
+MATCHES = (
+    VerdictCode.COPY_DIFFERENT_PAYEE,
+    VerdictCode.VERIFIED_MATCH,
+    VerdictCode.VERIFIED_MATCH_GIVE_VIA_ORIGINAL,
+)
 
 router = APIRouter()
 _LOG = get_logger(__name__)
@@ -326,45 +333,57 @@ def _evidence(signals: tuple[Signal, ...], check: CheckName, key: str) -> object
     return next((s.evidence.get(key) for s in signals if s.check is check), None)
 
 
+def _appeal_slip(
+    card: Card, thumbnail: str | None, *, stored: bool, verified: str
+) -> tuple[dict[str, Any], list[Piece]]:
+    """The copied appeal's slip, and the original's payee marked where the two differ."""
+    payee = _evidence(card.signals, CheckName.PAYEE, "appeal_payee_display") or _evidence(
+        card.signals, CheckName.LINK, "worst_domain"
+    )
+    pieces, original = [], [(verified, False)]
+    if isinstance(payee, str) and payee:
+        pieces, original = payee_rows(payee, verified)
+    sent = "photo" if _evidence(card.signals, CheckName.IMAGE, "images_checked") else "message"
+    slip = {
+        "photo": thumbnail,
+        "not_stored": f"Your {sent} is not stored." if stored else None,
+        "quote": _quote(card.appeal_text),
+        "pieces": pieces,
+    }
+    return slip, original
+
+
 def card_view(
     card: Card, thumbnail: str | None, *, stored: bool, truncated: bool, base: str
 ) -> dict[str, Any]:
-    band, icon = BANDS[card.wording.code]
     entry = card.entry
     view: dict[str, Any] = {
         "id": card.public_id,
         "give_href": f"/give/{card.public_id}" if card.public_id else card.give_url,
         "w": card.wording,
-        "band": band,
-        "icon": icon,
+        "tone": TONES[card.wording.code],
+        "long": len(card.wording.headline) > LONG_HEADLINE,
         "demo": bool(entry and entry.sample),
         "truncated": truncated,
-        "compare": None,
+        "original": None,
     }
     if card.public_id:
         view["share_url"] = f"{base}/result/{card.public_id}"
         text = SHARE_TEXT.format(url=view["share_url"])
         view["whatsapp_href"] = WHATSAPP_SHARE + quote(text, safe="")
-    if card.wording.code is VerdictCode.COPY_DIFFERENT_PAYEE and entry is not None:
-        had_photo = bool(_evidence(card.signals, CheckName.IMAGE, "images_checked"))
-        payee = _evidence(card.signals, CheckName.PAYEE, "appeal_payee_display") or _evidence(
-            card.signals, CheckName.LINK, "worst_domain"
-        )
-        entry_payee = shown_address(str(entry.official_url))
-        if isinstance(payee, str) and payee:
-            appeal_pieces, entry_pieces = payee_rows(payee, entry_payee)
-        else:
-            appeal_pieces, entry_pieces = None, [(entry_payee, False)]
-        photo = entry.sample and entry.images and entry.images[0].path
-        view["compare"] = {
-            "thumbnail": thumbnail,
-            "not_stored": stored and had_photo,
-            "appeal_quote": _quote(card.appeal_text),
-            "entry_photo": f"/registry-images/{entry.id}/0" if photo else None,
-            "entry_quote": _quote(entry.story_text),
-            "appeal_pieces": appeal_pieces,
-            "entry_pieces": entry_pieces,
-            "entry_name": entry.name,
+    if entry is not None and card.wording.code in MATCHES:
+        payee = shown_address(str(entry.official_url))
+        # A real fundraiser's photo is never shown (E20), only a demo's own picture.
+        has_photo = entry.sample and entry.images and entry.images[0].path
+        view["original"] = {
+            "photo": f"/registry-images/{entry.id}/0" if has_photo else None,
+            "quote": _quote(entry.story_text),
+            "name": entry.name,
             "verified_by": entry.verified_by,
+            "pieces": [(payee, False)],
         }
+        if card.wording.code is VerdictCode.COPY_DIFFERENT_PAYEE:
+            view["appeal"], view["original"]["pieces"] = _appeal_slip(
+                card, thumbnail, stored=stored, verified=payee
+            )
     return view

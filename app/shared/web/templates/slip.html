@@ -1,12 +1,15 @@
 {# One message as a paper slip: who it is from, the photo, the words, where it pays (plan 12.6).
    pieces are payee_rows() pieces. The appeal's differing characters carry the mark colour, the
    original's an ink underline. #}
+{% macro pays(pieces, different=False) %}
+<div class="slip-pays"><p class="small muted">Pays to{% if pieces and different %} <span class="tag differs">Different</span>{% endif %}</p>
+    {% if pieces %}<p class="fine payee">{% for text, differs in pieces %}{% if differs %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}</p>{% else %}<p class="small">Not found in the message</p>{% endif %}</div>
+{% endmacro %}
 {% macro slip(sender, note, photo, words, pieces, original=False) %}
 <div class="slip{% if original %} original{% endif %}">
   <p class="slip-from small"><strong>{{ sender }}</strong> <span class="muted">{{ note }}</span></p>
   <img src="{{ photo }}" alt="">
   <p class="small">{{ words }}</p>
-  <div class="slip-pays"><p class="small muted">Pays to</p>
-    <p class="fine payee">{% for text, differs in pieces %}{% if differs %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}</p></div>
+  {{ pays(pieces) }}
 </div>
 {% endmacro %}

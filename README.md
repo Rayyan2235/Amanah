@@ -84,6 +84,6 @@ You need [uv](https://docs.astral.sh/uv/) and Python 3.12.
 
 ## Tools and credits
 
-Built with FastAPI, Jinja2 and htmx, Pillow and ImageHash, ONNX Runtime with a CLIP model, RapidFuzz, tldextract, the Anthropic API, Twilio for WhatsApp, and Postgres with psycopg. Checked with uv, Ruff, Pyright, import-linter and pytest. Icons by Lucide (ISC). The picture in link previews was drawn for Amanah.
+Built with FastAPI, Jinja2 and htmx, Pillow and ImageHash, ONNX Runtime with a CLIP model, RapidFuzz, tldextract, the Anthropic API, Twilio for WhatsApp, and Postgres with psycopg. Checked with uv, Ruff, Pyright, import-linter and pytest. The picture in link previews was drawn for Amanah.
 
 [CREDITS]

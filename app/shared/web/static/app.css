@@ -9,15 +9,15 @@ body {
 a { color: var(--link); text-underline-offset: var(--ring-offset); }
 /* The focus ring follows what is behind it: the ground on paper, the light ink on the ground. */
 :root, .sheet { --focus: var(--ground); }
-.topbar, #flow { --focus: var(--on-ground); }
-a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+.topbar, #flow, .result { --focus: var(--on-ground); }
+a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
   outline: var(--ring) solid var(--focus);
   outline-offset: var(--ring-offset);
 }
 h1, h2, p, ol, ul, blockquote { margin: 0; }
 
 /* The bar, the first screen and How it works share their left and right edges. */
-.topbar, #flow, .how { padding-inline: max(var(--space-3), calc((100% - var(--content)) / 2)); }
+.topbar, #flow, .result, .how { padding-inline: max(var(--space-3), calc((100% - var(--content)) / 2)); }
 .topbar {
   display: flex;
   align-items: center;
@@ -43,13 +43,12 @@ h1, h2, p, ol, ul, blockquote { margin: 0; }
 /* #flow holds the headline and form, or the card that replaces them, on the ground across the
    window. It fills the screen under the bar, so checking and the card never pull the page up. It
    overlaps the bar by a line, or a scaled screen shows a hair of paper between the two. */
-#flow {
+#flow, .result {
   margin-top: calc(-1 * var(--line));
   min-height: calc(100svh - var(--topbar));
   padding-block: var(--space-4) var(--space-5);
   background: var(--ground);
 }
-#flow > .card { max-width: var(--column); margin-inline: auto; }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .opening { display: flex; flex-direction: column; gap: var(--space-3); }
 .hero .headline, .hero .lede a, .examples, .example { color: var(--on-ground); }
@@ -186,64 +185,25 @@ textarea::placeholder { color: var(--ink-muted); }
   :root:not([data-motion="on"]) .button { transition: none; }
 }
 
-/* Result card: status band along the top, label words always next to the colour. */
-.card { padding: calc(var(--space-4) + var(--band)) var(--space-3) var(--space-4); }
-.card::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--band); }
-.band-mark::before { background: var(--mark); }
-.band-success::before { background: var(--success); }
-.band-neutral::before { background: var(--stone); }
-.status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--ink-soft); }
-/* Plan 10.4: the verdict's icon in a round of the band's colour, its words beside it in ink. */
-.verdict-chip {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: var(--verdict-chip);
-  height: var(--verdict-chip);
-  border-radius: var(--radius-pill);
-}
-.verdict-chip .icon { width: var(--verdict-icon); height: var(--verdict-icon); }
-.band-mark .verdict-chip { color: var(--on-mark); background: var(--mark); }
-.band-success .verdict-chip { color: var(--on-ground); background: var(--success); }
-.band-neutral .verdict-chip { color: var(--ink); background: var(--stone); }
-.status .title { color: var(--ink); }
-.verdict, .evidence { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
-.tag {
-  padding: 0 var(--space-2);
-  color: var(--ink);
-  background: var(--paper-sunk);
-  border-radius: var(--radius-sm);
-}
+/* The result (plan 12.9): the story's fourth chapter with this appeal in it, on the ground. */
+.card { --link: var(--on-ground); display: flex; flex-direction: column; gap: var(--space-4); max-width: var(--column); color: var(--on-ground); }
+.verdict, .rest, .side { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.side { gap: var(--space-2); }
+.soft { color: var(--on-ground-soft); }
+/* The label's words always stand on the verdict's colour, so colour is never alone. */
+.status { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.tag { padding: 0 var(--space-2); border-radius: var(--radius-sm); }
+.tag.mark { color: var(--on-mark); background: var(--mark); }
+.tag.success { color: var(--on-ground); background: var(--success); }
+.tag.neutral { color: var(--ink); background: var(--stone); }
 /* Focus moves to the headline after a check for screen readers; it is not a control. */
 .card h1:focus, .card h1:focus-visible { outline: none; }
 
-/* Side by side compare: two equal columns even at 375px, in one frame. */
-.compare {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: var(--line) solid var(--hairline);
-  border-radius: var(--radius-md);
-}
-/* Plan 10.4: two photos edge to edge in one frame (Kiln Feature with figure). On a phone the
-   frame reaches into the sheet's padding so each photo is at least --figure-phone wide. */
-.figure { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; }
-.figure .frame {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--line);
-  margin-inline: calc(var(--space-1) - var(--space-3));
-  overflow: hidden;
-  background: var(--hairline);
-  border: var(--line) solid var(--hairline);
-  border-radius: var(--radius-md);
-}
-.figure .cell { display: flex; flex-direction: column; min-width: 0; background: var(--paper-raised); }
-.figure .cell .label { padding: var(--space-2); color: var(--ink-muted); }
-.figure .shot { max-height: none; border-radius: 0; }
-.side { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-.shot { width: 100%; aspect-ratio: 4 / 3; max-height: var(--shot-max); object-fit: cover; border-radius: var(--radius-sm); background: var(--paper-sunk); }
+/* Two slips side by side, on a phone too, with their pay lines at the same foot. */
+.slips { display: grid; gap: var(--space-2); }
+.slips.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.slips .slip { flex: 1; }
+.slips .slip-pays { margin-top: auto; }
 .quote {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -259,7 +219,7 @@ textarea::placeholder { color: var(--ink-muted); }
    carry an ink underline, and both are bold, so the difference never rests on colour alone. */
 .payee mark, .differs { color: var(--on-mark); background: var(--mark); }
 .payee mark { font-weight: 700; }
-.payees div + div mark, .original mark {
+.original mark {
   color: inherit;
   background: none;
   text-decoration: underline var(--rule) var(--ink);
@@ -285,6 +245,8 @@ textarea::placeholder { color: var(--ink-muted); }
 .rows { padding: 0; list-style: none; color: var(--ink-soft); }
 .rows li { padding: var(--space-2) 0; border-top: var(--line) solid var(--hairline); }
 .rows li:first-child { border-top: 0; }
+.card .rows { color: var(--on-ground-soft); }
+.card .rows li { border-color: var(--ink-muted); }
 /* How it works: three plain sentences, no lines and no numbers. */
 .facts { display: flex; flex-direction: column; gap: var(--space-4); padding: 0; list-style: none; color: var(--ink-soft); }
 .facts strong { color: var(--ink); }
@@ -325,38 +287,33 @@ textarea::placeholder { color: var(--ink-muted); }
 .spec dl div { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) 0; border-bottom: var(--line) solid var(--hairline); }
 .spec dt { color: var(--ink-muted); }
 .spec dd { margin: 0; font-family: var(--font-mono); }
-/* Plan 9.6: on the card the Different tag stays beside the appeal's payee. */
-.spec .payees div { flex-flow: row wrap; align-items: baseline; }
-.payees dt { flex-basis: 100%; }
 
 .footer { padding: var(--space-4) var(--space-3); color: var(--ink-muted); text-align: center; }
 .footnav { justify-content: center; }
 .footnav a { display: inline-flex; align-items: center; min-height: var(--touch); }
 
 @media (min-width: 640px) {
-  .topbar, #flow, .how { padding-inline: max(var(--space-5), calc((100% - var(--content)) / 2)); }
+  .topbar, #flow, .result, .how { padding-inline: max(var(--space-5), calc((100% - var(--content)) / 2)); }
   .ways-on { display: flex; }
   .footnav { display: none; }
   .column { padding-top: var(--space-5); }
   .sheet { padding: var(--space-4); }
-  .card { padding: calc(var(--space-5) + var(--band)) var(--space-5) var(--space-5); }
+  .slips { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
   .composer-actions { flex-direction: row; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
   .composer-actions .button { flex: none; align-self: auto; }
   .spec dl div { flex-direction: row; align-items: baseline; gap: var(--space-2); }
   .spec dt { display: flex; flex: 1; align-items: baseline; gap: var(--space-2); }
   .spec dt::after { content: ""; flex: 1; min-width: var(--space-4); border-bottom: var(--rule) dotted var(--stone); }
-  .figure .frame { margin-inline: 0; }
 }
 
 @media (min-width: 960px) {
-  #flow { padding-block: var(--space-6); }
+  #flow, .result { padding-block: var(--space-6); }
   .hero, .how { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; column-gap: var(--split-gap); }
   .opening { gap: var(--space-4); }
   .hero textarea { min-height: calc(5lh + 2 * var(--space-2) + 2 * var(--line)); }
-  /* Plan 10.4: a card with payment details is Kiln's Split, the verdict and give on the left,
-     the evidence right. A card without them keeps one column at the reading width. */
-  #flow > .card:has(> .evidence > .spec), .column:has(> .card > .evidence > .spec) { max-width: var(--content); }
-  .card:has(> .evidence > .spec) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: var(--space-5); }
+  /* Slips stand beside the verdict and everything under it. Without them it stays one column. */
+  .card:has(> .slips) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto 1fr; gap: var(--space-5) var(--split-gap); max-width: none; }
+  .card > .slips { grid-area: 1 / 2 / span 2; align-content: start; }
 }
 
 /* Read by screen readers only, as in the GOV.UK error message. */

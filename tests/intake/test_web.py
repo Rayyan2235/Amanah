@@ -6,6 +6,7 @@ import json
 import logging
 import re
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from html import unescape
 from pathlib import Path
@@ -35,9 +36,10 @@ from app.intake.web import (
 from app.main import app
 from app.registry.loader import load_registry
 from app.registry.models import RegistryEntry
-from app.shared.config import MissingSecretError, get_settings
+from app.shared.config import MissingSecretError, Settings, get_settings
 from app.shared.web import STATIC_DIR, TEMPLATES_DIR
 from app.verdict import GiveKind, GiveTarget, VerdictCode, decide, render
+from eval.run_eval import RecordedHttp, recorded_extractor
 
 IM, ST, PA, LI, CH = (
     CheckName.IMAGE,
@@ -173,6 +175,7 @@ def png(size: tuple[int, int] = (64, 48)) -> bytes:
 
 HX = {"HX-Request": "true"}
 BUTTON = re.compile(r'<[^>]*class="button"[^>]*>')
+GIVE = re.compile(r'<[^>]*class="button light"[^>]*>')
 
 
 def test_1_the_paste_page_has_one_form_one_textarea_and_one_button(client: TestClient) -> None:
@@ -199,7 +202,7 @@ def test_2_a_copy_comes_back_as_a_partial_card(client: TestClient) -> None:
     html = client.post("/check", data={"text": "Please help"}, headers=HX).text
 
     assert "<html" not in html
-    for words in ("Different payment details", "This appeal", "Verified original", COPIER):
+    for words in ("Different payment details", "This appeal", "The original", COPIER):
         assert words in html
     assert f'href="/give/{PUBLIC}"' in html
 
@@ -208,7 +211,7 @@ def test_3_without_htmx_the_full_page_holds_the_same_card(client: TestClient) ->
     use(card(VerdictCode.COPY_DIFFERENT_PAYEE))
     html = client.post("/check", data={"text": "Please help"}).text
 
-    assert "<html" in html and "Verified original" in html and f'href="/give/{PUBLIC}"' in html
+    assert "<html" in html and "The original" in html and f'href="/give/{PUBLIC}"' in html
 
 
 def test_4_no_match_is_calm(client: TestClient) -> None:
@@ -216,8 +219,8 @@ def test_4_no_match_is_calm(client: TestClient) -> None:
     html = client.post("/check", data={"text": "Please help"}, headers=HX).text
 
     assert "That does not mean anything is wrong with it." in html
-    assert "band-neutral" in html
-    assert not re.search(r'class="[^"]*(mark|danger)', html)
+    assert '<span class="tag neutral">No match found</span>' in html
+    assert not re.search(r'class="[^"]*(differs|danger)|<mark', html)
 
 
 def test_5_an_empty_form_asks_for_something_to_check(client: TestClient) -> None:
@@ -293,6 +296,16 @@ def test_9_a_saved_result_has_the_same_headline_and_no_photo(client: TestClient)
     assert "data:image" not in html
 
 
+def test_a_saved_text_appeal_says_its_message_is_not_stored(client: TestClient) -> None:
+    """The text is never kept, and an empty slip would read as broken."""
+    told = five(sig(ST, M, ENTRY.id), sig(PA, NM, ENTRY.id, appeal_payee_display=COPIER))
+    wording = card(VerdictCode.COPY_DIFFERENT_PAYEE).wording
+    use(Card(PUBLIC, wording, told, ENTRY, "", GIVE_URL))
+    html = client.get(f"/result/{PUBLIC}").text
+
+    assert "Your message is not stored." in slips(html)["This appeal"]
+
+
 @pytest.mark.parametrize("code", list(VerdictCode))
 def test_10_every_card_is_clean_and_has_one_give_button(
     client: TestClient, code: VerdictCode
@@ -301,17 +314,19 @@ def test_10_every_card_is_clean_and_has_one_give_button(
     html = client.post("/check", data={"text": "Please help"}, headers=HX).text
 
     assert not BANNED.search(html)
-    buttons = BUTTON.findall(html)
-    assert len(buttons) == 1 and f'href="/give/{PUBLIC}"' in buttons[0]
+    buttons = GIVE.findall(html)
+    assert not BUTTON.search(html) and len(buttons) == 1
+    assert f'href="/give/{PUBLIC}"' in buttons[0]
     assert html.index(f'href="/give/{PUBLIC}"') < html.index('class="rows body reasons"')
 
 
-def test_11_the_copy_example_shows_the_demo_tag(client: TestClient) -> None:
+def test_11_the_copy_example_says_it_is_made_up(client: TestClient) -> None:
     fake = use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=WELL))
     html = client.post("/check", data={"example": "copy"}, headers=HX).text
 
     ((text, paths),) = fake.calls
-    assert "Demo fundraiser" in html
+    assert '<span class="tag neutral">Made up example</span>' in html
+    assert "Demo fundraiser" not in html
     assert "This is a made up fundraiser used to show how Amanah works." in html
     assert 'src="/registry-images/demo-water-well/0"' in html
     assert WELL.story_text in text and len(paths) == 1
@@ -482,7 +497,7 @@ def _contrast(a: str, b: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
-PAPERS = ("paper", "paper-raised", "paper-sunk")
+PAPERS = ("paper", "paper-raised")
 
 
 @pytest.mark.parametrize(
@@ -493,7 +508,9 @@ PAPERS = ("paper", "paper-raised", "paper-sunk")
         ("on-ground-soft", "ground", 4.5),
         ("on-mark", "mark", 4.5),
         ("on-ground", "success", 4.5),
-        ("on-ground", "ink", 4.5),
+        ("ink", "on-ground", 4.5),
+        ("ink", "stone", 4.5),
+        ("mark", "paper-raised", 4.5),
         ("danger", "paper-raised", 4.5),
         ("field-line", "paper-raised", 3),
         ("field-line", "paper", 3),
@@ -539,11 +556,11 @@ def test_every_token_in_tokens_css_is_read() -> None:
     assert defined and defined == set(re.findall(r"var\((--[\w-]+)", css))
 
 
-def test_the_footer_says_what_it_is_for_and_credits_the_icons(client: TestClient) -> None:
+def test_the_footer_says_what_it_is_for(client: TestClient) -> None:
     html = client.get("/").text
 
     footer = html[html.index("<footer") :]
-    assert "<p>Made for BuildGood Ramadan 2026. Icons by Lucide (ISC).</p>" in footer
+    assert "<p>Made for BuildGood Ramadan 2026.</p>" in footer
 
 
 def test_the_headline_font_is_asked_for_before_the_styles(client: TestClient) -> None:
@@ -573,7 +590,7 @@ def test_on_the_card_the_give_button_comes_before_the_comparison(client: TestCli
     assert (
         html.index('class="heading-2"')
         < html.index(f'href="/give/{PUBLIC}"')
-        < html.index('class="compare"')
+        < html.index('class="slips two"')
     )
 
 
@@ -801,17 +818,27 @@ def copy_paying(client: TestClient, display: str) -> str:
     return client.post("/check", data={"text": "Please help"}, headers=HX).text
 
 
-def test_the_payee_rows_come_before_the_photos_with_the_difference_marked(
-    client: TestClient,
-) -> None:
-    """Plan 9.6: like with like, so two web addresses are marked where they differ."""
-    html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
-    rows = html[html.index('class="payees"') : html.index('class="compare"')]
+def slips(html: str) -> dict[str, str]:
+    """Each slip on the card by the label above it."""
+    found = re.findall(
+        r'<div class="side">\s*<h2 class="label">([^<]*)</h2>\s*<div class="slip[^"]*">(.*?)</div>'
+        r"\s*</div>\s*</div>",
+        html,
+        re.DOTALL,
+    )
+    return dict(found)
 
-    assert "This appeal pays to" in rows and "The verified fundraiser pays to" in rows
-    assert "example.<mark>net</mark>/fundraisers/example-surgery-fund" in rows
-    assert "example.<mark>org</mark>/fundraisers/example-surgery-fund" in rows
-    assert "Different</span>" in rows
+
+def test_both_slips_say_where_they_pay_with_the_difference_marked(client: TestClient) -> None:
+    """Plans 9.6 and 12.9: like with like, so two web addresses are marked where they differ."""
+    shown = slips(copy_paying(client, "example.net/fundraisers/example-surgery-fund"))
+
+    assert list(shown) == ["This appeal", "The original"]
+    assert "example.<mark>net</mark>/fundraisers/example-surgery-fund" in shown["This appeal"]
+    assert "example.<mark>org</mark>/fundraisers/example-surgery-fund" in shown["The original"]
+    assert all("Pays to" in slip for slip in shown.values())
+    assert "Different</span>" in shown["This appeal"]
+    assert "Different" not in shown["The original"]
 
 
 def test_only_the_appeals_difference_carries_the_mark_colour(client: TestClient) -> None:
@@ -819,9 +846,10 @@ def test_only_the_appeals_difference_carries_the_mark_colour(client: TestClient)
     html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
-    assert '<span class="tag label differs">Different</span>' in html
+    assert '<span class="tag differs">Different</span>' in html
+    assert html.count('<div class="slip original">') == 1
     assert ".payee mark, .differs { color: var(--on-mark); background: var(--mark); }" in css
-    original = re.search(r"\.payees div \+ div mark, \.original mark \{([^}]*)\}", css)
+    original = re.search(r"\n\.original mark \{([^}]*)\}", css)
     assert original and "background: none;" in original[1]
     assert "text-decoration: underline var(--rule) var(--ink);" in original[1]
 
@@ -849,7 +877,7 @@ def test_the_verdict_not_the_marks_decides_the_different_tag(
     html = copy_paying(client, display)
 
     assert "<mark>" not in html and "Different</span>" in html
-    assert f'<dd class="small payee">{display}</dd>' in html
+    assert f'<p class="fine payee">{display}</p>' in html
 
 
 def checking_block(html: str) -> str:
@@ -973,7 +1001,7 @@ def test_the_reasons_sit_in_a_closed_how_we_checked_and_the_footer_stays_out(
     assert details and "open" not in details[0].split(">", 1)[0]
     assert all(str(escape(reason)) in details[1] for reason in shown.wording.reasons)
     assert shown.wording.footer not in details[1]
-    assert html.index('class="compare"') < details.start() < html.index(shown.wording.footer)
+    assert html.index('class="slips two"') < details.start() < html.index(shown.wording.footer)
 
 
 def test_the_checking_block_tells_screen_readers_the_time_limit(client: TestClient) -> None:
@@ -1110,7 +1138,7 @@ def test_the_screenshot_button_rings_only_for_keyboard_focus() -> None:
     assert ".file-button:focus-within" not in css
 
 
-BAND_OF = {
+TONE_OF = {
     VerdictCode.COPY_DIFFERENT_PAYEE: "mark",
     VerdictCode.VERIFIED_MATCH: "success",
     VerdictCode.VERIFIED_MATCH_GIVE_VIA_ORIGINAL: "success",
@@ -1120,151 +1148,206 @@ BAND_OF = {
 
 
 @pytest.mark.parametrize("code", list(VerdictCode))
-def test_the_card_opens_with_one_icon_and_the_label_in_words(
-    client: TestClient, code: VerdictCode
-) -> None:
-    """Plan 10.4: a 48 px round icon in the band's colour, the label beside it as a title."""
+def test_the_card_opens_with_its_label_as_a_tag(client: TestClient, code: VerdictCode) -> None:
+    """Plan 12.9: the label in words on the verdict's colour. No icon, no band, no white sheet."""
     shown = card(code)
     use(shown)
     html = client.post("/check", data={"text": "Please help"}, headers=HX).text
-    status = html[html.index('<div class="status">') : html.index('id="card-headline"')]
+    status = html[html.index('<p class="status">') : html.index('id="card-headline"')]
 
-    assert f'class="sheet card band-{BAND_OF[code]}"' in html
-    assert status.count('class="verdict-chip"') == 1
-    assert f'<span class="title">{escape(shown.wording.label)}</span>' in status
-    assert status.index('class="verdict-chip"') < status.index('class="title"')
+    assert f'<span class="tag {TONE_OF[code]}">{escape(shown.wording.label)}</span>' in status
+    assert "Made up example" not in status
+    assert "<svg" not in html and 'class="sheet' not in html and "band-" not in html
+
+
+def test_a_long_headline_is_set_smaller_so_the_give_button_stays_on_the_screen(
+    client: TestClient,
+) -> None:
+    """A match names the fundraiser and who verified it, which can take over 200 characters."""
+    tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
+    long_name = ENTRY.model_copy(update={"name": "Example fund " * 8})
+    for entry, size in ((ENTRY, "heading-2"), (long_name, "heading-2 long")):
+        use(card(VerdictCode.VERIFIED_MATCH, entry=entry))
+        html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+        assert f'<h1 id="card-headline" class="{size}"' in html
+
+    assert ".card h1.long { font-size: 32px; line-height: 1.05; }" in tokens
+
+
+def test_each_tag_colour_has_its_own_words_colour() -> None:
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+
+    for tone, front, back in (
+        ("mark", "on-mark", "mark"),
+        ("success", "on-ground", "success"),
+        ("neutral", "ink", "stone"),
+    ):
+        assert f".tag.{tone} {{ color: var(--{front}); background: var(--{back}); }}" in css
+
+
+@pytest.mark.parametrize("saved", [False, True])
+@pytest.mark.parametrize("code", list(VerdictCode))
+@pytest.mark.parametrize("entry", [ENTRY, DEMO], ids=["real", "made up"])
+def test_every_word_of_the_verdict_is_on_the_card(
+    client: TestClient, code: VerdictCode, entry: RegistryEntry, saved: bool
+) -> None:
+    """Plan 12.9: the new look drops no sentence that the templates layer wrote."""
+    shown = card(code, entry=entry)
+    use(shown)
+    if saved:
+        html = client.get(f"/result/{PUBLIC}").text
+    else:
+        html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+    w = shown.wording
+
+    said = (w.label, w.headline, *w.reasons, w.tips_heading, *w.tips, w.give_label)
+    for line in (*said, w.give_subline, w.footer):
+        assert line is None or str(escape(line)) in html, line
+    links = ("Check another appeal", "Link to this result", "Copy link", "Share on WhatsApp")
+    assert all(f">{link}" in html for link in links)
+
+
+PHOTO = {"images": ("a.png", png(), "image/png")}
+APPEAL_ALT = 'alt="Photo from the appeal you pasted"'
+
+
+def test_a_photo_appeal_shows_both_photos_one_on_each_slip(client: TestClient) -> None:
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
+    shown = slips(client.post("/check", files=PHOTO).text)
+
+    assert shown["This appeal"].count("<img ") == shown["The original"].count("<img ") == 1
+    assert APPEAL_ALT in shown["This appeal"]
+    assert f'alt="Photo from the demo fundraiser {DEMO.name}"' in shown["The original"]
+    assert DEMO.name in re.sub(r"<[^>]+>", "", shown["The original"])
+
+
+def test_without_a_photo_the_appeals_slip_holds_its_own_words(client: TestClient) -> None:
+    use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
+    shown = slips(client.post("/check", data={"text": "Please help"}, headers=HX).text)
+
+    assert "<img" not in shown["This appeal"]
+    assert f"Please help. Send to {COPIER}</blockquote>" in shown["This appeal"]
+
+
+@pytest.mark.parametrize("code", [c for c in VerdictCode if "VERIFIED" in c or "COPY" in c])
+def test_a_real_entry_shows_its_words_and_never_its_photo(
+    client: TestClient, code: VerdictCode
+) -> None:
+    """E20: a real fundraiser's picture is not ours to show, even if a file were here."""
+    entry = ENTRY.model_copy(update={"images": DEMO.images})
+    use(card(code, entry=entry))
+    original = slips(client.post("/check", files=PHOTO).text)["The original"]
+
+    assert "<img" not in original and "registry-images" not in original
+    quote = re.search(r"<blockquote[^>]*>(.*?)</blockquote>", original)
+    assert quote and quote[1].endswith("…") and len(quote[1]) <= 141
+    assert ENTRY.name in original and ENTRY.verified_by in original
 
 
 @pytest.mark.parametrize(
-    ("name", "band", "icon"),
-    [("mark", "mark", "on-mark"), ("success", "success", "on-ground"), ("neutral", "stone", "ink")],
+    "code", [VerdictCode.VERIFIED_MATCH, VerdictCode.VERIFIED_MATCH_GIVE_VIA_ORIGINAL]
 )
-def test_the_verdict_icon_stands_out_from_its_band(name: str, band: str, icon: str) -> None:
-    """WCAG 1.4.11: an icon that carries meaning needs 3:1 against its fill."""
-    tokens = _tokens()
-    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+def test_a_match_shows_the_original_alone(client: TestClient, code: VerdictCode) -> None:
+    """Plan 12.9: its name, who verified it and where it pays, with nothing marked."""
+    use(card(code))
+    html = client.post("/check", files=PHOTO, headers=HX).text
+    shown = slips(html)
 
-    assert _contrast(tokens[icon], tokens[band]) >= 3
-    rule = f".band-{name} .verdict-chip {{ color: var(--{icon}); background: var(--{band}); }}"
-    assert rule in css
-
-
-def test_payment_details_is_a_spec_sheet(client: TestClient) -> None:
-    html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
-    sheet = html[html.index('<section class="spec"') : html.index("</section>")]
-
-    head = '<h2 id="payees-title" class="label">Payment details</h2>'
-    assert f'<div class="spec-head">{head}</div>' in sheet
-    assert sheet.startswith('<section class="spec" aria-labelledby="payees-title">')
-    labels = re.findall(r'<dt class="label">([^<]*)</dt>', sheet)
-    assert labels == ["This appeal pays to", "The verified fundraiser pays to"]
+    assert list(shown) == ["The original"]
+    assert "example.org/fundraisers/example-surgery-fund" in shown["The original"]
+    assert "<mark>" not in html and "Different" not in html and APPEAL_ALT not in html
 
 
-CAPTION = "The photo in this appeal, beside the verified original."
+@pytest.mark.parametrize("code", [VerdictCode.REGISTERED_CHARITY, VerdictCode.NO_MATCH])
+def test_with_no_fundraiser_there_is_no_slip(client: TestClient, code: VerdictCode) -> None:
+    use(card(code, entry=DEMO))
+    html = client.post("/check", files=PHOTO, headers=HX).text
 
-
-def test_two_photos_sit_in_one_figure_with_a_caption(client: TestClient) -> None:
-    """Plan 10.4: Kiln's Feature with figure, only when both sides have a photo."""
-    use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
-    html = client.post("/check", files={"images": ("a.png", png(), "image/png")}).text
-    figure = html[html.index('<figure class="figure">') : html.index("</figure>")]
-
-    assert figure.count("<img ") == 2
-    assert figure.index('alt="Photo from the appeal you pasted"') < figure.index(
-        f'alt="Photo from the demo fundraiser {DEMO.name}"'
-    )
-    assert f'<figcaption class="small muted">{CAPTION}</figcaption>' in figure
-    assert not BANNED.search(CAPTION)
-
-
-def test_each_photo_in_the_figure_is_labelled_above_it(client: TestClient) -> None:
-    """Plan 10.4: a donor tells two near-identical pictures apart without reading the caption."""
-    use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
-    html = client.post("/check", files={"images": ("a.png", png(), "image/png")}).text
-    frame = html[html.index('<div class="frame">') : html.index("<figcaption")]
-    cells = re.findall(r'<div class="cell">\s*<p class="label">([^<]*)</p>\s*<img ', frame)
-
-    assert cells == ["This appeal", "Verified original"]
+    assert "slip" not in html and "<img" not in html
 
 
 DEMO_NOTE = "This is a made up fundraiser used to show how Amanah works."
 
 
 @pytest.mark.parametrize("photo", [False, True])
-def test_a_demo_card_gives_its_demo_note_once(client: TestClient, photo: bool) -> None:
-    """Plan 10.4: the demo line in the verdict column, not again under the photos."""
+def test_a_demo_card_says_it_is_made_up_once(client: TestClient, photo: bool) -> None:
     use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
-    files = {"images": ("a.png", png(), "image/png")} if photo else None
-    html = client.post("/check", data={"text": "Please help"}, files=files).text
-    evidence = html[html.index('<div class="evidence">') : html.index("<details")]
+    html = client.post("/check", data={"text": "Please help"}, files=PHOTO if photo else None).text
+    result = html[html.index('<div class="card') : html.index('<section id="how"')]
 
-    assert html.count(DEMO_NOTE) == 1
-    assert DEMO.verified_by not in evidence
-
-
-def test_a_real_entry_keeps_its_verified_by_line(client: TestClient) -> None:
-    use(card(VerdictCode.COPY_DIFFERENT_PAYEE))
-    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
-    evidence = html[html.index('<div class="evidence">') : html.index("<details")]
-
-    assert DEMO_NOTE not in html
-    assert f'<p class="small muted">{ENTRY.verified_by}</p>' in evidence
+    assert result.count(DEMO_NOTE) == result.count(">Made up example</span>") == 1
+    assert DEMO.verified_by not in slips(html)["The original"]
 
 
-@pytest.mark.parametrize("photo", [False, True])
-def test_with_a_side_missing_its_photo_the_frame_holds_quotes_and_no_caption(
-    client: TestClient, photo: bool
-) -> None:
-    """A text appeal against a fundraiser with a photo, and a photo against one with none."""
-    use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO if not photo else ENTRY))
-    files = {"images": ("a.png", png(), "image/png")} if photo else None
-    html = client.post("/check", data={"text": "Please help"}, files=files).text
-
-    assert 'class="compare"' in html and "Verified original" in html
-    assert "<figure" not in html and CAPTION not in html
-
-
-def test_the_verdict_comes_first_then_the_evidence(client: TestClient) -> None:
-    """Plan 10.4: the Split's two groups, in phone order: verdict, give, then the evidence."""
+def test_the_verdict_comes_first_then_the_slips_then_the_rest(client: TestClient) -> None:
+    """The order a phone shows and a screen reader reads."""
     use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
     html = client.post("/check", data={"text": "Please help"}, headers=HX).text
-    verdict = html[html.index('<div class="verdict">') : html.index('<div class="evidence">')]
-    evidence = html[html.index('<div class="evidence">') :]
+    marks = ['class="verdict"', 'class="slips two"', 'class="rest"', "<summary>How we checked"]
+    places = [html.index(mark) for mark in marks]
 
+    assert places == sorted(places)
+    verdict = html[places[0] : places[1]]
     assert 'id="card-headline"' in verdict and f'href="/give/{PUBLIC}"' in verdict
-    assert "made up fundraiser used to show" in verdict
-    assert '<section class="spec"' in evidence and 'class="compare"' in evidence
-    assert "<summary>How we checked</summary>" in evidence
+    assert DEMO_NOTE in verdict
 
 
-@pytest.mark.parametrize(
-    "code", [c for c in VerdictCode if c is not VerdictCode.COPY_DIFFERENT_PAYEE]
-)
-def test_a_card_without_payment_details_has_nothing_to_split(
-    client: TestClient, code: VerdictCode
-) -> None:
-    use(card(code, entry=DEMO))
-    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
-
-    assert '<div class="evidence">' in html
-    assert '<section class="spec"' not in html and "<figure" not in html
-
-
-def test_from_960_px_only_a_card_with_payment_details_splits() -> None:
-    """Plan 10.4: Kiln's Split needs content on both sides, so a card without payment details
-    stays one column at the reading width, with the bigger headline."""
+def test_how_we_checked_rings_in_the_colour_of_its_ground() -> None:
+    """The browser's own ring is near black, which the green hides."""
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
-    tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
-    wide = css[css.index("@media (min-width: 960px)") :]
-    evidence = "> .evidence > .spec"
+    ring = re.search(r"([^}]*)\{\s*outline: var\(--ring\) solid var\(--focus\);", css)
 
-    split = f".card:has({evidence}) {{ display: grid;"
+    assert ring and "summary:focus-visible" in ring[1]
+
+
+def test_from_960_px_only_a_card_with_slips_has_two_columns() -> None:
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    wide = css[css.index("@media (min-width: 960px)") :]
+
+    split = ".card:has(> .slips) { display: grid;"
     assert split + " grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);" in wide
     assert not re.search(r"^\s*\.card \{", wide, re.MULTILINE)
-    wider = f"#flow > .card:has({evidence}), .column:has(> .card {evidence})"
-    assert wider + " { max-width: var(--content); }" in wide
-    headline = tokens[tokens.index("@media (min-width: 960px)") :]
-    assert ".card h1 { font-size: 44px; line-height: 1.02; letter-spacing: -0.04em; }" in headline
+
+
+def test_the_result_page_sits_on_the_ground_and_is_not_the_end_of_the_story(
+    client: TestClient,
+) -> None:
+    """motion.js takes #flow in view as the story told, so a shared result must not carry it."""
+    use(card(VerdictCode.VERIFIED_MATCH))
+    html = client.get(f"/result/{PUBLIC}").text
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+
+    assert '<main class="result">' in html and 'id="flow"' not in html
+    assert "\n#flow, .result {" in css
+
+
+@pytest.mark.parametrize("model", [None, recorded_extractor("")], ids=["model down", "model up"])
+@pytest.mark.parametrize(
+    ("name", "label", "labels"),
+    [
+        ("copy", "Different payment details", ["This appeal", "The original"]),
+        ("verified", "Matches a verified fundraiser", ["The original"]),
+    ],
+)
+def test_an_example_gives_its_card_through_the_real_checks(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    model: pipeline.LlmExtractor | None,
+    name: str,
+    label: str,
+    labels: list[str],
+) -> None:
+    deps = replace(
+        pipeline.build_deps(Settings(), load_registry(), RecordedHttp()), extract_llm=model
+    )
+    monkeypatch.setattr(
+        app.state, "pipeline", LivePipeline(pipeline.LiveDeps(deps, lambda _: deps))
+    )
+    html = client.post("/check", data={"example": name}, headers=HX).text
+    shown = slips(html)
+
+    assert f">{label}</span>" in html and list(shown) == labels
+    assert "example.<mark>" in shown.get("This appeal", "example.<mark>")
 
 
 # Plan 11: the tab icon and the link preview a shared result carries.
@@ -1337,7 +1420,7 @@ def test_a_saved_result_previews_its_label_and_headline_and_nothing_from_the_app
     tags = head_tags(html)
     payees = [
         re.sub(r"<[^>]+>", "", dd)
-        for dd in re.findall(r'<dd class="small payee">(.*?)</dd>', html, re.DOTALL)
+        for dd in re.findall(r'<p class="fine payee">(.*?)</p>', html, re.DOTALL)
     ]
     head = html[: html.index("</head>")]
 

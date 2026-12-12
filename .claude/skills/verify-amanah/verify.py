@@ -411,9 +411,9 @@ def give(run_id: str) -> int:
     steps: list[dict[str, object]] = []
 
     status, _, card = request_once(port, "/check", {"example": "copy"})
-    marks = ['class="status"', 'id="card-headline"', 'class="give"', 'class="spec"']
+    marks = ['class="status"', 'id="card-headline"', 'class="give"', 'class="slips two"']
     places = [card.find(mark) for mark in marks]
-    button = re.search(r'<div class="give">\s*<a class="button" href="([^"]+)"', card)
+    button = re.search(r'<div class="give">\s*<a class="button light" href="([^"]+)"', card)
     href = button.group(1) if button else ""
     steps.append(
         {

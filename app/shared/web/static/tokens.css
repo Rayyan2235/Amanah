@@ -5,7 +5,6 @@
   --on-ground-soft: #d3dacb;
   --paper: #eef1f2;
   --paper-raised: #ffffff;
-  --paper-sunk: #e1e6e5;
   --ink: #1b2417;
   --ink-soft: #3b4635;
   --ink-muted: #4c5646;
@@ -28,7 +27,6 @@
   --space-6: 64px;
   --radius-sm: 2px;
   --radius-md: 4px;
-  --radius-pill: 999px;
   --dur-quick: 180ms;
   --dur-drift: 26s;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -38,7 +36,6 @@
   --line: 1px;
   --rule: 2px;
   --bar: 3px;
-  --band: 6px;
   --ring: 2px;
   --ring-offset: 3px;
   --quote-mark: 3px;
@@ -49,9 +46,6 @@
   --topbar: 56px;
   --thumb: 64px;
   --slip-pad: 10px;
-  --shot-max: 160px;
-  --verdict-chip: 48px;
-  --verdict-icon: 24px;
   --column: 640px;
   --content: 1160px;
   --split-gap: clamp(40px, 7vw, 104px);
@@ -59,13 +53,12 @@
 .headline { font-family: var(--font-body); font-size: 44px; line-height: 1; font-weight: 650; letter-spacing: -0.045em; text-wrap: balance; }
 .heading-1 { font-family: var(--font-body); font-size: 32px; line-height: 1.05; font-weight: 650; letter-spacing: -0.04em; text-wrap: balance; }
 .heading-2 { font-family: var(--font-body); font-size: 26px; line-height: 1.1; font-weight: 650; letter-spacing: -0.03em; text-wrap: balance; }
-.title { font-family: var(--font-body); font-size: 19px; line-height: 26px; font-weight: 650; letter-spacing: -0.01em; }
 .body-lg { font-family: var(--font-body); font-size: 17px; line-height: 1.5; font-weight: 400; letter-spacing: 0; }
 .body { font-family: var(--font-body); font-size: 17px; line-height: 1.55; font-weight: 400; letter-spacing: 0; }
 .small { font-family: var(--font-body); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0; }
 .fine { font-family: var(--font-body); font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: 0; }
 .label { font-family: var(--font-body); font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0; }
-.field-label { font-family: var(--font-body); font-size: 17px; line-height: 1.55; font-weight: 650; letter-spacing: 0; }
+.field-label, .status { font-family: var(--font-body); font-size: 17px; line-height: 1.55; font-weight: 650; letter-spacing: 0; }
 .brand { font-family: var(--font-body); font-size: 20px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; }
 .topnav { font-family: var(--font-body); font-size: 15px; line-height: 20px; font-weight: 500; letter-spacing: 0; }
 @media (min-width: 640px) {
@@ -75,6 +68,7 @@
   .headline { font-size: 84px; line-height: 0.98; }
   .heading-1 { font-size: 44px; line-height: 1.02; }
   .body-lg { font-size: 20px; line-height: 1.45; }
-  /* The card's headline is heading-2 on phones and heading-1 in the Split (plan 10.4). */
+  /* The card's headline is heading-2 on phones and heading-1 from here (plan 12.9). */
   .card h1 { font-size: 44px; line-height: 1.02; letter-spacing: -0.04em; }
+  .card h1.long { font-size: 32px; line-height: 1.05; }
 }
