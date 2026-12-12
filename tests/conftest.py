@@ -6,6 +6,11 @@ from typing import Any, get_origin
 import pytest
 
 from app.shared import db
+from app.shared.config import Settings
+
+# The keys in a developer's own .env never reach a test. Variables in the shell still do, which
+# is how the database tests get DATABASE_URL.
+Settings.model_config["env_file"] = None
 
 SKIP_IS_NOT_DONE = (
     "Skipped and xfail tests count as not done. Fix the code or the test; "
