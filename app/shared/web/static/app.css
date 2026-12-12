@@ -6,12 +6,9 @@ body {
   background: var(--paper);
   color: var(--ink);
 }
-a { color: var(--link); text-underline-offset: var(--ring-offset); }
-/* The focus ring follows what is behind it: the ground on paper, the light ink on the ground. */
-:root, .sheet { --focus: var(--ground); }
-.topbar, #flow, .result { --focus: var(--on-ground); }
+a { color: inherit; text-underline-offset: var(--ring-offset); }
 a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
-  outline: var(--ring) solid var(--focus);
+  outline: var(--ring) solid var(--sage);
   outline-offset: var(--ring-offset);
 }
 h1, h2, p, ol, ul, blockquote { margin: 0; }
@@ -24,8 +21,7 @@ h1, h2, p, ol, ul, blockquote { margin: 0; }
   justify-content: space-between;
   gap: var(--space-3);
   height: var(--topbar);
-  color: var(--on-ground);
-  background: var(--ground);
+  background: var(--paper);
 }
 .topbar a { display: inline-flex; align-items: center; min-height: var(--touch); color: inherit; text-decoration: none; }
 .topnav, .ways-on, .footnav { display: flex; gap: var(--space-4); }
@@ -40,20 +36,15 @@ h1, h2, p, ol, ul, blockquote { margin: 0; }
   margin: 0 auto;
   padding: var(--space-4) var(--space-3) var(--space-6);
 }
-/* #flow holds the headline and form, or the card that replaces them, on the ground across the
-   window. It fills the screen under the bar, so checking and the card never pull the page up. It
-   overlaps the bar by a line, or a scaled screen shows a hair of paper between the two. */
+/* #flow holds the headline and form, or the card that replaces them. It fills the screen under the
+   bar, so checking and the card never pull the page up. */
 #flow, .result {
-  margin-top: calc(-1 * var(--line));
   min-height: calc(100svh - var(--topbar));
   padding-block: var(--space-4) var(--space-5);
-  background: var(--ground);
 }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .opening { display: flex; flex-direction: column; gap: var(--space-3); }
-.hero .headline, .hero .lede a, .examples, .example { color: var(--on-ground); }
 .lede { color: var(--ink-soft); }
-.hero .lede { color: var(--on-ground-soft); }
 .muted { color: var(--ink-muted); }
 
 /* A sheet is white paper you act on: the form, then the result in its place. */
@@ -66,7 +57,7 @@ h1, h2, p, ol, ul, blockquote { margin: 0; }
   color: var(--ink);
   background: var(--paper-raised);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sheet);
+  border: var(--line) solid var(--hairline);
   overflow: hidden;
 }
 .check-form { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
@@ -115,7 +106,7 @@ textarea::placeholder { color: var(--ink-muted); }
 }
 .thumbs .link-button, .vetter .link-button { min-height: var(--target-min); align-self: flex-start; }
 /* Keyboard focus only: a mouse click on the button opens the picker with no ring. */
-.file-button:has(:focus-visible) { outline: var(--ring) solid var(--focus); outline-offset: var(--ring-offset); }
+.file-button:has(:focus-visible) { outline: var(--ring) solid var(--sage); outline-offset: var(--ring-offset); }
 [data-files]:empty { display: none; }
 
 /* Button: the verb alone. */
@@ -127,26 +118,25 @@ textarea::placeholder { color: var(--ink-muted); }
   min-height: var(--button);
   padding: var(--space-2) var(--button-pad);
   font: inherit;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
-  color: var(--on-ground);
-  background: var(--ground);
+  color: var(--button-ink);
+  background: var(--button-bg);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color var(--dur-quick) var(--ease-out);
 }
-.button:hover { background: var(--ink); }
-.button.light { color: var(--ink); background: var(--on-ground); }
-.button.light:hover { background: var(--stone); }
+.button:hover { background: var(--ink-soft); }
 .button:disabled { color: var(--ink-muted); background: var(--stone); cursor: default; }
 /* The examples read as one sentence, and each stays big enough to tap (WCAG 2.5.8). */
 .example {
   min-height: var(--target-min);
   padding: 0;
   font: inherit;
+  color: inherit;
   background: none;
   border: 0;
   text-decoration: underline;
@@ -167,7 +157,7 @@ textarea::placeholder { color: var(--ink-muted); }
   left: 0;
   width: 40%;
   height: var(--bar);
-  background: var(--ground);
+  background: var(--sage);
   animation: travel var(--dur-drift) linear infinite;
 }
 @keyframes travel { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
@@ -185,17 +175,17 @@ textarea::placeholder { color: var(--ink-muted); }
   :root:not([data-motion="on"]) .button { transition: none; }
 }
 
-/* The result (plan 12.9): the story's fourth chapter with this appeal in it, on the ground. */
-.card { --link: var(--on-ground); display: flex; flex-direction: column; gap: var(--space-4); max-width: var(--column); color: var(--on-ground); }
+/* The result (plan 12.9): the story's fourth chapter with this appeal in it. */
+.card { display: flex; flex-direction: column; gap: var(--space-4); max-width: var(--column); }
 .verdict, .rest, .side { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .side { gap: var(--space-2); }
-.soft { color: var(--on-ground-soft); }
+.soft { color: var(--ink-soft); }
 /* The label's words always stand on the verdict's colour, so colour is never alone. */
 .status { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .tag { padding: 0 var(--space-2); border-radius: var(--radius-sm); }
-.tag.mark { color: var(--on-mark); background: var(--mark); }
-.tag.success { color: var(--on-ground); background: var(--success); }
-.tag.neutral { color: var(--ink); background: var(--stone); }
+.tag.mark { color: var(--button-ink); background: var(--mark); }
+.tag.success { color: var(--button-ink); background: var(--success); }
+.tag.neutral { color: var(--ink); background: var(--paper-sunk); }
 /* Focus moves to the headline after a check for screen readers; it is not a control. */
 .card h1:focus, .card h1:focus-visible { outline: none; }
 
@@ -217,7 +207,7 @@ textarea::placeholder { color: var(--ink-muted); }
 .payee { font-family: var(--font-mono); overflow-wrap: anywhere; }
 /* Plan 12.4: the mark colour sits only on what differs in the appeal. The original's characters
    carry an ink underline, and both are bold, so the difference never rests on colour alone. */
-.payee mark, .differs { color: var(--on-mark); background: var(--mark); }
+.payee mark, .differs { color: var(--button-ink); background: var(--mark); }
 .payee mark { font-weight: 700; }
 .original mark {
   color: inherit;
@@ -236,7 +226,7 @@ textarea::placeholder { color: var(--ink-muted); }
   color: var(--ink);
   background: var(--paper-raised);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sheet);
+  box-shadow: var(--shadow-float);
 }
 .slip img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); }
 .slip-from { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--space-2); }
@@ -245,8 +235,6 @@ textarea::placeholder { color: var(--ink-muted); }
 .rows { padding: 0; list-style: none; color: var(--ink-soft); }
 .rows li { padding: var(--space-2) 0; border-top: var(--line) solid var(--hairline); }
 .rows li:first-child { border-top: 0; }
-.card .rows { color: var(--on-ground-soft); }
-.card .rows li { border-color: var(--ink-muted); }
 /* How it works: three plain sentences, no lines and no numbers. */
 .facts { display: flex; flex-direction: column; gap: var(--space-4); padding: 0; list-style: none; color: var(--ink-soft); }
 .facts strong { color: var(--ink); }
@@ -255,13 +243,13 @@ textarea::placeholder { color: var(--ink-muted); }
 /* Plan 9.11: each link is a 24 px target by itself, not by the gap between rows. */
 .ways a, .ways .link-button { padding-block: var(--space-1); }
 /* Plan 9.7: the reasons fold under How we checked; the summary is a full-height target. */
-.checked summary { padding-block: var(--space-2); color: var(--link); cursor: pointer; }
+.checked summary { padding-block: var(--space-2); cursor: pointer; }
 /* Plan 9.8: Copy link reads as one of the links beside it. */
 .link-button {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--link);
+  color: inherit;
   font: inherit;
   text-decoration: underline;
   text-underline-offset: var(--ring-offset);
@@ -345,5 +333,5 @@ textarea::placeholder { color: var(--ink-muted); }
 .vetter .tick input { flex: none; width: var(--target-min); height: var(--target-min); margin: 0; }
 .vetter .detail, .vetter .story { overflow-wrap: anywhere; }
 .vetter .story { white-space: pre-line; }
-.vetter .note { padding: var(--space-2) var(--space-3); border-left: var(--bar) solid var(--ground); }
+.vetter .note { padding: var(--space-2) var(--space-3); border-left: var(--bar) solid var(--sage); }
 .vetter .rows li { display: flex; flex-direction: column; gap: var(--space-1); }

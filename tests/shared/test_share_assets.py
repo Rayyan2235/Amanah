@@ -28,13 +28,13 @@ def test_the_icon_has_no_text_and_loads_nothing() -> None:
     assert "//" not in re.sub(namespace, "", svg)
 
 
-def test_the_icon_is_a_white_slip_on_the_ground_with_one_line_in_the_mark() -> None:
+def test_the_icon_is_a_white_slip_on_ink_with_one_line_in_the_mark() -> None:
     """Plan 12.4: the product's idea, a message where one line differs."""
     svg = ICON.read_text(encoding="utf-8")
 
     assert 'viewBox="0 0 32 32"' in svg
     assert re.findall(r'fill="(#[0-9a-f]{6})"', svg) == [
-        token(name) for name in ("ground", "paper-raised", "ink", "ink", "mark")
+        token(name) for name in ("ink", "paper-raised", "ink", "ink", "mark")
     ]
 
 
@@ -45,13 +45,13 @@ def test_the_share_picture_is_1200_by_630_and_under_300_kb() -> None:
     assert SHARE.stat().st_size < 300_000
 
 
-def test_the_share_picture_is_the_story_s_two_slips_on_the_ground() -> None:
-    """Plan 12.9: white paper side by side on the green, the mark on the left slip alone."""
-    colours = {name: ImageColor.getrgb(token(name)) for name in ("ground", "paper-raised", "mark")}
+def test_the_share_picture_is_the_story_s_two_slips_on_paper() -> None:
+    """Plan 12.9: two white slips side by side on the paper, the mark on the left slip alone."""
+    colours = {name: ImageColor.getrgb(token(name)) for name in ("paper", "paper-raised", "mark")}
     with Image.open(SHARE) as picture:
         rgb = picture.convert("RGB")
 
-    assert all(rgb.getpixel(corner) == colours["ground"] for corner in ((0, 0), (1199, 629)))
+    assert all(rgb.getpixel(corner) == colours["paper"] for corner in ((0, 0), (1199, 629)))
     for side, marked in (
         (rgb.crop((0, 0, 600, 630)), True),
         (rgb.crop((600, 0, 1200, 630)), False),

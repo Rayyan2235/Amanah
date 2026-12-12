@@ -174,8 +174,8 @@ def png(size: tuple[int, int] = (64, 48)) -> bytes:
 
 
 HX = {"HX-Request": "true"}
-BUTTON = re.compile(r'<[^>]*class="button"[^>]*>')
-GIVE = re.compile(r'<[^>]*class="button light"[^>]*>')
+BUTTON = re.compile(r'<button[^>]*class="button"[^>]*>')
+GIVE = re.compile(r'<a[^>]*class="button"[^>]*>')
 
 
 def test_1_the_paste_page_has_one_form_one_textarea_and_one_button(client: TestClient) -> None:
@@ -497,21 +497,19 @@ def _contrast(a: str, b: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
-PAPERS = ("paper", "paper-raised")
+PAPERS = ("paper", "paper-raised", "paper-sunk")
 
 
 @pytest.mark.parametrize(
     ("front", "back", "least"),
     [
         *[(ink, paper, 4.5) for ink in ("ink", "ink-soft", "ink-muted") for paper in PAPERS],
-        ("on-ground", "ground", 4.5),
-        ("on-ground-soft", "ground", 4.5),
-        ("on-mark", "mark", 4.5),
-        ("on-ground", "success", 4.5),
-        ("ink", "on-ground", 4.5),
+        *[(tone, paper, 4.5) for tone in ("mark", "danger", "sage") for paper in PAPERS],
+        ("button-ink", "button-bg", 4.5),
+        ("button-ink", "ink-soft", 4.5),
+        ("button-ink", "mark", 4.5),
+        ("button-ink", "success", 4.5),
         ("ink", "stone", 4.5),
-        ("mark", "paper-raised", 4.5),
-        ("danger", "paper-raised", 4.5),
         ("field-line", "paper-raised", 3),
         ("field-line", "paper", 3),
     ],
@@ -531,11 +529,20 @@ STYLES = sorted(STATIC_DIR.glob("*.css"))
 
 @pytest.mark.parametrize("path", [*TEMPLATES, *STYLES], ids=lambda path: path.name)
 def test_nothing_of_the_old_look_is_left(path: Path) -> None:
-    """Plan 12.5: no capitals by style, no display serif, no museum caption, no middle dot, no
-    sky, and no row number."""
+    """Plan 12.5: no capitals by style, no museum caption, no middle dot, no sky, and no row
+    number. The green ground and its fonts went with Daybreak (T5.9)."""
     text = path.read_text(encoding="utf-8")
 
-    for gone in ("text-transform", "Fraunces", "FIG.", "\u00b7", "data-sky"):
+    for gone in (
+        "text-transform",
+        "Fraunces",
+        "Figtree",
+        "ground-soft",
+        "--ground",
+        "FIG.",
+        "\u00b7",
+        "data-sky",
+    ):
         assert gone not in text, gone
     assert not re.search(r">\s*\d\d\s*<", text)
 
@@ -563,15 +570,23 @@ def test_the_footer_says_what_it_is_for(client: TestClient) -> None:
     assert "<p>Made for BuildGood Ramadan 2026.</p>" in footer
 
 
-def test_the_headline_font_is_asked_for_before_the_styles(client: TestClient) -> None:
-    """Plan 12.3: the large headline does not jump when its font arrives."""
-    html = client.get("/").text
-    font = "/static/fonts/figtree.woff2"
-    preload = f'<link rel="preload" href="{font}" as="font" type="font/woff2" crossorigin>'
+def test_every_font_the_app_declares_is_its_own_file(client: TestClient) -> None:
+    """E48: no font comes from another host, and the old look's fonts are gone."""
+    declared = re.findall(r'url\("([^"]+)"\)', client.get("/static/fonts.css").text)
 
-    assert html.index(preload) < html.index('rel="stylesheet"')
-    assert client.get(font).status_code == 200
-    assert client.get("/static/fonts/fraunces.woff2").status_code == 404
+    assert declared and all(client.get(font).status_code == 200 for font in declared)
+    for gone in ("fraunces", "figtree"):
+        assert client.get(f"/static/fonts/{gone}.woff2").status_code == 404
+
+
+def test_headlines_are_daybreak_s_serif_and_never_bold() -> None:
+    """T5.9: Instrument Serif has one weight, so a bolder one would be drawn by the browser."""
+    tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
+
+    assert '--font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;' in tokens
+    for name in ("headline", "heading-1", "heading-2"):
+        rule = re.search(rf"^\.{name} \{{([^}}]*)\}}", tokens, re.MULTILINE)
+        assert rule and "var(--font-serif)" in rule[1] and "font-weight: 400" in rule[1]
 
 
 def test_both_buttons_sit_inside_the_sheet(client: TestClient) -> None:
@@ -867,7 +882,7 @@ def test_only_the_appeals_difference_carries_the_mark_colour(client: TestClient)
 
     assert '<span class="tag differs">Different</span>' in html
     assert html.count('<div class="slip original">') == 1
-    assert ".payee mark, .differs { color: var(--on-mark); background: var(--mark); }" in css
+    assert ".payee mark, .differs { color: var(--button-ink); background: var(--mark); }" in css
     original = re.search(r"\n\.original mark \{([^}]*)\}", css)
     assert original and "background: none;" in original[1]
     assert "text-decoration: underline var(--rule) var(--ink);" in original[1]
@@ -1153,7 +1168,7 @@ def test_the_screenshot_button_rings_only_for_keyboard_focus() -> None:
     """Plan 10.3: a mouse click on Add a screenshot shows no ring; Tab still does."""
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
-    assert ".file-button:has(:focus-visible) { outline: var(--ring) solid var(--focus);" in css
+    assert ".file-button:has(:focus-visible) { outline: var(--ring) solid var(--sage);" in css
     assert ".file-button:focus-within" not in css
 
 
@@ -1197,9 +1212,9 @@ def test_each_tag_colour_has_its_own_words_colour() -> None:
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
     for tone, front, back in (
-        ("mark", "on-mark", "mark"),
-        ("success", "on-ground", "success"),
-        ("neutral", "ink", "stone"),
+        ("mark", "button-ink", "mark"),
+        ("success", "button-ink", "success"),
+        ("neutral", "ink", "paper-sunk"),
     ):
         assert f".tag.{tone} {{ color: var(--{front}); background: var(--{back}); }}" in css
 
@@ -1311,10 +1326,9 @@ def test_the_verdict_comes_first_then_the_slips_then_the_rest(client: TestClient
     assert DEMO_NOTE in verdict
 
 
-def test_how_we_checked_rings_in_the_colour_of_its_ground() -> None:
-    """The browser's own ring is near black, which the green hides."""
+def test_how_we_checked_has_the_same_focus_ring_as_every_control() -> None:
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
-    ring = re.search(r"([^}]*)\{\s*outline: var\(--ring\) solid var\(--focus\);", css)
+    ring = re.search(r"([^}]*)\{\s*outline: var\(--ring\) solid var\(--sage\);", css)
 
     assert ring and "summary:focus-visible" in ring[1]
 
@@ -1339,7 +1353,7 @@ def test_every_link_that_offers_a_check_leads_to_the_form(client: TestClient) ->
     assert '<a href="/#check">Check an appeal</a>' in missing
 
 
-def test_the_result_page_sits_on_the_ground_and_is_not_the_end_of_the_story(
+def test_the_result_page_fills_the_screen_and_is_not_the_end_of_the_story(
     client: TestClient,
 ) -> None:
     """motion.js takes #flow in view as the story told, so a shared result must not carry it."""
@@ -1478,7 +1492,7 @@ def test_no_banned_word_in_any_preview(client: TestClient, code: VerdictCode) ->
         assert not BANNED.search(" ".join(v for values in tags.values() for v in values))
 
 
-def test_the_tab_shows_the_icon_and_the_ground_colour(client: TestClient) -> None:
+def test_the_tab_shows_the_icon_and_the_paper_colour(client: TestClient) -> None:
     """The page names its own icon, so the browser never asks for a missing /favicon.ico."""
     html = client.get("/").text
     icon = client.get("/static/icon.svg")
@@ -1486,4 +1500,4 @@ def test_the_tab_shows_the_icon_and_the_ground_colour(client: TestClient) -> Non
     assert '<link rel="icon" type="image/svg+xml" href="/static/icon.svg">' in html
     assert 'href="data:,"' not in html
     assert icon.status_code == 200 and icon.headers["content-type"].startswith("image/svg+xml")
-    assert head_tags(html)["theme-color"] == [_tokens()["ground"]]
+    assert head_tags(html)["theme-color"] == [_tokens()["paper"]]

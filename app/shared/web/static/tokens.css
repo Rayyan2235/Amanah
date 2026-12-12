@@ -1,23 +1,23 @@
-/* Amanah's tokens (E63): Kiln's scales with the colours of one real photo, a hand pump on grass. */
+/* Amanah's tokens (T5.9): Daybreak's light theme. --mark is Amanah's own, and only for the part of
+   an appeal that differs. */
 :root {
-  --ground: #2c3a22;
-  --on-ground: #fbfcf9;
-  --on-ground-soft: #d3dacb;
-  --paper: #eef1f2;
+  --paper: #f9faf7;
   --paper-raised: #ffffff;
-  --ink: #1b2417;
-  --ink-soft: #3b4635;
-  --ink-muted: #4c5646;
-  --stone: #c3cac5;
-  --hairline: #d6dad6;
-  --field-line: #7d8878;
-  --link: #1b2417;
-  /* Only for the part that differs. */
+  --paper-sunk: #eef1ed;
+  --ink: #171717;
+  --ink-soft: #444141;
+  --ink-muted: #646464;
+  --stone: #b4b8b4;
+  --hairline: #cfd3cf;
+  /* Daybreak's hairline is too faint for the edge of a field (3 to 1). */
+  --field-line: #868b86;
+  --sage: #334444;
   --mark: #a8381a;
-  --on-mark: #ffffff;
-  --success: #1f5c85;
-  --danger: #9b1c2e;
-  --shadow-sheet: 0 1px 0 rgb(27 36 23 / 0.12), 0 14px 30px -18px rgb(27 36 23 / 0.45);
+  --success: #2e6b3a;
+  --danger: #b3261e;
+  --button-bg: #171717;
+  --button-ink: #ffffff;
+  --shadow-float: 0 8px 30px rgb(23 23 23 / 0.08);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -25,12 +25,13 @@
   --space-4: 24px;
   --space-5: 40px;
   --space-6: 64px;
-  --radius-sm: 2px;
-  --radius-md: 4px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
   --dur-quick: 180ms;
   --dur-drift: 26s;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --font-body: Figtree, ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --font-sans: Geist, ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, Menlo, monospace;
 
   --line: 1px;
@@ -50,26 +51,25 @@
   --content: 1160px;
   --split-gap: clamp(40px, 7vw, 104px);
 }
-.headline { font-family: var(--font-body); font-size: 44px; line-height: 1; font-weight: 650; letter-spacing: -0.045em; text-wrap: balance; }
-.heading-1 { font-family: var(--font-body); font-size: 32px; line-height: 1.05; font-weight: 650; letter-spacing: -0.04em; text-wrap: balance; }
-.heading-2 { font-family: var(--font-body); font-size: 26px; line-height: 1.1; font-weight: 650; letter-spacing: -0.03em; text-wrap: balance; }
-.body-lg { font-family: var(--font-body); font-size: 17px; line-height: 1.5; font-weight: 400; letter-spacing: 0; }
-.body { font-family: var(--font-body); font-size: 17px; line-height: 1.55; font-weight: 400; letter-spacing: 0; }
-.small { font-family: var(--font-body); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0; }
-.fine { font-family: var(--font-body); font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: 0; }
-.label { font-family: var(--font-body); font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0; }
-.field-label, .status { font-family: var(--font-body); font-size: 17px; line-height: 1.55; font-weight: 650; letter-spacing: 0; }
+.headline { font-family: var(--font-serif); font-size: 44px; line-height: 1; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
+.heading-1 { font-family: var(--font-serif); font-size: 30px; line-height: 1.1; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
+.heading-2 { font-family: var(--font-serif); font-size: 27px; line-height: 1.15; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
+.body-lg { font-family: var(--font-sans); font-size: 18px; line-height: 1.5; font-weight: 400; letter-spacing: 0; }
+.body { font-family: var(--font-sans); font-size: 16px; line-height: 1.5; font-weight: 400; letter-spacing: 0; }
+.small { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0; }
+.fine { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: 0; }
+.label { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0; }
+.field-label, .status { font-family: var(--font-sans); font-size: 16px; line-height: 1.5; font-weight: 600; letter-spacing: 0; }
 .number { font-family: var(--font-mono); font-size: 20px; line-height: 1.2; font-weight: 500; letter-spacing: 0; }
-.brand { font-family: var(--font-body); font-size: 20px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; }
-.topnav { font-family: var(--font-body); font-size: 15px; line-height: 20px; font-weight: 500; letter-spacing: 0; }
+.brand { font-family: var(--font-sans); font-size: 20px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; }
+.topnav { font-family: var(--font-sans); font-size: 15px; line-height: 20px; font-weight: 500; letter-spacing: 0; }
 @media (min-width: 640px) {
   .headline { font-size: 64px; }
 }
 @media (min-width: 960px) {
   .headline { font-size: 84px; line-height: 0.98; }
   .heading-1 { font-size: 44px; line-height: 1.02; }
-  .body-lg { font-size: 20px; line-height: 1.45; }
   /* The card's headline is heading-2 on phones and heading-1 from here (plan 12.9). */
-  .card h1 { font-size: 44px; line-height: 1.02; letter-spacing: -0.04em; }
+  .card h1 { font-size: 44px; line-height: 1.02; }
   .card h1.long { font-size: 32px; line-height: 1.05; }
 }

@@ -5,7 +5,7 @@
     <p class="status"><span class="tag {{ card.tone }}">{{ w.label }}</span>{% if card.demo %} <span class="tag neutral">Made up example</span>{% endif %}</p>
     <h1 id="card-headline" class="heading-2{% if card.long %} long{% endif %}" tabindex="-1" autofocus>{{ w.headline }}</h1>
     <div class="give">
-      <a class="button light" href="{{ card.give_href }}" target="_blank" rel="noopener noreferrer">{{ w.give_label }}<span class="visually-hidden"> (opens in a new tab)</span></a>
+      <a class="button" href="{{ card.give_href }}" target="_blank" rel="noopener noreferrer">{{ w.give_label }}<span class="visually-hidden"> (opens in a new tab)</span></a>
       {# A web address stays in mono, so it can be compared by character; a campaign's name does not. #}
       <p class="small soft{% if " " not in w.give_subline %} payee{% endif %}">{{ w.give_subline }}</p>
     </div>
