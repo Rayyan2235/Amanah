@@ -4,12 +4,20 @@
 {% macro original(pieces) %}{{ slip("Water well for a village", "Fundraiser page", story.photo.src, told, pieces, original=True) }}{% endmacro %}
 {% set before = [(story.original, False)] %}
 <section class="story" aria-label="How one appeal changes">
+<template id="story-copy">{{ appeal(before) }}</template>
+<template id="story-appeal">{{ appeal(story.appeal_pieces) }}</template>
+<template id="story-original">{{ original(story.original_pieces) }}</template>
+<div class="stage">
+  <div class="plane" aria-hidden="true"></div>
   <div class="first">
     <div class="photo" aria-hidden="true"><img src="{{ story.photo.src }}" alt=""><p class="big">Amanah</p></div>
     <div class="strip">
       <h1 class="line" tabindex="-1">Before you give, check the appeal.</h1>
       <a class="button light" href="#check">Check an appeal</a>
-      <p class="fine credit">{{ story.photo.credit }}</p>
+      <div class="foot">
+        <p class="fine credit">{{ story.photo.credit }}</p>
+        <button class="switch link-button small" type="button" data-motion-switch><span class="to-play">Play the story</span><span class="to-stop">Stop the motion</span></button>
+      </div>
     </div>
   </div>
   <div class="chapter">
@@ -61,4 +69,5 @@
       <p class="small">Made up example</p>
     </div>
   </div>
+</div>
 </section>
