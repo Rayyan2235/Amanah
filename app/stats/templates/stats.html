@@ -3,20 +3,25 @@
 {% from "preview.html" import preview %}
 {# Fixed words, never the live counts: WhatsApp keeps a preview for days (plan 11.3). #}
 {% block meta %}{{ preview("Amanah: counts", "How many appeals Amanah has checked, and how many matched a verified fundraiser but pointed somewhere else to give.") }}{% endblock %}
+{% block main_class %} class="stats"{% endblock %}
 {% block main %}
-<div class="stats">
+  <div class="statement">
 {% if snapshot is none %}
-  <h1 class="heading-2">Counts are not available right now.</h1>
-  <p class="lede">Checking still works.</p>
+    <h1 class="heading-2">Counts are not available right now.</h1>
+    <p class="lede">Checking still works.</p>
 {% elif snapshot.counts.checks == 0 %}
-  <h1 class="heading-2">No appeals checked yet.</h1>
-  <p class="lede">Counts appear here after the first real check.</p>
+    <h1 class="heading-2">No appeals checked yet.</h1>
+    <p class="lede">Counts appear here after the first real check.</p>
 {% else %}
   {% set c = snapshot.counts %}
-  <h1 class="headline">{{ c.checks|number }} {{ "appeal" if c.checks == 1 else "appeals" }} checked.
-    <span class="heading-1 muted">{% if c.different_payee %}{{ c.different_payee|number }} matched a verified fundraiser but pointed somewhere else to give.{% else %}None so far matched a verified fundraiser with different payment details.{% endif %}</span></h1>
-  <section class="spec" aria-labelledby="counts-title">
-    <div class="spec-head">
+    <h1 class="headline">{{ c.checks|number }} {{ "appeal" if c.checks == 1 else "appeals" }} checked.
+      <span class="heading-1 muted">{% if c.different_payee %}{{ c.different_payee|number }} matched a verified fundraiser but pointed somewhere else to give.{% else %}None so far matched a verified fundraiser with different payment details.{% endif %}</span></h1>
+{% endif %}
+  </div>
+{% if snapshot and snapshot.counts.checks %}
+  {% set c = snapshot.counts %}
+  <section class="counts" aria-labelledby="counts-title">
+    <div class="counts-head">
       <h2 id="counts-title" class="heading-2">Counts</h2>
       <p class="label muted">As of {{ snapshot.read_at|clock }} UTC, {{ snapshot.read_at|day }}</p>
     </div>
@@ -31,13 +36,12 @@
         ("Checked on the web", c.web),
         ("Checked on WhatsApp", c.whatsapp),
       ] %}
-      <div><dt class="label">{{ label }}</dt>
-        <dd>{{ value|number }}</dd></div>
+      <div><dt>{{ label }}</dt>
+        <dd class="number">{{ value|number }}</dd></div>
       {% endfor %}
     </dl>
+    <p class="small muted">Counts start {{ c.since|day }}. Every check counts, so an appeal checked twice counts twice. Demo fundraisers and the example buttons are left out. We keep counts only: never the appeal, the photo or who sent it.</p>
   </section>
-  <p class="small muted">Counts start {{ c.since|day }}. Every check counts, so an appeal checked twice counts twice. Demo fundraisers and the example buttons are left out. We keep counts only: never the appeal, the photo or who sent it.</p>
 {% endif %}
   <a class="button" href="/">Check an appeal</a>
-</div>
 {% endblock %}

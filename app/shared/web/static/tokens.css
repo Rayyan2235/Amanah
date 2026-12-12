@@ -59,6 +59,7 @@
 .fine { font-family: var(--font-body); font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: 0; }
 .label { font-family: var(--font-body); font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0; }
 .field-label, .status { font-family: var(--font-body); font-size: 17px; line-height: 1.55; font-weight: 650; letter-spacing: 0; }
+.number { font-family: var(--font-mono); font-size: 20px; line-height: 1.2; font-weight: 500; letter-spacing: 0; }
 .brand { font-family: var(--font-body); font-size: 20px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; }
 .topnav { font-family: var(--font-body); font-size: 15px; line-height: 20px; font-weight: 500; letter-spacing: 0; }
 @media (min-width: 640px) {

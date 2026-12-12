@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from app.main import app as main_app
 from app.shared.config import get_settings
 from app.shared.db import DatabaseError
+from app.shared.web import STATIC_DIR
 from app.stats import routes
 from app.stats.counts import Counts, StatsCache
 
@@ -133,7 +134,7 @@ def test_the_datasheet_says_what_each_number_counts(monkeypatch: pytest.MonkeyPa
     html = page(monkeypatch, counts(1204, 17))
     text = text_of(html)
 
-    rows = re.findall(r'<dt class="label">([^<]*)</dt>\s*<dd>([^<]*)</dd>', html)
+    rows = re.findall(r'<dt>([^<]*)</dt>\s*<dd class="number">([^<]*)</dd>', html)
     assert rows == ROWS
     assert "Counts As of 14:05 UTC, 10 December 2026" in text
     assert (
@@ -142,6 +143,31 @@ def test_the_datasheet_says_what_each_number_counts(monkeypatch: pytest.MonkeyPa
         " never the appeal, the photo or who sent it." in text
     )
     assert html.count("Check an appeal") == 1
+
+
+def test_the_statement_comes_first_then_the_counts_their_note_and_the_way_back(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    html = page(monkeypatch, counts(1204, 17))
+    marks = ['<main class="stats">', "<h1", '<section class="counts"', "Counts start", "/main>"]
+    places = [html.index(mark) for mark in [*marks[:4], '<a class="button" href="/">', marks[4]]]
+
+    assert places == sorted(places)
+
+
+def test_the_counts_are_plain_rows_beside_the_statement_from_960_px() -> None:
+    """Plan 12.9: a hairline between rows, with no heavy rule and no dots."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
+    rows = [line for line in css.splitlines() if ".counts" in line]
+    wide = css[css.index("@media (min-width: 960px)") :]
+
+    assert rows and "var(--line) solid var(--hairline)" in "".join(rows)
+    assert "dotted" not in css and "var(--rule)" not in "".join(rows)
+    assert ".hero, .how, .stats { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);" in wide
+    # With no counts beside it, the button would move to the second column and fill it.
+    assert ".stats > .button { grid-column: 1; justify-self: start; }" in css
+    assert ".number { font-family: var(--font-mono); font-size: 20px;" in tokens
 
 
 def test_counts_unavailable_still_answers_with_a_way_back(monkeypatch: pytest.MonkeyPatch) -> None:
