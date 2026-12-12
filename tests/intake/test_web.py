@@ -507,9 +507,8 @@ PAPERS = ("paper", "paper-raised", "paper-sunk")
         *[(tone, paper, 4.5) for tone in ("mark", "danger", "sage") for paper in PAPERS],
         ("button-ink", "button-bg", 4.5),
         ("button-ink", "ink-soft", 4.5),
-        ("button-ink", "mark", 4.5),
-        ("button-ink", "success", 4.5),
-        ("ink", "stone", 4.5),
+        ("on-mark", "mark", 4.5),
+        ("success", "paper-sunk", 4.5),
         ("field-line", "paper-raised", 3),
         ("field-line", "paper", 3),
     ],
@@ -536,7 +535,6 @@ def test_nothing_of_the_old_look_is_left(path: Path) -> None:
     for gone in (
         "text-transform",
         "Fraunces",
-        "Figtree",
         "ground-soft",
         "--ground",
         "FIG.",
@@ -570,13 +568,22 @@ def test_the_footer_says_what_it_is_for(client: TestClient) -> None:
     assert "<p>Made for BuildGood Ramadan 2026.</p>" in footer
 
 
+def test_the_body_font_is_asked_for_before_the_styles(client: TestClient) -> None:
+    """Plan 13.9: Figtree stands in for Geist, so every reader sees the same page at once."""
+    html = client.get("/").text
+    font = "/static/fonts/figtree.woff2"
+    preload = f'<link rel="preload" href="{font}" as="font" type="font/woff2" crossorigin>'
+
+    assert html.index(preload) < html.index('rel="stylesheet"')
+    assert client.get(font).status_code == 200
+    assert client.get("/static/fonts/fraunces.woff2").status_code == 404
+
+
 def test_every_font_the_app_declares_is_its_own_file(client: TestClient) -> None:
-    """E48: no font comes from another host, and the old look's fonts are gone."""
+    """E48: no font comes from another host."""
     declared = re.findall(r'url\("([^"]+)"\)', client.get("/static/fonts.css").text)
 
     assert declared and all(client.get(font).status_code == 200 for font in declared)
-    for gone in ("fraunces", "figtree"):
-        assert client.get(f"/static/fonts/{gone}.woff2").status_code == 404
 
 
 def test_headlines_are_daybreak_s_serif_and_never_bold() -> None:
@@ -584,8 +591,8 @@ def test_headlines_are_daybreak_s_serif_and_never_bold() -> None:
     tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
 
     assert '--font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;' in tokens
-    for name in ("headline", "heading-1", "heading-2"):
-        rule = re.search(rf"^\.{name} \{{([^}}]*)\}}", tokens, re.MULTILINE)
+    for name in ("display-xl", "headline", "heading-1", "heading-2", "brand"):
+        rule = re.search(rf"^[^{{\n]*\.{name}\b[^{{\n]*\{{([^}}]*)\}}", tokens, re.MULTILINE)
         assert rule and "var(--font-serif)" in rule[1] and "font-weight: 400" in rule[1]
 
 
@@ -882,7 +889,7 @@ def test_only_the_appeals_difference_carries_the_mark_colour(client: TestClient)
 
     assert '<span class="tag differs">Different</span>' in html
     assert html.count('<div class="slip original">') == 1
-    assert ".payee mark, .differs { color: var(--button-ink); background: var(--mark); }" in css
+    assert ".payee mark, .differs { color: var(--on-mark); background: var(--mark); }" in css
     original = re.search(r"\n\.original mark \{([^}]*)\}", css)
     assert original and "background: none;" in original[1]
     assert "text-decoration: underline var(--rule) var(--ink);" in original[1]
@@ -1182,12 +1189,15 @@ TONE_OF = {
 
 
 @pytest.mark.parametrize("code", list(VerdictCode))
-def test_the_card_opens_with_its_label_as_a_tag(client: TestClient, code: VerdictCode) -> None:
-    """Plan 12.9: the label in words on the verdict's colour. No icon, no band, no white sheet."""
+def test_the_card_says_its_label_as_a_tag_under_the_verdict(
+    client: TestClient, code: VerdictCode
+) -> None:
+    """Plan 13.7: the label in words, between the headline and the give button, because nothing
+    small stands above a heading. No icon, no band, no white sheet."""
     shown = card(code)
     use(shown)
     html = client.post("/check", data={"text": "Please help"}, headers=HX).text
-    status = html[html.index('<p class="status">') : html.index('id="card-headline"')]
+    status = html[html.index('id="card-headline"') : html.index('class="give"')]
 
     assert f'<span class="tag {TONE_OF[code]}">{escape(shown.wording.label)}</span>' in status
     assert "Made up example" not in status
@@ -1205,16 +1215,16 @@ def test_a_long_headline_is_set_smaller_so_the_give_button_stays_on_the_screen(
         html = client.post("/check", data={"text": "Please help"}, headers=HX).text
         assert f'<h1 id="card-headline" class="{size}"' in html
 
-    assert ".card h1.long { font-size: 32px; line-height: 1.05; }" in tokens
+    assert ".card h1.long { font-size: 32px; line-height: 38px; }" in tokens
 
 
 def test_each_tag_colour_has_its_own_words_colour() -> None:
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
     for tone, front, back in (
-        ("mark", "button-ink", "mark"),
-        ("success", "button-ink", "success"),
-        ("neutral", "ink", "paper-sunk"),
+        ("mark", "on-mark", "mark"),
+        ("success", "success", "paper-sunk"),
+        ("neutral", "ink-soft", "paper-sunk"),
     ):
         assert f".tag.{tone} {{ color: var(--{front}); background: var(--{back}); }}" in css
 

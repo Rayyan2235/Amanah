@@ -2,8 +2,8 @@
 {% set w = card.w %}
 <div class="card" role="region" aria-labelledby="card-headline">
   <div class="verdict">
-    <p class="status"><span class="tag {{ card.tone }}">{{ w.label }}</span>{% if card.demo %} <span class="tag neutral">Made up example</span>{% endif %}</p>
     <h1 id="card-headline" class="heading-2{% if card.long %} long{% endif %}" tabindex="-1" autofocus>{{ w.headline }}</h1>
+    <p class="status"><span class="tag {{ card.tone }}">{{ w.label }}</span>{% if card.demo %} <span class="tag neutral">Made up example</span>{% endif %}</p>
     <div class="give">
       <a class="button" href="{{ card.give_href }}" target="_blank" rel="noopener noreferrer">{{ w.give_label }}<span class="visually-hidden"> (opens in a new tab)</span></a>
       {# A web address stays in mono, so it can be compared by character; a campaign's name does not. #}

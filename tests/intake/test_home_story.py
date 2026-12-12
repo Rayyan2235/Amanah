@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from app.intake.compare import payee_rows
 from app.intake.ratelimit import WebLimiter, web_limiter
@@ -31,7 +32,6 @@ WORDS_IN_ORDER = (
     "One line can change on the way.",
     "Same photo, same words, a different place to pay.",
     "We lay it beside the original.",
-    "Amanah says",
     "Now check yours.",
 )
 
@@ -153,7 +153,8 @@ async def test_the_story_ends_on_the_headline_the_copy_example_gets(
 def test_pictures_are_hidden_from_screen_readers_and_the_change_is_said_once(home: str) -> None:
     story = story_of(home)
 
-    assert len(re.findall(r'<div class="(?:photo|picture)[^"]*" aria-hidden="true">', story)) == 6
+    assert len(re.findall(r'<div class="picture[^"]*" aria-hidden="true">', story)) == 5
+    assert re.search(r'<img class="scene" src="/static/well-wide\.webp"[^>]* alt=""', story)
     assert f"The address it pays to changed from {ORIGINAL} to {APPEAL}." in story
 
 
@@ -310,16 +311,63 @@ def test_the_form_lands_below_the_bar_and_the_story_wraps_well() -> None:
 
     assert "#check { scroll-margin-top: var(--space-4); }" in css
     assert ".words > .body-lg { text-wrap: pretty; }" in css
-    # One edge for the big word and the strip under it.
+    # One edge for the hero, the chapters and the motion switch.
     edge = "max(var(--gutter), calc((100% - var(--content)) / 2))"
     assert f"padding-inline: {edge};" in css
-    assert f"left: {edge};" in css
+    assert f".first, .chapter, .foot {{ --gutter: var(--space-3); padding-inline: {edge}; }}" in css
 
 
 def test_the_picture_is_credited_in_the_opening_and_the_footer(home: str) -> None:
     credit = "Picture drawn for Amanah"
     footer = home[home.index("<footer") :]
 
-    assert f'<p class="fine credit">{credit}</p>' in story_of(home)
+    assert f'<p class="credit">{credit}</p>' in story_of(home)
     assert f"<p>{credit}</p>" in footer
     assert "stand in" not in home.lower()
+
+
+def test_every_chapter_s_picture_is_a_numbered_figure(home: str) -> None:
+    """Plan 13.6: what Amanah says is in the last caption, so no small label stands above it."""
+    captions = re.findall(r'<p class="figure">([^<]*)</p>', story_of(home))
+
+    made_up = [f"Fig. {number}. Made up example." for number in range(1, 5)]
+    assert captions == [*made_up, "Fig. 5. What Amanah says. Made up example."]
+
+
+# The hero at each window, and where the scene looks there, as story.css has it.
+@pytest.mark.parametrize(
+    ("width", "height", "look"),
+    [(360, 584, 0.74), (375, 756, 0.74), (768, 968, 0.7), (1280, 639, 0.7), (1920, 944, 0.7)],
+)
+def test_ink_reads_on_the_scene_under_the_headline_and_the_credit(
+    width: int, height: int, look: float
+) -> None:
+    """Plan 13.4: the words stand straight on the art, so 4.5 to 1 must hold at the darkest spot."""
+    with Image.open(STATIC_DIR / "well-wide.webp") as scene:
+        scale = max(width / scene.width, height / scene.height)
+        left, top = (scene.width * scale - width) * look, scene.height * scale - height
+        edge = max(16 if width < 640 else 40, (width - 1120) / 2)
+        places = {
+            "headline": (edge, 40, min(width - edge, edge + 760), 270),
+            "credit": (edge, height - 42, edge + 190, height - 18),
+        }
+        spots = {}
+        for name, (x1, y1, x2, y2) in places.items():
+            box = [(left + x1) / scale, (top + y1) / scale, (left + x2) / scale, (top + y2) / scale]
+            part = scene.convert("RGB").crop(
+                (round(box[0]), round(box[1]), round(box[2]), round(box[3]))
+            )
+            # Four pixels on the screen make one spot, about the width of a letter's stroke.
+            size = (round((x2 - x1) / 4), round((y2 - y1) / 4))
+            spots[name] = part.resize(size, Image.Resampling.BOX).tobytes()
+
+    ink = _light(bytes((0x17, 0x17, 0x17)))
+    for name, data in spots.items():
+        darkest = min(_light(data[i : i + 3]) for i in range(0, len(data), 3))
+        assert (darkest + 0.05) / (ink + 0.05) >= 4.5, name
+
+
+def _light(pixel: bytes) -> float:
+    parts = [v / 255 for v in pixel]
+    red, green, blue = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in parts)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue

@@ -3,12 +3,14 @@
 (() => {
   const { SLIP, getLayout, getFrame } = StoryFrame;
   const LOWEST = 520;
+  // story.css asks the same question. The stage's own width leaves the scrollbar out, so it cannot.
+  const WIDE = matchMedia("(min-width: 960px)");
   const root = document.documentElement;
   const story = document.querySelector(".story");
   if (!story) return;
+  const track = story.querySelector(".track");
   const stage = story.querySelector(".stage");
   const plane = story.querySelector(".plane");
-  const photo = story.querySelector(".photo img");
   const chapters = [...story.querySelectorAll(".chapter")];
   const bar = document.querySelector(".topbar");
   let layout = null;
@@ -33,13 +35,13 @@
     write(element, "visibility", opacity ? "visible" : "hidden");
   };
 
-  // One chapter of scroll. The stage itself stays for one window height more.
-  const chapterLength = () => (story.offsetHeight - stage.offsetHeight) / 5;
-  const start = () => story.getBoundingClientRect().top + scrollY - bar.offsetHeight;
-  const positionNow = () => (scrollY - start()) / chapterLength();
+  // One chapter of scroll. The stage itself stays for one window height more, and opens on 1.
+  const chapterLength = () => (track.offsetHeight - stage.offsetHeight) / 4;
+  const start = () => track.getBoundingClientRect().top + scrollY - bar.offsetHeight;
+  const positionNow = () => 1 + (scrollY - start()) / chapterLength();
 
   function build() {
-    const count = innerWidth < 960 ? 15 : 25;
+    const count = WIDE.matches ? 25 : 15;
     const copy = document.querySelector("#story-copy").content.firstElementChild;
     const appeal = document.querySelector("#story-appeal").content.firstElementChild;
     const original = document.querySelector("#story-original").content.firstElementChild;
@@ -59,23 +61,17 @@
   function measure() {
     const height = innerHeight - bar.offsetHeight;
     // From 960 the words stand beside the slips, and only chapter 2 needs the strip.
-    const stacked = innerWidth < 960 ? chapters : chapters.filter((chapter) => chapter.matches(".wide"));
+    const stacked = WIDE.matches ? chapters.filter((chapter) => chapter.matches(".wide")) : chapters;
     write(story, "--strip", "auto");
     const strip = Math.max(...stacked.map((chapter) => chapter.offsetHeight));
     write(story, "--strip", `${strip}px`);
-    const first = story.querySelector(".strip");
-    const opening = first.offsetHeight;
-    const edge = parseFloat(getComputedStyle(first).paddingLeft);
-    const ratio = photo.naturalWidth / photo.naturalHeight || 1.5;
-    layout = getLayout(stage.clientWidth, height, strip, { opening, ratio, edge });
-    write(story, "--opening-strip", `${opening}px`);
-    write(photo, "width", `${layout.photo.width}px`);
-    write(photo, "height", `${layout.photo.height}px`);
+    const edge = parseFloat(getComputedStyle(story.querySelector(".first")).paddingLeft);
+    layout = getLayout(stage.clientWidth, height, strip, { edge, wide: WIDE.matches });
     drawn = null;
   }
 
-  const place = ({ x, y, scale }) =>
-    `translate(${(x - SLIP.width / 2).toFixed(2)}px, ${(y - SLIP.height / 2).toFixed(2)}px) scale(${scale.toFixed(4)})`;
+  const place = ({ x, y, turn, scale }) =>
+    `translate(${(x - SLIP.width / 2).toFixed(2)}px, ${(y - SLIP.height / 2).toFixed(2)}px) scale(${scale.toFixed(4)}) rotate(${turn}deg)`;
 
   function draw() {
     waiting = 0;
@@ -86,18 +82,12 @@
     if (frame.position === drawn) return;
     drawn = frame.position;
     const { camera } = frame;
-    const { clip } = frame.photo;
-    write(plane, "transform", `translate(${camera.x.toFixed(2)}px, ${camera.y.toFixed(2)}px) scale(${camera.scale.toFixed(4)}) rotateX(${camera.tiltX.toFixed(2)}deg) rotateZ(${camera.tiltZ.toFixed(2)}deg)`);
+    write(plane, "transform", `translate(${camera.x.toFixed(2)}px, ${camera.y.toFixed(2)}px) scale(${camera.scale.toFixed(4)})`);
     [...frame.slips, frame.original].forEach((slip, i) => {
       show(slips[i], slip.opacity);
       if (slip.opacity) write(slips[i], "transform", place(slip));
     });
-    show(photo, frame.photo.opacity);
-    write(photo, "transform", `translate(${frame.photo.x.toFixed(2)}px, ${frame.photo.y.toFixed(2)}px) scale(${frame.photo.scale.toFixed(4)})`);
-    write(photo, "clip-path", `inset(${[clip.top, clip.right, clip.bottom, clip.left].map((side) => `${side.toFixed(2)}px`).join(" ")})`);
-    write(story, "--opening", frame.words[0].toFixed(3));
-    write(story, "--opening-shown", frame.words[0] ? "visible" : "hidden");
-    chapters.forEach((chapter, i) => write(chapter, "opacity", frame.words[i + 1].toFixed(3)));
+    chapters.forEach((chapter, i) => write(chapter, "opacity", frame.words[i].toFixed(3)));
     for (const { mark, before, after } of marks) {
       const changed = Math.round(frame.pay * Math.max(before.length, after.length));
       const text = after.slice(0, changed) + before.slice(changed);
@@ -130,7 +120,7 @@
       layout = null;
       written = new Map();
       plane.replaceChildren();
-      for (const element of [story, photo, ...chapters]) element.removeAttribute("style");
+      for (const element of [story, ...chapters]) element.removeAttribute("style");
       if (root.dataset.story !== "folded") returnToPlace();
     }
   }
@@ -139,7 +129,7 @@
   function returnToPlace() {
     const chapter = Math.round(at);
     if (at > 5) scrollBy({ top: story.getBoundingClientRect().bottom - below, behavior: "instant" });
-    else if (layout) scrollTo({ top: at > 0 ? start() + at * chapterLength() : scrollY, behavior: "instant" });
+    else if (layout) scrollTo({ top: at >= 1 ? start() + (at - 1) * chapterLength() : scrollY, behavior: "instant" });
     else if (chapter > 0) chapters[chapter - 1].scrollIntoView({ behavior: "instant" });
     else scrollTo({ top: 0, behavior: "instant" });
   }
@@ -161,21 +151,18 @@
   });
 
   let width = innerWidth;
+  let wide = WIDE.matches;
   addEventListener("resize", () => {
     // On a touch screen a new height alone is the address bar hiding.
     if (innerWidth === width && matchMedia("(pointer: coarse)").matches) return;
-    const crossed = width < 960 !== innerWidth < 960;
+    const crossed = wide !== WIDE.matches;
+    wide = WIDE.matches;
     width = innerWidth;
     settle();
     if (!layout) return;
     if (crossed) build();
     measure();
     returnToPlace();
-    draw();
-  });
-  photo.addEventListener("load", () => {
-    if (!layout) return;
-    measure();
     draw();
   });
   // The strip's height depends on the font.

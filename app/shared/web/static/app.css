@@ -1,6 +1,6 @@
 /* Amanah page. Tokens only: every colour, size, font and easing comes from tokens.css. */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; accent-color: var(--ink); }
 body {
   margin: 0;
   background: var(--paper);
@@ -22,6 +22,7 @@ h1, h2, p, ol, ul, blockquote { margin: 0; }
   gap: var(--space-3);
   height: var(--topbar);
   background: var(--paper);
+  border-bottom: var(--line) solid var(--hairline);
 }
 .topbar a { display: inline-flex; align-items: center; min-height: var(--touch); color: inherit; text-decoration: none; }
 .topnav, .ways-on, .footnav { display: flex; gap: var(--space-4); }
@@ -47,19 +48,8 @@ h1, h2, p, ol, ul, blockquote { margin: 0; }
 .lede { color: var(--ink-soft); }
 .muted { color: var(--ink-muted); }
 
-/* A sheet is white paper you act on: the form, then the result in its place. */
-.sheet {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  color: var(--ink);
-  background: var(--paper-raised);
-  border-radius: var(--radius-md);
-  border: var(--line) solid var(--hairline);
-  overflow: hidden;
-}
+/* The form's block. It has no box of its own: the text field is the one box on the page. */
+.sheet { position: relative; display: flex; flex-direction: column; gap: var(--space-3); }
 .check-form { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .field-label { margin-bottom: calc(-1 * var(--space-2)); }
 textarea {
@@ -68,7 +58,7 @@ textarea {
   padding: var(--space-2) var(--space-3);
   font: inherit;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--paper-raised);
   border: var(--line) solid var(--field-line);
   border-radius: var(--radius-sm);
   resize: vertical;
@@ -118,7 +108,7 @@ textarea::placeholder { color: var(--ink-muted); }
   min-height: var(--button);
   padding: var(--space-2) var(--button-pad);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
@@ -130,7 +120,7 @@ textarea::placeholder { color: var(--ink-muted); }
   transition: background-color var(--dur-quick) var(--ease-out);
 }
 .button:hover { background: var(--ink-soft); }
-.button:disabled { color: var(--ink-muted); background: var(--stone); cursor: default; }
+.button:disabled { color: var(--ink-muted); background: var(--paper-sunk); cursor: default; }
 /* The examples read as one sentence, and each stays big enough to tap (WCAG 2.5.8). */
 .example {
   min-height: var(--target-min);
@@ -157,7 +147,7 @@ textarea::placeholder { color: var(--ink-muted); }
   left: 0;
   width: 40%;
   height: var(--bar);
-  background: var(--sage);
+  background: var(--ink);
   animation: travel var(--dur-drift) linear infinite;
 }
 @keyframes travel { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
@@ -182,10 +172,10 @@ textarea::placeholder { color: var(--ink-muted); }
 .soft { color: var(--ink-soft); }
 /* The label's words always stand on the verdict's colour, so colour is never alone. */
 .status { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.tag { padding: 0 var(--space-2); border-radius: var(--radius-sm); }
-.tag.mark { color: var(--button-ink); background: var(--mark); }
-.tag.success { color: var(--button-ink); background: var(--success); }
-.tag.neutral { color: var(--ink); background: var(--paper-sunk); }
+.tag { padding: 0 var(--space-2); border-radius: var(--radius-xs); }
+.tag.mark { color: var(--on-mark); background: var(--mark); }
+.tag.success { color: var(--success); background: var(--paper-sunk); }
+.tag.neutral { color: var(--ink-soft); background: var(--paper-sunk); }
 /* Focus moves to the headline after a check for screen readers; it is not a control. */
 .card h1:focus, .card h1:focus-visible { outline: none; }
 
@@ -200,14 +190,12 @@ textarea::placeholder { color: var(--ink-muted); }
   -webkit-line-clamp: 4;
   line-clamp: 4;
   overflow: hidden;
-  padding-left: var(--space-2);
-  border-left: var(--quote-mark) solid var(--hairline);
   color: var(--ink-soft);
 }
 .payee { font-family: var(--font-mono); overflow-wrap: anywhere; }
 /* Plan 12.4: the mark colour sits only on what differs in the appeal. The original's characters
    carry an ink underline, and both are bold, so the difference never rests on colour alone. */
-.payee mark, .differs { color: var(--button-ink); background: var(--mark); }
+.payee mark, .differs { color: var(--on-mark); background: var(--mark); }
 .payee mark { font-weight: 700; }
 .original mark {
   color: inherit;
@@ -225,6 +213,7 @@ textarea::placeholder { color: var(--ink-muted); }
   padding: var(--slip-pad);
   color: var(--ink);
   background: var(--paper-raised);
+  border: var(--line) solid var(--hairline);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-float);
 }
@@ -279,7 +268,6 @@ textarea::placeholder { color: var(--ink-muted); }
   .ways-on { display: flex; }
   .footnav { display: none; }
   .column { padding-top: var(--space-5); }
-  .sheet { padding: var(--space-4); }
   .slips { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
   .composer-actions { flex-direction: row; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
   .composer-actions .button { flex: none; align-self: auto; }
@@ -316,7 +304,7 @@ textarea::placeholder { color: var(--ink-muted); }
   padding: var(--space-2) var(--space-3);
   font: inherit;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--paper-raised);
   border: var(--line) solid var(--field-line);
   border-radius: var(--radius-sm);
 }
@@ -326,12 +314,12 @@ textarea::placeholder { color: var(--ink-muted); }
   gap: var(--space-2);
   margin: 0;
   padding: var(--space-3);
-  border: var(--line) solid var(--stone);
+  border: var(--line) solid var(--hairline);
   border-radius: var(--radius-sm);
 }
 .vetter .tick { flex-direction: row; align-items: flex-start; gap: var(--space-2); }
 .vetter .tick input { flex: none; width: var(--target-min); height: var(--target-min); margin: 0; }
 .vetter .detail, .vetter .story { overflow-wrap: anywhere; }
 .vetter .story { white-space: pre-line; }
-.vetter .note { padding: var(--space-2) var(--space-3); border-left: var(--bar) solid var(--sage); }
+.vetter .note { padding: var(--space-2) var(--space-3); background: var(--paper-sunk); border-radius: var(--radius-sm); }
 .vetter .rows li { display: flex; flex-direction: column; gap: var(--space-1); }

@@ -1,14 +1,11 @@
 /* The home page's story (plan 12.7), and the bar that stays with it. Colours and spacing are the
    tokens; the story's own sizes are the custom properties on .story. */
 .story {
-  /* The height bound keeps the letters' tops inside the dark part of the gradient on a short window. */
-  --big: clamp(84px, min(23vw, 33svh), 400px);
-  --line-size: 26px;
-  --heading-size: 34px;
   --slip: 340px;
   --field-slip: max(56vw, 208px);
   --words: 470px;
   --tap: 44px;
+  isolation: isolate;
   overflow-x: clip;
 }
 html { scroll-padding-top: var(--topbar); }
@@ -22,42 +19,21 @@ html { scroll-padding-top: var(--topbar); }
 .unfold { display: none; }
 :root[data-story="folded"][data-motion] .unfold { display: inline; }
 
-/* The first screen: the photo, then a solid strip, so no words sit on the sky. */
-.first { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: calc(100svh - var(--topbar)); }
-.photo { position: relative; min-height: 0; overflow: hidden; }
-.photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 44% 50%; }
-.photo::after {
-  content: "";
-  position: absolute;
-  inset: 55% 0 0;
-  background: linear-gradient(to top, var(--paper), color-mix(in srgb, var(--paper) 80%, transparent) 75%, transparent);
-}
-.big {
-  position: absolute;
-  z-index: 1;
-  bottom: 0;
-  left: max(var(--gutter), calc((100% - var(--content)) / 2));
-  font-size: var(--big);
-  font-family: var(--font-serif);
-  font-weight: 400;
-  line-height: 0.86;
-  letter-spacing: -0.04em;
-}
-.strip, .chapter { --gutter: var(--space-3); padding-inline: max(var(--gutter), calc((100% - var(--content)) / 2)); }
-.photo { --gutter: var(--space-3); }
-/* It overlaps the photo by a line, or a scaled screen shows a hair of photo between the two. */
-.strip { position: relative; display: grid; gap: var(--space-3); margin-top: calc(-1 * var(--line)); padding-block: var(--space-3); background: var(--paper); }
-.line { font-family: var(--font-serif); font-size: var(--line-size); font-weight: 400; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+/* The first screen: the painted scene, with the words straight on its calm sky. */
+.first, .chapter, .foot { --gutter: var(--space-3); padding-inline: max(var(--gutter), calc((100% - var(--content)) / 2)); }
+.first { position: relative; display: flex; flex-direction: column; justify-content: space-between; height: calc(100svh - var(--topbar)); padding-block: var(--space-5) var(--space-2); }
+.scene { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 74% 100%; }
+.opening-words { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+.line { max-width: 9em; }
 .line:focus { outline: none; }
-.strip .button { align-self: auto; }
-.credit { color: var(--ink-soft); }
-.foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--tap); }
+.credit { display: flex; align-items: center; min-height: var(--tap); }
+/* The motion switch sits in the hero's corner, and on the stage it stays there as the page moves. */
+.foot { position: relative; z-index: 2; display: flex; justify-content: flex-end; height: var(--tap); margin-block: calc(-1 * (var(--tap) + var(--space-2))) var(--space-2); pointer-events: none; }
 
 /* On a phone the picture comes first, then the words. */
 .chapter { display: grid; gap: var(--space-4); padding-block: var(--space-5); }
-.story h2 { font-family: var(--font-serif); font-size: var(--heading-size); font-weight: 400; line-height: 1.04; letter-spacing: -0.02em; text-wrap: balance; }
 .words { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
-.words > .small:not(.addresses), .words .label { color: var(--ink-soft); }
+.words > .figure { color: var(--ink-muted); }
 .words > .body-lg { text-wrap: pretty; }
 .picture { min-width: 0; }
 .picture > .slip { max-width: var(--slip); }
@@ -67,22 +43,26 @@ html { scroll-padding-top: var(--topbar); }
    row is cut, so the words under it are on the same screen. */
 .field { display: grid; grid-template-columns: repeat(2, var(--field-slip)); justify-content: center; gap: var(--space-3); max-height: 60svh; margin-inline: calc(-1 * var(--space-5)); overflow-y: clip; }
 .field .slip:nth-child(n + 5) { display: none; }
+/* Sheets dropped on a table, each turned a little. */
+.field .slip:nth-child(3n + 1) { rotate: -3deg; }
+.field .slip:nth-child(3n + 2) { rotate: 2.5deg; }
+.field .slip:nth-child(3n) { rotate: -1.5deg; }
 .words dl { margin: 0; }
 .words dl div { display: flex; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); border-top: var(--line) solid var(--hairline); }
-.words dl div:first-child { border-top: 0; }
-.words dd { margin: 0; font-weight: 600; }
-.words .differs { padding: 0 var(--space-2); border-radius: var(--radius-sm); }
+.words dl div:first-child { border-top: var(--rule) solid var(--ink); }
+.words dd { margin: 0; font-weight: 500; }
+.words .differs { padding: 0 var(--space-2); border-radius: var(--radius-xs); }
 
 @media (min-width: 640px) {
-  .strip, .chapter, .photo { --gutter: var(--space-5); }
-  .strip { grid-template-columns: 1fr auto; align-items: center; }
+  .first, .chapter, .foot { --gutter: var(--space-5); }
+  .first { padding-top: var(--space-6); }
+  .scene { object-position: 70% 100%; }
   .addresses { display: none; }
   .pair { gap: var(--space-4); }
   .field { --field-slip: max(264px, 17vw); grid-template-columns: repeat(6, var(--field-slip)); max-height: none; overflow-y: visible; }
   .field .slip:nth-child(n + 5) { display: flex; }
 }
 @media (min-width: 960px) {
-  .story { --line-size: 34px; --heading-size: clamp(40px, 4.1vw, 60px); }
   .chapter { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; column-gap: var(--split-gap); min-height: 80svh; }
   .chapter:not(.wide) .picture { grid-area: 1 / 2; }
   .picture > .slip { margin-inline: auto; }
@@ -92,9 +72,13 @@ html { scroll-padding-top: var(--topbar); }
 }
 
 /* The moving stage (plan 12.8). story.js sets data-stage and writes the transforms, the opacities
-   and the last four custom properties. */
+   and the strip's height. */
 .plane { display: none; }
-.switch { display: none; align-items: center; flex: none; min-height: var(--tap); }
+/* Solid, because the scene and the moving slips pass under it. */
+.switch { pointer-events: auto; display: none; align-items: center; padding-inline: var(--space-3); background: var(--paper-raised); border: var(--line) solid var(--hairline); border-radius: var(--radius-sm); text-decoration: none; }
+.switch:hover { background: var(--paper-sunk); }
+/* Inside its plate, because the sand around it is too dark for the ring. */
+.switch:focus-visible { outline-offset: calc(-2 * var(--ring)); }
 :root[data-motion] .switch { display: inline-flex; }
 :root[data-motion="on"] .switch .to-play, :root:not([data-motion="on"]) .switch .to-stop { display: none; }
 /* Too low for the stage, such as a phone on its side: the still story, so nothing to switch. */
@@ -104,32 +88,17 @@ html { scroll-padding-top: var(--topbar); }
   --chapter: 90svh;
   --slip-height: 412px;
   --slip-photo: 240px;
-  --opening: 1;
-  --opening-shown: visible;
-  --opening-strip: auto;
   --strip: auto;
-  height: calc(100svh - var(--topbar) + 5 * var(--chapter));
 }
+[data-stage] .track { height: calc(100svh - var(--topbar) + 4 * var(--chapter)); }
+[data-stage] .foot { position: sticky; top: calc(100svh - var(--tap) - var(--space-2)); }
 [data-stage] .stage { position: sticky; top: var(--topbar); height: calc(100svh - var(--topbar)); overflow: clip; }
-[data-stage] .first { display: block; height: auto; }
 [data-stage] .picture { display: none; }
 [data-stage] .plane { display: block; position: absolute; inset: 0 auto auto 0; width: 0; height: 0; }
 [data-stage] .plane .slip { position: absolute; top: 0; left: 0; width: var(--slip); height: var(--slip-height); }
 [data-stage] .plane .slip img { height: var(--slip-photo); }
 /* The pay line before it changes: the same characters, with no mark on them yet. */
 .plane .slip .same { color: inherit; background: none; font-weight: inherit; }
-
-[data-stage] .photo { position: absolute; inset: 0 0 var(--opening-strip); overflow: visible; pointer-events: none; }
-[data-stage] .photo img { position: absolute; top: 0; left: 0; max-width: none; object-fit: fill; transform-origin: 0 0; }
-[data-stage] .photo::after, [data-stage] .big { opacity: var(--opening); }
-[data-stage] .strip { position: absolute; inset: auto 0 0; z-index: 2; background: none; pointer-events: none; }
-[data-stage] .strip::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--paper); opacity: var(--opening); }
-[data-stage] :is(.line, .strip .button, .credit) { opacity: var(--opening); visibility: var(--opening-shown); }
-[data-stage] :is(.strip .button, .switch) { pointer-events: auto; }
-/* Still read by a screen reader once it is gone; a link nobody sees must not take focus. */
-[data-stage] .line { visibility: visible; }
-/* Slips pass under the switch, so it keeps the paper behind it. "Made up example" shares its row. */
-[data-stage] .switch { background: var(--paper); }
 
 [data-stage] .chapter { position: absolute; inset: auto 0 0; z-index: 1; display: block; height: var(--strip); min-height: 0; padding-block: var(--space-2) calc(var(--space-4) + var(--space-1)); pointer-events: none; }
 [data-stage] .wide { background: var(--paper); }
