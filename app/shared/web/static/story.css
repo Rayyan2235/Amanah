@@ -15,6 +15,7 @@
 }
 .story, .story .button { --focus: var(--on-ground); }
 html { scroll-padding-top: var(--topbar); }
+#check { scroll-margin-top: var(--space-4); }
 .topbar { position: sticky; top: 0; z-index: 1; }
 
 /* One visible h1 in each state: the story's line, or the folded form block's own headline. */
@@ -38,8 +39,7 @@ html { scroll-padding-top: var(--topbar); }
   position: absolute;
   z-index: 1;
   bottom: 0;
-  left: 0;
-  margin-left: calc(var(--gutter) - 0.05em);
+  left: max(var(--gutter), calc((100% - var(--content)) / 2));
   font-size: var(--big);
   font-weight: 700;
   line-height: 0.86;
@@ -60,6 +60,7 @@ html { scroll-padding-top: var(--topbar); }
 .story h2 { font-size: var(--heading-size); font-weight: 650; line-height: 1.04; letter-spacing: -0.04em; text-wrap: balance; }
 .words { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .words > .small:not(.addresses), .words .label { color: var(--on-ground-soft); }
+.words > .body-lg { text-wrap: pretty; }
 .picture { min-width: 0; }
 .picture > .slip { max-width: var(--slip); }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }

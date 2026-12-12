@@ -35,7 +35,15 @@
   const seen = () => write(STORY, "seen");
   document.addEventListener("submit", seen);
   document.addEventListener("click", (event) => {
-    if (event.target.closest('a[href="#check"]')) seen();
+    if (event.target.closest('a[href$="#check"]')) {
+      seen();
+      // A card has taken the form's place, so the form is a new page away. A click that opens
+      // another tab gets there by itself.
+      if (!document.querySelector("#check") && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        event.preventDefault();
+        location.assign("/");
+      }
+    }
     if (event.target.closest("[data-motion-switch]")) {
       write(MOTION, root.dataset.motion === "on" ? "off" : "on");
       setMotion();

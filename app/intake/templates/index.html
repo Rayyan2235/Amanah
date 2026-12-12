@@ -5,7 +5,7 @@
 {% block styles %}<link rel="stylesheet" href="/static/story.css">{% endblock %}
 {% block scripts %}{% if story %}<script src="/static/story-frame.js" defer></script>
   <script src="/static/story.js" defer></script>{% endif %}{% endblock %}
-{% block bar %}<a class="to-check" href="#check">Check an appeal</a>{% endblock %}
+{% block bar %}<a class="to-check" href="/#check">Check an appeal</a>{% endblock %}
 {% block credit %}{% if story %}<p>{{ story.photo.credit }}</p>{% endif %}{% endblock %}
 {% block main_class %}{% endblock %}
 {% block main %}

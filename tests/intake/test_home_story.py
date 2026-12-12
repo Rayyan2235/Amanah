@@ -187,7 +187,7 @@ def test_only_the_home_page_tells_the_story(client: TestClient) -> None:
 
 
 def test_the_bar_on_the_home_page_leads_to_the_form(client: TestClient, home: str) -> None:
-    link = '<a class="to-check" href="#check">Check an appeal</a>'
+    link = '<a class="to-check" href="/#check">Check an appeal</a>'
 
     assert link in home[home.index("<header") : home.index("</header>")]
     assert link not in client.get("/stats").text
@@ -281,3 +281,36 @@ def test_the_moving_story_starts_only_from_the_script() -> None:
     hiding = [rule for rule in rules if ".chapter" in rule or ".picture" in rule]
     assert hiding
     assert all("[data-stage]" in rule for rule in hiding)
+
+
+def test_only_the_form_is_called_check(client: TestClient, home: str) -> None:
+    """The bar's link leads to id="check". A result that took the name kept the link on itself."""
+    result = client.post("/check", data={"example": "copy"})
+    swapped = client.post("/check", data={"example": "copy"}, headers={"HX-Request": "true"})
+
+    assert home.count('id="check"') == 1 and '<form id="check"' in home
+    for html in (result.text, swapped.text):
+        assert 'id="card-headline"' in html
+        assert 'id="check"' not in html
+    assert 'href="/#check"' in result.text
+
+
+def test_check_an_appeal_loads_the_home_page_when_a_card_took_the_form() -> None:
+    """Without this the link changes only the address, since no form is there to scroll to."""
+    script = MOTION.read_text(encoding="utf-8")
+    start = script.index("""closest('a[href$="#check"]')""")
+    link = script[start : script.index("[data-unfold]", start)]
+
+    assert 'if (!document.querySelector("#check")' in link
+    assert 'location.assign("/")' in link
+
+
+def test_the_form_lands_below_the_bar_and_the_story_wraps_well() -> None:
+    css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
+
+    assert "#check { scroll-margin-top: var(--space-4); }" in css
+    assert ".words > .body-lg { text-wrap: pretty; }" in css
+    # One edge for the big word and the strip under it.
+    edge = "max(var(--gutter), calc((100% - var(--content)) / 2))"
+    assert f"padding-inline: {edge};" in css
+    assert f"left: {edge};" in css
