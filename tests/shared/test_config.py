@@ -37,6 +37,23 @@ def test_require_returns_the_value_from_the_environment(monkeypatch: pytest.Monk
     assert EnvOnlySettings().require("admin_token") == "token-123"
 
 
+@pytest.mark.parametrize(
+    ("own", "replit", "address"),
+    [
+        ("", "", ""),
+        ("", "one.amanah.example,two.amanah.example", "https://one.amanah.example"),
+        ("https://amanah.example", "one.amanah.example", "https://amanah.example"),
+    ],
+)
+def test_the_public_address_comes_from_replit_unless_it_is_set(
+    monkeypatch: pytest.MonkeyPatch, own: str, replit: str, address: str
+) -> None:
+    monkeypatch.setenv("PUBLIC_BASE_URL", own)
+    monkeypatch.setenv("REPLIT_DOMAINS", replit)
+
+    assert EnvOnlySettings().public_base_url == address
+
+
 @pytest.mark.usefixtures("no_secrets")
 def test_secrets_stay_out_of_repr(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TWILIO_AUTH_TOKEN", "very-secret")

@@ -44,6 +44,10 @@
         location.assign("/");
       }
     }
+    if (event.target.closest("[data-motion-switch]")) {
+      write(MOTION, root.dataset.motion === "on" ? "off" : "on");
+      setMotion();
+    }
     if (!event.target.closest("[data-unfold]")) return;
     delete root.dataset.story;
     scrollTo(0, 0);
