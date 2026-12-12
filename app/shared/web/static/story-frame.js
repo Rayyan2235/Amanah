@@ -7,7 +7,7 @@ const StoryFrame = (() => {
   const GAP = 24;
   // Where the photo looks, as story.css has it: object-position 44% 50%.
   const LOOK = { x: 0.44, y: 0.5 };
-  const FIELD = { tiltX: 52, tiltZ: -30, scale: 0.5 };
+  const FIELD = { tiltX: 52, tiltZ: -30 };
   const FLAT = { tiltX: 0, tiltZ: 0 };
 
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -70,11 +70,15 @@ const StoryFrame = (() => {
     const open = { x: width / 2, y: (height - strip) / 2 };
 
     const near = { ...middle, ...FLAT, scale: one };
-    const far = { ...open, ...FIELD, scale: one * FIELD.scale };
+    // Half the size, or a little more when the copies would not fill a large stage.
+    const pitch = { x: SLIP.width + GAP, y: SLIP.height + GAP };
+    const count = wide ? 25 : 15;
+    const tile = pitch.x * pitch.y * Math.cos((FIELD.tiltX * Math.PI) / 180);
+    const full = Math.sqrt((1.4 * width * (height - strip)) / (count * tile));
+    const far = { ...open, ...FIELD, scale: clamp(full, 0.5 * one, 0.75 * one) };
     const pair = { ...middle, ...FLAT, scale: two };
 
     // The copies: the places in the plane that fill the open stage best, the middle one first.
-    const pitch = { x: SLIP.width + GAP, y: SLIP.height + GAP };
     const places = [];
     for (let column = -6; column <= 6; column++) {
       for (let row = -6; row <= 6; row++) {
@@ -89,7 +93,7 @@ const StoryFrame = (() => {
     }
     places.sort((a, b) => a.off - b.off);
     const layout = { width, height, words, near, far, pair, pairX: (SLIP.width + GAP / two) / 2 };
-    const copies = places.slice(0, wide ? 25 : 15).map(({ x, y, ring }) => {
+    const copies = places.slice(0, count).map(({ x, y, ring }) => {
       const start = 1.12 + 0.07 * ring;
       // A copy whose place is still under the first words waits until they are gone.
       for (let position = WORDS[1].out[1]; position > start; position -= 0.02) {

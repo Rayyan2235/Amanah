@@ -244,3 +244,40 @@ def test_a_swapped_in_check_folds_the_story_and_shows_its_top() -> None:
 
     assert 'document.documentElement.dataset.story = "folded"' in swap
     assert "scrollTo(0, 0)" in swap
+
+
+def test_the_switch_names_both_ways_and_needs_the_script(home: str) -> None:
+    """Plan 12.8: a real button in the story, shown only once motion.js has run."""
+    switch = re.search(r"<button[^>]*data-motion-switch[^>]*>(.*?)</button>", story_of(home))
+    css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
+
+    assert switch
+    assert 'type="button"' in switch[0]
+    assert words(switch[1].replace("</span>", "</span> ")) == "Play the story Stop the motion"
+    assert ".switch { display: none;" in css
+    assert ":root[data-motion] .switch { display: inline-flex; }" in css
+
+
+def test_the_stage_is_cut_from_the_same_slips(home: str) -> None:
+    """The script copies these, so the moving story cannot show another address."""
+    found = re.findall(r'<template id="story-(\w+)">(.*?)</template>', home, re.DOTALL)
+    appeal, original = payee_rows(APPEAL, ORIGINAL)
+
+    assert [name for name, _ in found] == ["copy", "appeal", "original"]
+    pay = [slips(html)[0] for _, html in found]
+    assert pay[0] == ORIGINAL
+    assert marked(pay[1], appeal)
+    assert marked(pay[2], original)
+    # story.js swaps these one for one, so each changed part needs the part it replaces.
+    assert pay[1].count("<mark>") == pay[2].count("<mark>") > 0
+
+
+def test_the_moving_story_starts_only_from_the_script() -> None:
+    """With story.js blocked, every stage rule stays off and the still story shows."""
+    css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
+    stage = css[css.index("/* The moving stage") :]
+    rules = re.findall(r"^\s*([^@{}/*\s][^{}]*?) \{", stage, re.MULTILINE)
+
+    hiding = [rule for rule in rules if ".chapter" in rule or ".picture" in rule]
+    assert hiding
+    assert all("[data-stage]" in rule for rule in hiding)

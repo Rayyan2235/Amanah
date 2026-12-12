@@ -786,11 +786,17 @@ def test_the_share_text_is_plain() -> None:
 
 
 def test_the_page_loads_only_its_own_scripts(client: TestClient) -> None:
-    """Plan 9.1 and 12.7: htmx and two small scripts of our own, all served by the app."""
+    """Plan 9.1, 12.7 and 12.8: htmx and our own small scripts, all served by the app."""
     html = client.get("/").text
 
     sources = re.findall(r'<script src="([^"]+)"', html)
-    assert sources == ["/static/motion.js", "/static/htmx.min.js", "/static/app.js"]
+    assert sources == [
+        "/static/motion.js",
+        "/static/htmx.min.js",
+        "/static/app.js",
+        "/static/story-frame.js",
+        "/static/story.js",
+    ]
     assert all(client.get(source).status_code == 200 for source in sources)
 
 

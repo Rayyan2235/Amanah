@@ -12,16 +12,16 @@ const { SLIP, getLayout, getFrame } = new Function(
 
 const SEEN = 0.05;
 const STEPS = Array.from({ length: 501 }, (_, step) => step / 100);
-// Width and height of the stage, the strip's height, the opening strip's height.
+// Width and height of the stage, then the words' strip and the opening's strip as measured in Chrome.
 const STAGES = [
-  [1440, 844, 190, 120],
-  [1280, 639, 190, 120],
-  [1024, 712, 190, 120],
-  [768, 968, 300, 120],
-  [390, 788, 330, 160],
-  [375, 756, 330, 160],
-  [375, 634, 330, 160],
-  [360, 584, 330, 160],
+  [1440, 844, 191, 140],
+  [1280, 639, 191, 140],
+  [1024, 712, 191, 140],
+  [768, 968, 341, 140],
+  [390, 788, 341, 213],
+  [375, 756, 341, 213],
+  [375, 634, 341, 213],
+  [360, 584, 341, 213],
 ];
 const each = (check) => {
   for (const [width, height, strip, opening] of STAGES) {

@@ -2,12 +2,13 @@
    tokens; the story's own sizes are the custom properties on .story. */
 .story {
   /* The height bound keeps the letters' tops inside the dark part of the gradient on a short window. */
-  --big: clamp(84px, min(23vw, 35svh), 400px);
+  --big: clamp(84px, min(23vw, 33svh), 400px);
   --line-size: 26px;
   --heading-size: 34px;
   --slip: 340px;
   --field-slip: max(56vw, 208px);
   --words: 470px;
+  --tap: 44px;
   color: var(--on-ground);
   background: var(--ground);
   overflow-x: clip;
@@ -52,6 +53,7 @@ html { scroll-padding-top: var(--topbar); }
 .line:focus { outline: none; }
 .strip .button { align-self: auto; }
 .credit { color: var(--on-ground-soft); }
+.foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--tap); }
 
 /* On a phone the picture comes first, then the words. */
 .chapter { display: grid; gap: var(--space-4); padding-block: var(--space-5); }
@@ -88,4 +90,53 @@ html { scroll-padding-top: var(--topbar); }
   .wide { grid-template-columns: minmax(0, 1fr); align-content: center; row-gap: var(--space-5); }
   .words { max-width: var(--words); }
   .wide .words { max-width: none; }
+}
+
+/* The moving stage (plan 12.8). story.js sets data-stage and writes the transforms, the opacities
+   and the last four custom properties. */
+.plane { display: none; }
+.switch { display: none; align-items: center; flex: none; min-height: var(--tap); color: var(--on-ground); }
+:root[data-motion] .switch { display: inline-flex; }
+:root[data-motion="on"] .switch .to-play, :root:not([data-motion="on"]) .switch .to-stop { display: none; }
+/* Too low for the stage, such as a phone on its side: the still story, so nothing to switch. */
+@media (max-height: 575px) { :root[data-motion] .switch { display: none; } }
+
+.story[data-stage] {
+  --chapter: 90svh;
+  --slip-height: 412px;
+  --slip-photo: 240px;
+  --opening: 1;
+  --opening-shown: visible;
+  --opening-strip: auto;
+  --strip: auto;
+  height: calc(100svh - var(--topbar) + 5 * var(--chapter));
+}
+[data-stage] .stage { position: sticky; top: var(--topbar); height: calc(100svh - var(--topbar)); overflow: clip; }
+[data-stage] .first { display: block; height: auto; }
+[data-stage] .picture { display: none; }
+[data-stage] .plane { display: block; position: absolute; inset: 0 auto auto 0; width: 0; height: 0; }
+[data-stage] .plane .slip { position: absolute; top: 0; left: 0; width: var(--slip); height: var(--slip-height); }
+[data-stage] .plane .slip img { height: var(--slip-photo); }
+/* The pay line before it changes: the same characters, with no mark on them yet. */
+.plane .slip .same { color: inherit; background: none; font-weight: inherit; }
+
+[data-stage] .photo { position: absolute; inset: 0 0 var(--opening-strip); overflow: visible; pointer-events: none; }
+[data-stage] .photo img { position: absolute; top: 0; left: 0; max-width: none; object-fit: fill; transform-origin: 0 0; }
+[data-stage] .photo::after, [data-stage] .big { opacity: var(--opening); }
+[data-stage] .strip { position: absolute; inset: auto 0 0; z-index: 2; background: none; pointer-events: none; }
+[data-stage] .strip::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ground); opacity: var(--opening); }
+[data-stage] :is(.line, .strip .button, .credit) { opacity: var(--opening); visibility: var(--opening-shown); }
+[data-stage] :is(.strip .button, .switch) { pointer-events: auto; }
+/* Still read by a screen reader once it is gone; a link nobody sees must not take focus. */
+[data-stage] .line { visibility: visible; }
+/* Slips pass under the switch, so it keeps its own ground. "Made up example" shares its row. */
+[data-stage] .switch { background: var(--ground); }
+
+[data-stage] .chapter { position: absolute; inset: auto 0 0; z-index: 1; display: block; height: var(--strip); min-height: 0; padding-block: var(--space-2) calc(var(--space-4) + var(--space-1)); pointer-events: none; }
+[data-stage] .wide { background: var(--ground); }
+[data-stage] .wide .words { padding-bottom: 0; }
+@media (min-width: 960px) {
+  .story[data-stage] { --chapter: 110svh; }
+  [data-stage] .chapter:not(.wide) { inset: 0 auto 0 6%; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; width: min(var(--words), 37%); height: auto; padding: 0; }
+  [data-stage] .wide { padding-top: var(--space-4); }
 }
