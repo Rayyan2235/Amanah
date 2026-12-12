@@ -163,6 +163,20 @@ test("the slips of chapters 1, 3, 4 and 5 are whole on the stage", () => {
   });
 });
 
+test("beside the words the slips end at the page's right edge", () => {
+  each((layout, size, width, height, edge) => {
+    if (width < 960) return;
+    for (const position of [1, 3, 4, 5]) {
+      const frame = getFrame(position, layout);
+      for (const slip of visible(frame)) {
+        const place = box(slip, frame.camera);
+        assert.ok(place.left > layout.words.x + layout.words.width, `${size} at ${position}`);
+        assert.ok(place.right <= width - edge, `${size} at ${position}`);
+      }
+    }
+  });
+});
+
 test("the copies leave for good", () => {
   each((layout, size) => {
     for (const position of STEPS) {

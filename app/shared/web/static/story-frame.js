@@ -59,10 +59,10 @@ const StoryFrame = (() => {
     const words = wide
       ? { x: edge, y: 0, width: Math.min(470, 0.37 * width), height }
       : { x: 0, y: height - strip, width, height: strip };
-    // The room slips keep to, beside the words or above them.
+    // The room slips keep to: beside the words up to the page's right edge, or above them.
     const left = wide ? words.x + words.width + 48 : 16;
     const room = wide
-      ? { x: left, y: GAP, width: width - 56 - left, height: height - GAP - foot }
+      ? { x: left, y: GAP, width: width - Math.max(56, edge) - left, height: height - GAP - foot }
       : { x: left, y: 16, width: width - 2 * left, height: height - strip - 2 * 16 };
     const middle = { x: room.x + room.width / 2, y: room.y + room.height / 2 };
     const one = Math.min(1, room.width / SLIP.width, room.height / SLIP.height);
