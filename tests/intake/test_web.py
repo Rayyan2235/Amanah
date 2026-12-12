@@ -1322,6 +1322,17 @@ def test_from_960_px_only_a_card_with_slips_has_two_columns() -> None:
     assert not re.search(r"^\s*\.card \{", wide, re.MULTILINE)
 
 
+def test_every_link_that_offers_a_check_leads_to_the_form(client: TestClient) -> None:
+    """A shared result is often a first visit, and "/" alone would open on the story."""
+    use(card(VerdictCode.VERIFIED_MATCH))
+    fresh = client.post("/check", data={"text": "Please help"}, headers=HX).text
+    saved = client.get(f"/result/{PUBLIC}").text
+    missing = client.get("/result/" + "x" * 16).text
+
+    assert all('<a href="/#check">Check another appeal</a>' in html for html in (fresh, saved))
+    assert '<a href="/#check">Check an appeal</a>' in missing
+
+
 def test_the_result_page_sits_on_the_ground_and_is_not_the_end_of_the_story(
     client: TestClient,
 ) -> None:

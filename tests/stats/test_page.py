@@ -96,7 +96,7 @@ def test_3_at_zero_the_empty_state_replaces_the_statement_and_datasheet(
     assert "No appeals checked yet. Counts appear here after the first real check." in text
     assert "Checks run" not in text and "appeals checked." not in text
     assert html.count("Check an appeal") == 1
-    assert re.search(r'<a class="button" href="/">Check an appeal</a>', html)
+    assert re.search(r'<a class="button" href="/#check">Check an appeal</a>', html)
     assert "<svg" not in html and "<img" not in html
 
 
@@ -150,7 +150,9 @@ def test_the_statement_comes_first_then_the_counts_their_note_and_the_way_back(
 ) -> None:
     html = page(monkeypatch, counts(1204, 17))
     marks = ['<main class="stats">', "<h1", '<section class="counts"', "Counts start", "/main>"]
-    places = [html.index(mark) for mark in [*marks[:4], '<a class="button" href="/">', marks[4]]]
+    places = [
+        html.index(mark) for mark in [*marks[:4], '<a class="button" href="/#check">', marks[4]]
+    ]
 
     assert places == sorted(places)
 

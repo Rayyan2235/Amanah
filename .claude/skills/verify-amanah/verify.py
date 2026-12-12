@@ -526,7 +526,7 @@ def stats(run_id: str) -> int:
     steps.append(
         {
             "step": "/stats links back to the check",
-            "passed": '<a class="button" href="/">Check an appeal' in page,
+            "passed": '<a class="button" href="/#check">Check an appeal' in page,
         }
     )
 

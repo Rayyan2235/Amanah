@@ -53,7 +53,7 @@
     </div>
     {% endif %}
     <p class="small soft">{{ w.footer }}</p>
-    <p class="small ways"><a href="/">Check another appeal</a>{% if card.id %}<a href="/result/{{ card.id }}">Link to this result</a>
+    <p class="small ways"><a href="/#check">Check another appeal</a>{% if card.id %}<a href="/result/{{ card.id }}">Link to this result</a>
       <button class="link-button" type="button" data-copy="{{ card.share_url }}" data-copied="Copied" data-failed="Could not copy. Use Link to this result." hidden>Copy link</button><span class="soft" data-copy-note hidden></span>
       <a href="{{ card.whatsapp_href }}" target="_blank" rel="noopener noreferrer">Share on WhatsApp<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}</p>
     {% if card.id %}<p class="visually-hidden" role="status" data-copy-status></p>{% endif %}
