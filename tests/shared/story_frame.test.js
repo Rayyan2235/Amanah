@@ -187,3 +187,10 @@ test("a copy keeps its own place", () => {
     }
   });
 });
+
+test("the pay line changes in one turn of the wheel and is done at chapter 3", () => {
+  each((layout, size) => {
+    assert.equal(getFrame(2.88, layout).pay, 0, size);
+    assert.equal(getFrame(3, layout).pay, 1, size);
+  });
+});

@@ -195,7 +195,7 @@ const StoryFrame = (() => {
         opacity: ease(position, 3.42, 3.84),
       },
       // How much of the pay line has changed.
-      pay: part(position, 2.92, 3.26),
+      pay: part(position, 2.88, 3),
       words: WORDS.map(
         (chapter) =>
           (chapter.in ? ease(position, ...chapter.in) : 1) *
