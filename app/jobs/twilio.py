@@ -95,6 +95,10 @@ class RestTwilio:
     async def delete_message(self, message_sid: str) -> None:
         await self._call("DELETE", f"/Messages/{message_sid}.json")
 
+    async def check_account(self) -> None:
+        """Raises TwilioError unless Twilio accepts the account SID and token. Sends nothing."""
+        await self._call("GET", ".json")
+
     async def _call(self, method: str, path: str, **kwargs: Any) -> None:
         sent = await settle(
             self._client.request(method, self._api + path, auth=self._auth, **kwargs)

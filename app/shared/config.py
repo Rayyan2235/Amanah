@@ -1,9 +1,9 @@
 import re
 from functools import cache
 from pathlib import Path
-from typing import Literal, get_args
+from typing import Any, Literal, get_args
 
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SecretName = Literal[
@@ -11,7 +11,6 @@ SecretName = Literal[
     "twilio_auth_token",
     "twilio_whatsapp_from",
     "llm_api_key",
-    "charity_commission_key",
     "admin_token",
     "database_url",
     "sender_hash_salt",
@@ -45,7 +44,6 @@ class Settings(BaseSettings):
     twilio_auth_token: SecretStr = SecretStr("")
     twilio_whatsapp_from: SecretStr = SecretStr("")
     llm_api_key: SecretStr = SecretStr("")
-    charity_commission_key: SecretStr = SecretStr("")
     admin_token: SecretStr = SecretStr("")
     database_url: SecretStr = SecretStr("")
     sender_hash_salt: SecretStr = SecretStr("")
@@ -55,6 +53,17 @@ class Settings(BaseSettings):
     # How many proxies write X-Forwarded-For in front of the app; the deploy check proves it.
     trusted_proxy_hops: int = 1
     clip_model_path: Path = CLIP_MODEL_PATH
+    # Set by Replit: every domain of the app, with commas between them.
+    replit_domains: str = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _address_from_replit(cls, values: dict[str, Any]) -> dict[str, Any]:
+        """On Replit the public address needs no setting; PUBLIC_BASE_URL still wins."""
+        domain = str(values.get("replit_domains", "")).split(",")[0].strip()
+        if domain and not values.get("public_base_url"):
+            return {**values, "public_base_url": f"https://{domain}"}
+        return values
 
     def is_twilio_media(self, url: str) -> bool:
         """Only Twilio's own media URLs for our account may be sent our Twilio credentials."""

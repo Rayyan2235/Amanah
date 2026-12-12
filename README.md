@@ -60,21 +60,46 @@ You need [uv](https://docs.astral.sh/uv/) and Python 3.12.
 
    Without the model, the image check runs pHash only and logs that once.
 
-3. Start the app:
+3. Make the settings file, then paste your keys into `.env`. The comments in it say where each one comes from. Git ignores the file.
 
    ```
-   uv run uvicorn app.main:app --port 8000
+   uv run python -m scripts.setup_env
    ```
 
-   Secrets are optional, and the app starts without them. Set them in `.env` or as environment variables. Without an LLM key, regex reads every appeal. Without `DATABASE_URL`, results are not saved, so a check has no share link.
+   Every key is optional, and the app starts without them. Without an LLM key, regex reads every appeal. Without `DATABASE_URL`, results are not saved, so a check has no share link. The app makes its own tables the first time it starts with a database.
 
-4. Run the gate before calling a change done. The pre-commit hook and CI run the same command:
+4. Try every key for real. This prints one line for each part: `WORKS`, `OFF` with the settings to add, or `FAILS`. It never shows a key.
+
+   ```
+   uv run python -m scripts.check_setup
+   ```
+
+5. Start the app, then open http://127.0.0.1:8000. The `--loop` part is what lets Windows save results, because the Postgres driver cannot use the loop Windows starts with.
+
+   ```
+   uv run uvicorn app.main:app --port 8000 --no-access-log --loop asyncio:SelectorEventLoop
+   ```
+
+6. Run the gate before calling a change done. The pre-commit hook and CI run the same command:
 
    ```
    uv run bash -c "ruff check --ignore-noqa . && ruff format --check . && lint-imports && pyright && pytest -q && python eval/run_eval.py"
    ```
 
    Tests that need Postgres are marked `db` and left out of the default run (`-m 'not db'` in pyproject.toml). CI runs them against its own Postgres with `pytest -m db`. To run them yourself, point `DATABASE_URL` at a local Postgres.
+
+## Put it on Replit
+
+`.replit` holds the run, build and deploy settings, so only the keys are missing.
+
+1. Import this GitHub repo into Replit.
+2. Add a PostgreSQL database. Replit sets `DATABASE_URL` itself, and the app makes its tables when it starts.
+3. Open Secrets and add the values from your `.env`, except `DATABASE_URL` and `PUBLIC_BASE_URL`, which Replit supplies. Replit's "Edit as .env" replaces every secret already there, so keep the ones Replit made.
+4. Press Run, then run `uv run python -m scripts.check_setup` in the Shell. Check one appeal, because Replit makes the live database only when this one holds data.
+5. Publish. The settings choose a Reserved VM, which never sleeps.
+6. For WhatsApp, set "When a message comes in" in Twilio's sandbox settings to `https://<your address>/whatsapp`.
+
+If WhatsApp replies that it is off, or a shared link shows another address, set `PUBLIC_BASE_URL` to the live address and publish again. Twilio signs the exact address, so the two must match.
 
 ## What's next
 
