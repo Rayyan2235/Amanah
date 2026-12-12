@@ -18,6 +18,21 @@ def test_two_web_addresses_mark_only_the_part_that_differs() -> None:
     assert joined(appeal) == "example.net/help" and joined(verified) == "example.org/help"
 
 
+def test_a_site_name_alone_is_compared_with_the_site_name_alone() -> None:
+    """The link check names a site with no path, so nothing compared the path."""
+    for appeal in ("example.net", "example.net/"):
+        shown, verified = payee_rows(appeal, "example.org/demo/water-well")
+
+        assert marked(shown) == ["net"] and marked(verified) == ["org"]
+        assert joined(shown) == appeal and joined(verified) == "example.org/demo/water-well"
+
+
+def test_the_same_site_name_alone_marks_nothing() -> None:
+    shown, verified = payee_rows("example.org", "example.org/demo/water-well")
+
+    assert marked(shown) == marked(verified) == []
+
+
 def test_the_appeals_own_text_is_shown_exactly_with_its_marks() -> None:
     """Case is ignored when comparing, never when showing: path case can matter to a donor."""
     appeal, verified = payee_rows("www.Example.net/Give/", "example.org/give")
@@ -62,7 +77,7 @@ def test_text_that_lower_case_lengthens_is_shown_without_marks() -> None:
 
 def test_a_stray_matching_letter_does_not_split_a_web_mark() -> None:
     """A lone "n" shared by "net" and "fund" is chance, not a match, so the mark stays whole."""
-    appeal, verified = payee_rows("example.net", "example.org/demo/surgery-fund")
+    appeal, verified = payee_rows("example.net/pay", "example.org/demo/surgery-fund")
 
-    assert appeal == [("example.", False), ("net", True)]
+    assert appeal == [("example.", False), ("net/pay", True)]
     assert verified == [("example.", False), ("org/demo/surgery-fund", True)]

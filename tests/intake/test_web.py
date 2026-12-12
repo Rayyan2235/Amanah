@@ -841,6 +841,19 @@ def test_both_slips_say_where_they_pay_with_the_difference_marked(client: TestCl
     assert "Different" not in shown["The original"]
 
 
+def test_an_address_from_the_link_check_marks_the_two_site_names_only(client: TestClient) -> None:
+    shown = card(VerdictCode.COPY_DIFFERENT_PAYEE)
+    link = sig(LI, NM, ENTRY.id, worst_domain="example.net")
+    use(Card(PUBLIC, shown.wording, five(link), ENTRY, "Please help", GIVE_URL))
+    sides = slips(client.post("/check", data={"text": "Please help"}, headers=HX).text)
+
+    assert 'payee">example.<mark>net</mark></p>' in sides["This appeal"]
+    assert (
+        'payee">example.<mark>org</mark>/fundraisers/example-surgery-fund</p>'
+        in sides["The original"]
+    )
+
+
 def test_only_the_appeals_difference_carries_the_mark_colour(client: TestClient) -> None:
     """Plan 12.4: the appeal's changed characters sit on the mark; the original's are underlined."""
     html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
