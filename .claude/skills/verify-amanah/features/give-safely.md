@@ -47,5 +47,5 @@ Read the `give_taps` count through the stats page once it lands, not from the da
 ## Gotchas
 
 * `launch` refuses to start when `DATABASE_URL` (from `.env` or the environment) names a database that is not on this machine, because a run would save real check results and count real taps (E51). To prove the tap count by hand, point it at a local Postgres.
-* Demo entries link only to reserved example domains, so the copy example's button goes to `https://example.org/demo/surgery-fund`.
+* Demo entries link only to reserved example domains, so the copy example's button goes to `https://example.org/demo/water-well`.
 * The give button opens a new tab, so check its `href` rather than following it in the same tab.

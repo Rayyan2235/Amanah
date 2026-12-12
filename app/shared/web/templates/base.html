@@ -1,5 +1,7 @@
+{#- Below 640 px the bar has no room for these, so the footer holds them there (plan 12.7). -#}
+{%- macro ways() %}<a href="/#how">How it works</a> <a href="/stats"{% if nav == "stats" %} aria-current="page"{% endif %}>Stats</a>{% endmacro -%}
 <!doctype html>
-<html lang="en">
+<html lang="en"{% block html %}{% endblock %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,22 +16,29 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="{{ ground }}">
   <meta name="htmx-config" content='{"responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "(413|415|422|503)", "swap": true, "error": false}, {"code": "429", "swap": false, "error": true}, {"code": "[45]..", "swap": false, "error": true}]}'>
+  {% if htmx %}<script src="/static/motion.js"></script>{% endif %}
   <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
   <link rel="preload" href="/static/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/fonts.css">
   <link rel="stylesheet" href="/static/tokens.css">
   <link rel="stylesheet" href="/static/app.css">
+  {% block styles %}{% endblock %}
   {% if htmx %}<script src="/static/htmx.min.js" defer></script>
   <script src="/static/app.js" defer></script>{% endif %}
+  {% block scripts %}{% endblock %}
 </head>
 <body class="body">
   <header class="topbar">
     <a class="brand" href="/">Amanah</a>
-    <nav class="topnav"><a href="/#how">How it works</a> <a href="/stats"{% if nav == "stats" %} aria-current="page"{% endif %}>Stats</a></nav>
+    <nav class="topnav"><span class="ways-on">{{ ways() }}</span>{% block bar %}{% endblock %}</nav>
   </header>
   <main{% block main_class %} class="column"{% endblock %}>
     {% block main %}{% endblock %}
   </main>
-  <footer class="footer small">Made for BuildGood Ramadan 2026. Icons by Lucide (ISC).</footer>
+  <footer class="footer small">
+    <nav class="footnav">{{ ways() }}</nav>
+    {% block credit %}{% endblock %}
+    <p>Made for BuildGood Ramadan 2026. Icons by Lucide (ISC).</p>
+  </footer>
 </body>
 </html>
