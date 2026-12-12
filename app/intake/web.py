@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import UTC
 from pathlib import Path
 from typing import Annotated, Any, Protocol
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import FileResponse, HTMLResponse, Response
@@ -20,8 +20,9 @@ from starlette.datastructures import UploadFile
 
 from app.checks.signals import CheckName, Signal
 from app.give.router import GENERAL_FALLBACK
-from app.intake.compare import payee_rows
+from app.intake.compare import payee_rows, shown_address
 from app.intake.ratelimit import WebLimiter, web_limiter
+from app.intake.story import Story, tell_story
 from app.pipeline import (
     MAX_IMAGES,
     Appeal,
@@ -168,11 +169,19 @@ def _registry(request: Request) -> Registry:
 
 
 def _page(request: Request, name: str, status: int = 200, **context: Any) -> HTMLResponse:
-    real = sum(1 for entry in _registry(request) if not entry.sample)
-    htmx = (STATIC_DIR / "htmx.min.js").is_file()
-    return templates.TemplateResponse(
-        request, name, {"count": real, "htmx": htmx, **context}, status_code=status
-    )
+    registry = _registry(request)
+    context["count"] = sum(1 for entry in registry if not entry.sample)
+    context["htmx"] = (STATIC_DIR / "htmx.min.js").is_file()
+    if name == "index.html":
+        context["story"] = _story(registry)
+        context["folded"] = request.method == "POST"
+    return templates.TemplateResponse(request, name, context, status_code=status)
+
+
+def _story(registry: Registry) -> Story | None:
+    example = _example_file("copy")
+    entry = registry.get(example["image_of"])
+    return tell_story(example["text"], entry) if entry else None
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -278,11 +287,14 @@ async def _read(upload: UploadFile) -> bytes:
     return data
 
 
+def _example_file(name: str) -> dict[str, Any]:
+    return json.loads((EXAMPLES_DIR / f"{name}.json").read_text(encoding="utf-8"))
+
+
 def _example(name: str, registry: Registry) -> tuple[str, list[bytes]]:
-    path = EXAMPLES_DIR / f"{name}.json"
     if name not in {p.stem for p in EXAMPLES_DIR.glob("*.json")}:
         raise InputError(422, "Paste a message, a link or a screenshot first.")
-    example = json.loads(path.read_text(encoding="utf-8"))
+    example = _example_file(name)
     entry = registry.get(example["image_of"]) if example["image_of"] else None
     image = entry.images[0].path if entry and entry.images else None
     return example["text"], [(DATA_DIR / image).read_bytes()] if image else []
@@ -338,8 +350,7 @@ def card_view(
         payee = _evidence(card.signals, CheckName.PAYEE, "appeal_payee_display") or _evidence(
             card.signals, CheckName.LINK, "worst_domain"
         )
-        official = urlsplit(str(entry.official_url))
-        entry_payee = f"{official.hostname}{official.path}"
+        entry_payee = shown_address(str(entry.official_url))
         if isinstance(payee, str) and payee:
             appeal_pieces, entry_pieces = payee_rows(payee, entry_payee)
         else:

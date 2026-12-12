@@ -79,15 +79,23 @@ document.addEventListener("htmx:beforeRequest", (event) => {
   requestAnimationFrame(() => bringIntoView(counter.closest(".checking")));
 });
 
-// Scroll as little as needed; reduced motion jumps instead of gliding. Focus does not move.
+// Scroll as little as needed; it glides only while motion is on. Focus does not move.
 function bringIntoView(element) {
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  element.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+  const moves = document.documentElement.dataset.motion === "on";
+  element.scrollIntoView({ block: "nearest", behavior: moves ? "smooth" : "auto" });
 }
 
 for (const name of ["htmx:afterRequest", "htmx:timeout", "htmx:sendError", "htmx:sendAbort"]) {
   document.addEventListener(name, stopCounter);
 }
+
+// Plan 12.7: an answer takes the story's place, so it folds and the answer is what is on screen.
+// After the swap, not before: folding first shows the other headline for a moment.
+document.addEventListener("htmx:afterSwap", (event) => {
+  if (event.target.id !== "flow") return;
+  document.documentElement.dataset.story = "folded";
+  scrollTo(0, 0);
+});
 
 // Plan 9.2: drop or paste screenshots, with thumbnails. The native file input stays the way in
 // without a script. The chosen files live in one DataTransfer handed to that input, so the form

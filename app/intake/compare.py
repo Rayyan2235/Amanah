@@ -8,12 +8,19 @@ of the text as given. Whether the payees differ is the verdict's call, not this 
 
 import re
 from difflib import SequenceMatcher
+from urllib.parse import urlsplit
 
 Piece = tuple[str, bool]
 _BANK = re.compile(r"a bank account ending \d{4}")
 _WEB = re.compile(r"[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:/\S*)?")
 # In an address a shared run shorter than this is chance (the n in net and fund), not a match.
 _MIN_WEB_RUN = 3
+
+
+def shown_address(url: str) -> str:
+    """A web address as the rows show it: the host and path, with no scheme."""
+    parts = urlsplit(url)
+    return f"{parts.hostname}{parts.path}"
 
 
 def payee_rows(appeal: str, verified: str) -> tuple[list[Piece], list[Piece]]:

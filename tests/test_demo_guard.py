@@ -147,14 +147,14 @@ async def test_the_examples_keep_their_verdicts(live_deps: PipelineDeps, tmp_pat
         json.loads((EXAMPLES_DIR / f"{name}.json").read_text(encoding="utf-8"))
         for name in ("copy", "verified")
     )
-    surgery = live_entry(copy["image_of"])
-    photo = surgery.images[0].path
+    copied_entry = live_entry(copy["image_of"])
+    photo = copied_entry.images[0].path
     assert photo is not None and verified["image_of"] is None
 
     copied = await check(live_deps, tmp_path, copy["text"], DATA_DIR / photo)
     genuine = await check(live_deps, tmp_path, verified["text"])
 
-    assert (copied.code, copied.entry) == (VerdictCode.COPY_DIFFERENT_PAYEE, surgery)
+    assert (copied.code, copied.entry) == (VerdictCode.COPY_DIFFERENT_PAYEE, copied_entry)
     image = by_check(copied)[IM]
-    assert (image.outcome, image.entry_id) == (M, surgery.id)
+    assert (image.outcome, image.entry_id) == (M, copied_entry.id)
     assert (genuine.code, genuine.entry) == (VerdictCode.VERIFIED_MATCH, WELL)

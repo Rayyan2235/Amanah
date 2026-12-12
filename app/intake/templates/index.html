@@ -1,8 +1,13 @@
 {% extends "base.html" %}
 {% from "lede.html" import home_preview %}
 {% block meta %}{{ home_preview(count) }}{% endblock %}
+{% block html %}{% if folded or not story %} data-story="folded"{% endif %}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/story.css">{% endblock %}
+{% block bar %}<a class="to-check" href="/#check">Check an appeal</a>{% endblock %}
+{% block credit %}{% if story %}<p>{{ story.photo.credit }}</p>{% endif %}{% endblock %}
 {% block main_class %}{% endblock %}
 {% block main %}
+{% if story %}{% include "story.html" %}{% endif %}
 <div id="flow" aria-live="polite">{% include "flow.html" %}</div>
 <section id="how" class="how">
   <h2 class="heading-1">How it works</h2>
