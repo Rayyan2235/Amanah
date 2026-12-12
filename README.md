@@ -105,7 +105,7 @@ If WhatsApp replies that it is off, or a shared link shows another address, set 
 
 * **A second vetter approval.** The vetter console uses one shared token, so there is no second identity to approve with. Giving each vetter their own token would allow a second approval and a record of who approved.
 * **Photos on approved entries.** A campaign a vetter approves matches by its story, link and payment details, but not yet by photo.
-* **CLIP for the real fundraisers.** The 38 real fundraisers match photos by pHash only, because none of them has a CLIP vector yet. The eval's 39 of 39 runs on test set images that have files, so it measures CLIP where photos are available, which the real fundraisers are not yet.
+* **CLIP on the real fundraisers' photos.** All 38 real fundraisers have a CLIP vector, but we have not yet shown that it catches altered copies of their photos: in our one check, a copy cropped to 80% of each side scored 0.941, under the 0.95 that CLIP needs. The eval's 39 of 39 runs on test set images, so it does not measure these vectors.
 
 ## Tools and credits
 
