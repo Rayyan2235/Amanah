@@ -63,9 +63,11 @@
     write(story, "--strip", "auto");
     const strip = Math.max(...stacked.map((chapter) => chapter.offsetHeight));
     write(story, "--strip", `${strip}px`);
-    const opening = story.querySelector(".strip").offsetHeight;
+    const first = story.querySelector(".strip");
+    const opening = first.offsetHeight;
+    const edge = parseFloat(getComputedStyle(first).paddingLeft);
     const ratio = photo.naturalWidth / photo.naturalHeight || 1.5;
-    layout = getLayout(stage.clientWidth, height, strip, { opening, ratio });
+    layout = getLayout(stage.clientWidth, height, strip, { opening, ratio, edge });
     write(story, "--opening-strip", `${opening}px`);
     write(photo, "width", `${layout.photo.width}px`);
     write(photo, "height", `${layout.photo.height}px`);

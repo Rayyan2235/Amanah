@@ -52,12 +52,12 @@ const StoryFrame = (() => {
   };
 
   // strip is the height kept for words at the bottom; opening is the opening's own strip; ratio
-  // is the photo's width over its height.
-  function getLayout(width, height, strip, { opening, ratio }) {
+  // is the photo's width over its height; edge is where the page's content starts.
+  function getLayout(width, height, strip, { opening, ratio, edge }) {
     const wide = width >= 960;
     const foot = 60;
     const words = wide
-      ? { x: 0.06 * width, y: 0, width: Math.min(470, 0.37 * width), height }
+      ? { x: edge, y: 0, width: Math.min(470, 0.37 * width), height }
       : { x: 0, y: height - strip, width, height: strip };
     // The room slips keep to, beside the words or above them.
     const left = wide ? words.x + words.width + 48 : 16;
@@ -146,7 +146,9 @@ const StoryFrame = (() => {
   }
 
   function getPhoto(position, { photo, opened, landed, landedPhoto }) {
-    const t = ease(position, 0.12, 0.82);
+    // It shrinks by an even ratio, or the last steps on a wide screen would look like a jump.
+    const least = landedPhoto.width / photo.width;
+    const t = (1 - least ** ease(position, 0.12, 0.82)) / (1 - least);
     const picture = mixAll(photo, landedPhoto, t);
     const window = mixAll(opened, landed, t);
     const scale = picture.width / photo.width;

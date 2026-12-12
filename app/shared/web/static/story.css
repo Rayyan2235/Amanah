@@ -138,6 +138,6 @@ html { scroll-padding-top: var(--topbar); }
 [data-stage] .wide .words { padding-bottom: 0; }
 @media (min-width: 960px) {
   .story[data-stage] { --chapter: 110svh; }
-  [data-stage] .chapter:not(.wide) { inset: 0 auto 0 6%; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; width: min(var(--words), 37%); height: auto; padding: 0; }
+  [data-stage] .chapter:not(.wide) { inset: 0 auto 0 max(var(--gutter), calc((100% - var(--content)) / 2)); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; width: min(var(--words), 37%); height: auto; padding: 0; }
   [data-stage] .wide { padding-top: var(--space-4); }
 }

@@ -14,6 +14,8 @@ const SEEN = 0.05;
 const STEPS = Array.from({ length: 501 }, (_, step) => step / 100);
 // Width and height of the stage, then the words' strip and the opening's strip as measured in Chrome.
 const STAGES = [
+  [1920, 944, 191, 140],
+  [1536, 639, 191, 140],
   [1440, 844, 191, 140],
   [1280, 639, 191, 140],
   [1024, 712, 191, 140],
@@ -25,7 +27,10 @@ const STAGES = [
 ];
 const each = (check) => {
   for (const [width, height, strip, opening] of STAGES) {
-    check(getLayout(width, height, strip, { opening, ratio: 1.5 }), `${width} by ${height}`, width, height);
+    // The page's own left edge, as story.css has it for the strip.
+    const edge = Math.max(width < 640 ? 16 : 40, (width - 1160) / 2);
+    const layout = getLayout(width, height, strip, { opening, ratio: 1.5, edge });
+    check(layout, `${width} by ${height}`, width, height, edge);
   }
 };
 
@@ -111,6 +116,12 @@ test("one chapter's words show at a time", () => {
       const showing = getFrame(position, layout).words.filter((opacity) => opacity > SEEN);
       assert.ok(showing.length <= 1, `${size} at ${position}`);
     }
+  });
+});
+
+test("beside the slips the words start at the page's left edge", () => {
+  each(({ words }, size, width, height, edge) => {
+    if (width >= 960) assert.equal(words.x, edge, size);
   });
 });
 
