@@ -399,7 +399,7 @@ def request_once(port: int, path: str, form: dict[str, str] | None = None) -> tu
 def give(run_id: str) -> int:
     """Give safely over HTTP, the doors a donor's browser uses, saved as give-safely.json.
 
-    The example copy's card shows the status label, headline, give button and comparison in
+    The example copy's card shows the headline, status label, give button and comparison in
     that order, and its button goes to /give/<id> (with a database) or straight to an https page
     (without one). /give and /result answer 404 to ids that are not random public ids. A random
     id nobody saved must get exactly 404 with a database, and exactly the general fallback
@@ -411,13 +411,13 @@ def give(run_id: str) -> int:
     steps: list[dict[str, object]] = []
 
     status, _, card = request_once(port, "/check", {"example": "copy"})
-    marks = ['class="status"', 'id="card-headline"', 'class="give"', 'class="slips two"']
+    marks = ['id="card-headline"', 'class="status"', 'class="give"', 'class="proof"']
     places = [card.find(mark) for mark in marks]
-    button = re.search(r'<div class="give">\s*<a class="button light" href="([^"]+)"', card)
+    button = re.search(r'<div class="give">\s*<a class="button" href="([^"]+)"', card)
     href = button.group(1) if button else ""
     steps.append(
         {
-            "step": "the copy card shows label, headline, give button, comparison, in that order",
+            "step": "the copy card shows headline, label, give button, comparison, in that order",
             "status": status,
             "positions": dict(zip(marks, places, strict=True)),
             "give_href": href,

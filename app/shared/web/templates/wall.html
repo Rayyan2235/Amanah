@@ -1,0 +1,5 @@
+{# The wall of tiles, the app's one picture. It always means something: "red" is one thing that
+   differs, "hole" is a piece we do not have, and a whole wall is everything matching. The odd tile
+   lies over its place in the wall, so only that tile changes. Nothing here is read aloud. #}
+{% macro wall(odd=None, lazy=False) %}<div class="wall"><img src="/static/wall.webp" width="1400" height="1960" alt=""{% if lazy %} loading="lazy"{% endif %}>{% if odd %}<img class="odd" src="/static/wall-{{ odd }}.webp" alt="">{% endif %}</div>{% endmacro %}
+{% macro pane(odd=None, lazy=False) %}<div class="pane" aria-hidden="true"><div class="wide"><img src="/static/wide.webp" width="2400" height="1100" alt=""{% if lazy %} loading="lazy"{% endif %}>{% if odd %}<img class="odd" src="/static/wide-{{ odd }}.webp" alt="">{% endif %}</div></div>{% endmacro %}

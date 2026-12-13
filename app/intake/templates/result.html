@@ -1,17 +1,18 @@
 {% extends "base.html" %}
 {% from "lede.html" import home_preview %}
 {% from "preview.html" import preview %}
+{% from "wall.html" import wall %}
 {# A shared result says what the check found, in the card's own words; nothing from the appeal. #}
-{% block meta %}{% if card %}{{ preview(card.w.label, card.w.headline) }}{% else %}{{ home_preview(count) }}{% endif %}{% endblock %}
-{% block main_class %}{% if card %} class="result"{% endif %}{% endblock %}
+{% block meta %}{% if card %}{{ preview(card.w.label, card.w.headline) }}{% else %}{{ home_preview() }}{% endif %}{% endblock %}
+{% block main_class %} class="{{ "result" if card else "walk lost" }}"{% endblock %}
 {% block main %}
 {% if card %}
 {% include "card.html" %}
 {% else %}
-<div class="ending lost">
-  <img src="/static/well-evening.webp" width="2400" height="1350" alt="">
+<div class="first">
   <h1 class="headline">We could not find that result.</h1>
   <a class="button" href="/#check">Check an appeal</a>
 </div>
+<div class="side" aria-hidden="true">{{ wall("hole") }}</div>
 {% endif %}
 {% endblock %}

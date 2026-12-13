@@ -74,8 +74,6 @@ templates.env.globals.update(
 THUMB_SIDE = 480
 THUMB_QUALITY = 70
 QUOTE_CHARS = 140
-# Past this the headline would push the give button off a laptop's first screen at full size.
-LONG_HEADLINE = 140
 TONES = {
     VerdictCode.COPY_DIFFERENT_PAYEE: "mark",
     VerdictCode.VERIFIED_MATCH: "success",
@@ -181,7 +179,6 @@ def _page(request: Request, name: str, status: int = 200, **context: Any) -> HTM
     context["htmx"] = (STATIC_DIR / "htmx.min.js").is_file()
     if name == "index.html":
         context["story"] = _story(registry)
-        context["folded"] = request.method == "POST"
     return templates.TemplateResponse(request, name, context, status_code=status)
 
 
@@ -362,7 +359,6 @@ def card_view(
         "give_href": f"/give/{card.public_id}" if card.public_id else card.give_url,
         "w": card.wording,
         "tone": TONES[card.wording.code],
-        "long": len(card.wording.headline) > LONG_HEADLINE,
         "demo": bool(entry and entry.sample),
         "truncated": truncated,
         "original": None,

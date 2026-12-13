@@ -79,9 +79,9 @@ document.addEventListener("htmx:beforeRequest", (event) => {
   requestAnimationFrame(() => bringIntoView(counter.closest(".checking")));
 });
 
-// Scroll as little as needed; it glides only while motion is on. Focus does not move.
+// Scroll as little as needed; it glides only where the system allows motion. Focus does not move.
 function bringIntoView(element) {
-  const moves = document.documentElement.dataset.motion === "on";
+  const moves = matchMedia("(prefers-reduced-motion: no-preference)").matches;
   element.scrollIntoView({ block: "nearest", behavior: moves ? "smooth" : "auto" });
 }
 
@@ -89,12 +89,18 @@ for (const name of ["htmx:afterRequest", "htmx:timeout", "htmx:sendError", "htmx
   document.addEventListener(name, stopCounter);
 }
 
-// Plan 12.7: an answer takes the story's place, so it folds and the answer is what is on screen.
-// After the swap, not before: folding first shows the other headline for a moment.
+// An answer takes the form's place, so its top is what is on screen.
 document.addEventListener("htmx:afterSwap", (event) => {
-  if (event.target.id !== "flow") return;
-  document.documentElement.dataset.story = "folded";
-  scrollTo(0, 0);
+  if (event.target.id === "flow") scrollTo({ top: 0, behavior: "instant" });
+});
+
+// Where a card has taken the form's place, the form is a new page away. A click that opens another
+// tab gets there by itself.
+document.addEventListener("click", (event) => {
+  if (!event.target.closest('a[href$="#check"]') || document.querySelector("#check")) return;
+  if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  location.assign("/");
 });
 
 // Plan 9.2: drop or paste screenshots, with thumbnails. The native file input stays the way in

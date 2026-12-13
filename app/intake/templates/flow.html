@@ -2,13 +2,9 @@
 {% if card %}
 {% include "card.html" %}
 {% else %}
-<div class="hero">
-<div class="opening">
-<h2 class="headline told">Now check yours.</h2>
-<h1 class="headline folded">Before you give, check the appeal.</h1>
-<p class="body-lg lede">{{ lede(count) }}</p>
-<p><button class="link-button unfold" type="button" data-unfold>See how one appeal changes</button></p>
-</div>
+<div class="first">
+<h1 class="headline">Before you give, check the appeal.</h1>
+<p class="body-lg lede">{{ lede() }}</p>
 {% include "check_form.html" %}
 </div>
 {% endif %}

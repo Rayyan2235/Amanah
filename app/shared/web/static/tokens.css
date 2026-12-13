@@ -1,32 +1,24 @@
-/* Amanah's tokens (T5.9): Daybreak's light theme. --mark is Amanah's own. */
+/* Amanah's tokens (T5.13): the look called Tiles. Green is the only button colour, and --mark is
+   only for the part of an appeal that differs. */
 :root {
-  --paper: #f9faf7;
-  --paper-raised: #ffffff;
-  --paper-sunk: #eef1ed;
-  --ink: #171717;
-  --ink-soft: #444141;
-  --ink-muted: #646464;
-  /* Each painting's own sky, behind it until it has loaded. */
-  --sky-dawn: #f0c5a6;
-  --sky-1: #f2d1b6;
-  --sky-2: #bcd5d1;
-  --sky-3: #f0c398;
-  --sky-4: #e5a182;
-  --sky-5: #ceb9c3;
-  --sky-evening: #34233e;
-  --hairline: #cfd3cf;
+  --paper: #f6f1e6;
+  --paper-raised: #fffdf8;
+  --paper-sunk: #e6dfcd;
+  --ink: #10211f;
+  --ink-soft: #46544f;
+  --hairline: #d8d1c0;
   /* The edge of a field needs 3 to 1, which the hairline does not have. */
-  --field-line: #858b86;
-  --sage: #334444;
-  --button-bg: #171717;
-  --button-ink: #ffffff;
-  /* Only for the part that differs, with --paper-raised words on it. */
-  --mark: #a8381a;
-  --success: #2e6b3a;
-  --danger: #b3261e;
-  --shadow-float: 0 8px 30px rgb(23 23 23 / 0.08);
-  /* A message that lies on the painted sand. */
-  --shadow-sand: 0 24px 60px rgb(60 30 10 / 0.22), 0 2px 6px rgb(60 30 10 / 0.12);
+  --field-line: #7d8378;
+  --green: #0e4d49;
+  --green-deep: #083834;
+  --on-green: #f6f1e6;
+  --mark: #b93617;
+  --on-mark: #ffffff;
+  --yes: #d5e5da;
+  --yes-ink: #0b423e;
+  /* The wall's grout, behind it until it has loaded. */
+  --grout: #cfc5b0;
+  --shadow-slip: 0 30px 70px rgb(10 30 28 / 0.45), 0 2px 6px rgb(10 30 28 / 0.25);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -36,64 +28,72 @@
   --space-6: 64px;
   --space-7: 120px;
   --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 14px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
   --dur-quick: 180ms;
+  --dur-fade: 500ms;
+  --dur-wall: 1200ms;
   --dur-drift: 26s;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
   --font-sans: Geist, ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, Menlo, monospace;
 
   --line: 1px;
-  --rule: 2px;
   --bar: 2px;
-  --ring: 2px;
-  --ring-offset: 2px;
+  --ring: 3px;
+  --ring-offset: 3px;
   --target-min: 24px;
   --touch: 44px;
-  --button: 48px;
-  --button-pad: 20px;
-  --topbar: 56px;
-  --ending: 440px;
-  --lost: 600px;
+  --button: 56px;
+  --button-pad: 26px;
+  --topbar: 60px;
   --thumb: 64px;
-  --shot: 200px;
   /* The longer address of a result, in characters. card.html writes the real one. */
   --chars: 40;
-  --slip-pad: 10px;
+  /* The page's side edges, and how much of a wide window the wall takes. */
+  --edge: 20px;
+  --wall: 44.5vw;
+  --field: 104px;
+  --pane: 150px;
+  --slip: min(300px, 82%);
   --column: 620px;
-  --content: 1120px;
-  --split-gap: clamp(40px, 7vw, 104px);
+  /* The gap between the two walls of a pair, and the least height a wall may have. */
+  --seam: 6px;
+  --wall-least: 320px;
+  --ending: 290px;
 }
-/* The serif has one weight, so it is never bold and never italic. */
-.display-xl { font-family: var(--font-serif); font-size: clamp(44px, 14vw, 72px); line-height: 1.04; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
-.headline { font-family: var(--font-serif); font-size: clamp(52px, 16vw, 72px); line-height: 1.04; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
-.story h2 { font-family: var(--font-serif); font-size: 48px; line-height: 1; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
-.heading-1 { font-family: var(--font-serif); font-size: 40px; line-height: 1.05; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
-.heading-2, .story .verdict-words { font-family: var(--font-serif); font-size: 34px; line-height: 1.12; font-weight: 400; letter-spacing: -0.015em; text-wrap: balance; }
-.brand { font-family: var(--font-serif); font-size: 28px; line-height: 1; font-weight: 400; letter-spacing: -0.02em; }
-.body-lg { font-family: var(--font-sans); font-size: 18px; line-height: 28px; font-weight: 400; }
-.body { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 400; }
-.small, .topnav, .label, .field-label, .status { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 500; }
-.fine { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; }
-/* Mono is for what people compare by character, for numbers and for the figures' captions. */
-.figure, .credit { font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0.4px; }
-.number { font-family: var(--font-mono); font-size: 20px; line-height: 1.2; font-weight: 400; }
-/* One line where it fits: the widest size at which the longer address takes the sheet's width. A
-   mono character is 0.6 of the size wide. */
-.total { font-size: clamp(min(32vw, 120px), 20vw, 240px); line-height: 0.9; letter-spacing: -0.03em; }
-.facts strong { font-family: var(--font-serif); font-size: 34px; line-height: 1.1; font-weight: 400; letter-spacing: -0.015em; }
-.tally .number { font-family: var(--font-serif); font-size: 34px; line-height: 1.1; }
-.address { font-size: clamp(18px, calc(100cqi / (var(--chars) * 0.602)), 60px); line-height: 1.3; font-weight: 400; }
-/* A verdict over 140 characters, so the give button stays on the first screen. */
-.card h1.long { font-size: 30px; line-height: 1.15; }
+.headline, .heading-1, .heading-2, .brand, .facts strong { font-family: var(--font-sans); font-weight: 600; text-wrap: balance; }
+.headline { font-size: clamp(36px, 11.4vw, 60px); line-height: 0.98; letter-spacing: -0.05em; }
+.heading-1 { font-size: clamp(34px, 10.2vw, 52px); line-height: 1; letter-spacing: -0.05em; }
+.heading-2 { font-size: 28px; line-height: 1.1; letter-spacing: -0.04em; }
+.card h1 { font-size: 32px; line-height: 1.05; letter-spacing: -0.045em; }
+.ending p { font-size: clamp(40px, 11.8vw, 64px); }
+.brand { font-size: 23px; line-height: 1; letter-spacing: -0.04em; }
+.body-lg { font-family: var(--font-sans); font-size: 18px; line-height: 27px; font-weight: 400; }
+.body { font-family: var(--font-sans); font-size: 16px; line-height: 25px; font-weight: 400; }
+.small, .status { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+.label, .topnav { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 500; }
+.fine { font-size: 13px; line-height: 18px; }
+/* Mono is for what people compare by character. */
+.number { font-family: var(--font-sans); font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.total { font-size: clamp(60px, 21vw, 140px); line-height: 0.9; letter-spacing: -0.06em; }
+.facts strong { font-size: 26px; line-height: 1.15; letter-spacing: -0.035em; }
+/* The widest size at which the longer address takes its column's width. A mono character is 0.6 of
+   the size wide. */
+.address { font-size: clamp(17px, calc(100cqi / (var(--chars) * 0.602)), 48px); line-height: 1.3; font-weight: 500; }
+@media (min-width: 640px) {
+  :root { --edge: 40px; --slip: min(340px, 82%); }
+  .card h1 { font-size: 40px; }
+}
 @media (min-width: 960px) {
-  .display-xl { font-size: clamp(88px, 8.4vw, 120px); }
-  .headline { font-size: 80px; }
-  .heading-1 { font-size: clamp(44px, 4.6vw, 64px); }
-  .story h2 { font-size: clamp(52px, 5.6vw, 84px); }
-  .story .verdict-words { font-size: clamp(40px, 3.6vw, 52px); line-height: 1.08; }
-  .card h1 { font-size: clamp(44px, 4.5vw, 64px); line-height: 1.05; }
-  .card h1.long { font-size: clamp(40px, 3.8vw, 54px); line-height: 1.08; }
+  :root { --edge: 5vw; --topbar: 72px; --field: 136px; --pane: clamp(200px, 36svh, 400px); --slip: min(max(400px, 24vw), 76%); --ending: 620px; --words: max(720px, 34vw); --opening: clamp(calc(var(--topbar) + var(--space-3)), calc(22svh - 30px), 220px); }
+  .headline { font-size: clamp(44px, min(5.4vw, 11svh), 104px); }
+  .heading-1 { font-size: clamp(44px, 4.6vw, 84px); }
+  .heading-2 { font-size: 34px; }
+  .total { font-size: clamp(96px, 10.5vw, 200px); }
+  .card h1 { font-size: clamp(34px, 3.5vw, 60px); }
+  .ending p { font-size: clamp(60px, 6.2vw, 120px); }
+  .body-lg { font-size: clamp(20px, 1.25vw, 28px); line-height: 1.5; }
+  .slip .small { font-size: 16px; line-height: 23px; }
+  .slip .fine { font-size: 16px; line-height: 23px; }
 }

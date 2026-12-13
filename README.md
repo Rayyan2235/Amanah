@@ -109,6 +109,6 @@ If WhatsApp replies that it is off, or a shared link shows another address, set 
 
 ## Tools and credits
 
-Built with FastAPI, Jinja2 and htmx, Pillow and ImageHash, ONNX Runtime with a CLIP model, RapidFuzz, tldextract, the Anthropic API, Twilio for WhatsApp, and Postgres with psycopg. Checked with uv, Ruff, Pyright, import-linter and pytest. The pictures were drawn for Amanah.
+Built with FastAPI, Jinja2 and htmx, Pillow and ImageHash, ONNX Runtime with a CLIP model, RapidFuzz, tldextract, the Anthropic API, Twilio for WhatsApp, and Postgres with psycopg. Checked with uv, Ruff, Pyright, import-linter and pytest. The pictures were made for Amanah.
 
 Made by Rayyan Syed.
