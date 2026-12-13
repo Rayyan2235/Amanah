@@ -420,7 +420,7 @@ def test_ink_reads_on_the_scene_under_the_words_and_the_switch(
 )
 def test_ink_reads_on_the_short_scene_of_a_second_visit(width: int, height: int) -> None:
     band = round(max(260, 0.4 * height))
-    edge, size = max(40, (width - 1120) / 2), min(max(64, 0.056 * width), 80)
+    edge, size = max(40, (width - 1120) / 2), min(max(56, 0.05 * width), 64)
     places = {
         "headline": (edge, 40, edge + 5.55 * size, 40 + 2.08 * size),
         "credit": (edge, band - 42, edge + 190, band - 18),
@@ -430,6 +430,28 @@ def test_ink_reads_on_the_short_scene_of_a_second_visit(width: int, height: int)
     for name, place in places.items():
         darkest = min(_spots("well-wide.webp", (width, band), 0.7, place, down=0.82))
         assert (darkest + 0.05) / (ink + 0.05) >= 4.5, name
+
+
+@pytest.mark.parametrize(
+    ("width", "height"),
+    [(320, 640), (375, 812), (768, 1024), (960, 600), (1280, 600), (1536, 695), (1920, 1000)],
+)
+def test_the_last_sentence_reads_on_the_evening_sky(width: int, height: int) -> None:
+    """T5.9: white words, so 4.5 to 1 must hold at the lightest spot under them. The band follows
+    the window's width too, or a low window shows the bright horizon behind the words."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    assert "height: max(70svh, 40vw); min-height: var(--ending);" in css
+
+    band = round(max(440, 0.7 * height, 0.4 * width))
+    edge = max(16 if width < 640 else 40, (width - 1120) / 2)
+    size = min(max(44, 0.046 * width), 64) if width >= 960 else 40
+    start = 112 if width >= 960 else 56
+    # One line is 7.75 times its size wide. At 320 the sentence takes two.
+    lines = 1 if width - 2 * edge >= 7.75 * size else 2
+    place = (edge, start, min(edge + 7.75 * size, width - edge), start + lines * 1.3 * size)
+
+    lightest = max(_spots("well-evening.webp", (width, band), 0.71, place))
+    assert 1.05 / (lightest + 0.05) >= 4.5
 
 
 def _spots(

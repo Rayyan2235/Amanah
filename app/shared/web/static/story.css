@@ -132,7 +132,7 @@ html { scroll-padding-top: var(--topbar); }
       .story { display: block; }
       .track, .first .button, .first .switch { display: none; }
       .first { height: 40svh; min-height: 260px; padding-top: var(--space-5); }
-      .line { font-size: clamp(64px, 5.6vw, 80px); }
+      .line { font-size: clamp(56px, 5vw, 64px); }
       .scene { object-position: 70% 82%; }
       .story ~ #flow { padding-top: var(--space-5); }
       .story ~ #flow .told { display: block; font-size: clamp(44px, 4.6vw, 64px); }

@@ -580,13 +580,18 @@ def test_the_headline_font_is_asked_for_before_the_styles(client: TestClient) ->
     assert client.get("/static/fonts/figtree.woff2").status_code == 404
 
 
-def test_the_promise_stands_alone_under_how_it_works(client: TestClient) -> None:
-    """Spec 13: it is said once, as a paragraph, since nothing comes under it."""
+def test_the_promise_ends_the_home_page_on_the_evening_scene(client: TestClient) -> None:
+    """T5.9: it is said once, as a paragraph. The picture adds nothing to read and loads late."""
     html = client.get("/").text
-    promise = '<p class="promise heading-1">We never accuse anyone.</p>'
+    promise = '<p class="heading-1">We never accuse anyone.</p>'
+    ending = html[html.index('<div class="ending">') : html.index("<footer")]
 
     assert html.count("We never accuse anyone.") == 1
-    assert html.index('class="facts body"') < html.index(promise) < html.index("<footer")
+    assert html.index('class="facts body"') < html.index(promise) and promise in ending
+    assert (
+        'src="/static/well-evening.webp" width="2400" height="1350" alt="" loading="lazy"' in ending
+    )
+    assert client.get("/static/well-evening.webp").status_code == 200
 
 
 def test_every_part_of_a_page_starts_on_the_same_left_edge() -> None:
@@ -596,7 +601,7 @@ def test_every_part_of_a_page_starts_on_the_same_left_edge() -> None:
 
     assert len(edges) == 2, "one rule for phones and one from 640"
     for selectors in edges:
-        parts = {".topbar", "#flow", ".result", ".column", ".how", ".promise", ".stats", ".footer"}
+        parts = {".topbar", "#flow", ".result", ".column", ".how", ".ending", ".stats", ".footer"}
         assert set(selectors.split(", ")) == parts
     footer = re.search(r"^\.footer \{([^}]*)\}", css, re.MULTILINE)
     assert footer and "center" not in footer[1]
@@ -1471,7 +1476,9 @@ def test_an_example_gives_its_card_through_the_real_checks(
 # Plan 11: the tab icon and the link preview a shared result carries.
 SITE = "https://amanah.example"
 HOME_TITLE = "Amanah: check a donation appeal before you give"
-PREVIEW_ALT = "Before you give, check the appeal. A well in the sand under a low sun."
+PREVIEW_ALT = (
+    "Before you give, check the appeal. Two people sit by a well and look at a phone together."
+)
 
 
 @pytest.fixture
