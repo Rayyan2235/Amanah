@@ -52,7 +52,7 @@
 }
 /* The serif has one weight, so it is never bold and never italic. */
 .display-xl { font-family: var(--font-serif); font-size: clamp(48px, 14vw, 64px); line-height: 1.05; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
-.headline { font-family: var(--font-serif); font-size: 56px; line-height: 0.95; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
+.headline { font-family: var(--font-serif); font-size: 56px; line-height: 1.05; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
 .heading-1, .story h2 { font-family: var(--font-serif); font-size: 36px; line-height: 1.07; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
 .heading-2, .story .verdict-words { font-family: var(--font-serif); font-size: 30px; line-height: 34px; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
 .brand { font-family: var(--font-serif); font-size: 26px; line-height: 1; font-weight: 400; letter-spacing: -0.02em; }
@@ -65,7 +65,7 @@
 .number { font-family: var(--font-mono); font-size: 20px; line-height: 1.2; font-weight: 400; }
 @media (min-width: 960px) {
   .display-xl { font-size: clamp(64px, 6.6vw, 96px); }
-  .headline { font-size: 72px; line-height: 1; }
+  .headline { font-size: 72px; }
   .heading-1, .story h2 { font-size: clamp(40px, 4.1vw, 56px); }
   .card h1, .story .verdict-words { font-size: clamp(36px, 3.1vw, 44px); line-height: 1.09; }
   .card h1.long { font-size: 32px; line-height: 38px; }
