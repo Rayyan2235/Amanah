@@ -5,26 +5,25 @@ A donor pastes an appeal's text (and optionally its photos) and gets one result:
 ## Sub-features
 
 * Paste text only, photo only, or both.
-* Result card, top to bottom: the status label, the headline, the give button with where it goes under it, then the slips, the reasons, tips and the dated footer. A copy shows two slips, This appeal and The original, with the differing characters marked. A match shows the original alone. A charity and no match show none.
+* Result card, top to bottom: the status label, the headline, the give button with where it goes under it, then the wall with the addresses, the reasons, tips and the dated footer. A copy shows both addresses, This appeal pays to and The original pays to, with the differing characters marked, and both sides' photos or words after the reasons. A match shows the original alone. A charity and no match show none.
 * A link to the result, `/result/<id>`, where the id is a random 16 character public id. It shows only when the result was saved, so not without a database. `/result/1`, `/result/abc` and any id nobody saved get the 404 page.
 * Fail closed: a slow or broken check never gives a verified result.
 * Wording never says scam, fraud or fake.
 
 ## How to get to it
 
-Open the home page, tap "Check an appeal" (the first visit opens on the story), paste the appeal into the text box, optionally add photos, tap Check. A checking state shows, then the result card.
+Open the home page, paste the appeal into the text box on the first screen, optionally add photos, tap Check. A checking state shows, then the result card.
 
 ## Driving it in Chrome (amanah-ui section 5)
 
 1. Launch, then use Claude in Chrome. A maximized Chrome window cannot shrink to 375, so open `/health` and replace its body with an iframe of the app: 390 by 812 for the phone view (a 15 px scrollbar leaves the page 375 wide) and 1280 by 800 for desktop. Scale it with `transform` so the whole frame shows. Check `contentDocument.documentElement.clientWidth` is 375.
-2. The story, on a first visit (clear `localStorage` to get one): the photo with "Before you give, check the appeal." and a "Check an appeal" button in the first screen, five chapters, then the form under "Now check yours.". Reaching the form, sending a check or tapping "Check an appeal" marks it as seen. On the next visit, and at any address with a `#`, the story is folded and "See how one appeal changes" opens it again. A check or an error also folds it, with the answer at the top of the page; the "Too many checks" line does not.
-   With motion on, the story moves with the scroll instead. "Stop the motion" and "Play the story" at the bottom right switch it and are remembered. The system setting decides until then, and a window under 576 px tall always gets the still story. This PC asks for reduced motion, so press Play, or set `prefers-reduced-motion` by name in DevTools.
-2a. Paste screen with the story folded: the headline "Before you give, check the appeal.", the live count ("We compare it with 38 real fundraisers"), then one sheet holding the textarea labelled "The appeal", the underlined "Add a screenshot" and the green "Check this appeal" button. The three examples are underlined text under the sheet, still inside the form.
+2. The first screen: the headline "Before you give, check the appeal.", the textarea labelled "The appeal", the underlined "Add a screenshot", the green "Check this appeal" button and the three examples, beside a wall of tiles with one red tile. At 375 the wall comes under the form.
+2a. The story, as you scroll: the wall stays and four steps pass beside it. The message lies on the wall, the wall comes closer to the red tile, the wall parts in two, and the red tile is gone. With less motion asked for, the same four states change at once. There is no switch, nothing is stored, and a second visit looks the same. With no script the words are all there and the wall stays as it is.
 3. Each verdict:
    - The three example buttons: "a copy" gives Different payment details, "a verified appeal" gives Matches a verified fundraiser, and "an unknown appeal" gives No match found.
    - For give via the original, paste the demo water well story without its link.
    - Registered charity needs the live Charity Commission register. It timed out from a dev machine on 10 December 2026.
-4. On each card, the order is the status label, the headline, the give button, then the slips. The label, headline and give button show inside 812 px without scrolling (read the button's `getBoundingClientRect().bottom`). The button opens a new tab and says so to screen readers. `verify.py give <run-id>` checks the order in the HTML, so a browser is not needed for that part.
+4. On each card, the order is the status label, the headline, the give button, then the wall with the addresses. The wall has one red tile for Different payment details, an empty place for No match found, and is whole for a match or a registered charity. The label, headline and give button show inside 812 px without scrolling (read the button's `getBoundingClientRect().bottom`). The button opens a new tab and says so to screen readers. `verify.py give <run-id>` checks the order in the HTML, so a browser is not needed for that part.
 4a. Result links: with a database, "Link to this result" shows and opens `/result/<16 character id>`. Open `/result/1` and `/result/abc` and see the 404 page.
 5. Errors: submit an empty box (422), and a file named `.png` that is not an image (415). The message shows under the textarea, tied to it by `aria-describedby`.
 6. Checking state: wrap the frame's `XMLHttpRequest.prototype.send` in a 4 second delay from the console. Timeout: make it dispatch an `error` event instead. Both stand in for DevTools throttling and blocking, with no switch in the app.

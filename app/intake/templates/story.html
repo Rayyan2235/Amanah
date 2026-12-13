@@ -1,83 +1,41 @@
-{% from "slip.html" import address, slip %}
-{% set told = "A village walks two hours each day to reach clean water. One well, a hand pump, a year of repairs." %}
-{% macro appeal(pieces) %}{{ slip("Family group", "Forwarded", story.photo.src, told ~ " Please share.", pieces) }}{% endmacro %}
-{% macro original(pieces) %}{{ slip("Water well for a village", "Fundraiser page", story.photo.src, told, pieces, original=True) }}{% endmacro %}
-{# The same desert at a later hour for each chapter, from the morning to just after sunset. #}
-{% macro hour(n) %}<img class="hour" src="/static/hour-{{ n }}.webp" width="2400" height="1350" alt="" loading="lazy">{% endmacro %}
-{% set before = [(story.original, False)] %}
-<section class="story" aria-label="How one appeal changes">
-<template id="story-copy">{{ appeal(before) }}</template>
-<template id="story-appeal">{{ appeal(story.appeal_pieces) }}</template>
-<template id="story-original">{{ original(story.original_pieces) }}</template>
-<div class="first">
-  <img class="scene" src="/static/well-wide.webp" width="2400" height="1350" alt="" fetchpriority="high">
-  <div class="opening-words">
-    <h1 class="line display-xl" tabindex="-1">Before you give, check the appeal.</h1>
-    <a class="button" href="#check">Check an appeal</a>
-  </div>
-  <p class="credit">{{ story.photo.credit }}</p>
+{% from "slip.html" import address %}
+{% from "wall.html" import wall %}
+{# story.js writes the step the reader is at on .side. Without it the wall keeps its red tile and
+   the words tell everything. #}
+<div class="side" data-step="0" aria-hidden="true">
+  {{ wall("red") }}
+  <div class="beside">{{ wall() }}</div>
+  {% if story %}<div class="slip">
+    <p class="slip-head small"><strong>Family group</strong> <span class="soft">Forwarded</span></p>
+    <img src="{{ story.photo }}" alt="">
+    <p class="small">A village walks two hours each day to reach clean water. One well, a hand pump, a year of repairs. Please share.</p>
+    <div class="slip-pays"><p class="small soft">Pays to</p><p class="fine payee">{{ story.original }}</p></div>
+  </div>{% endif %}
 </div>
-<div class="track">
-<div class="stage">
-  <div class="day" aria-hidden="true">{% for n in range(1, 6) %}{{ hour(n) }}{% endfor %}</div>
-  <div class="plane" aria-hidden="true"></div>
-  <div class="chapter hour-1">
-    {{ hour(1) }}
-    <div class="words">
-      <h2>It comes from someone you trust.</h2>
-      <p class="body-lg">A photo, a short story, a place to pay.</p>
-      <p class="figure">Fig. 1. Made up example.</p>
-      <button class="switch link-button small" type="button" data-motion-switch><span class="to-play">Play the story</span><span class="to-stop">Stop the motion</span></button>
-    </div>
-    <div class="picture" aria-hidden="true">{{ appeal(before) }}</div>
-  </div>
-  <div class="chapter hour-2 wide">
-    {{ hour(2) }}
-    <div class="words">
-      <h2>Then it travels.</h2>
-      <p class="body-lg">Group to group, the photo stays the same.</p>
-      <p class="figure">Fig. 2. Made up example.</p>
-    </div>
-    <div class="picture field" aria-hidden="true">{% for _ in range(6) %}{{ appeal(before) }}{% endfor %}</div>
-  </div>
-  <div class="chapter hour-3">
-    {{ hour(3) }}
-    <div class="words">
-      <h2>One line can change on the way.</h2>
-      <p class="body-lg">Same photo, same words, a different place to pay.</p>
-      <p class="visually-hidden">The address it pays to changed from {{ story.original }} to {{ story.appeal }}.</p>
-      <p class="figure">Fig. 3. Made up example.</p>
-    </div>
-    <div class="picture" aria-hidden="true">{{ appeal(story.appeal_pieces) }}</div>
-  </div>
-  <div class="chapter hour-4">
-    {{ hour(4) }}
-    <div class="words">
-      <h2>We lay it beside the original.</h2>
-      <dl class="body-lg">
-        <div><dt>Photo</dt> <dd>Same</dd></div>
-        <div><dt>Story</dt> <dd>Same</dd></div>
-        <div><dt>Pays to</dt> <dd><span class="differs">Different</span></dd></div>
-      </dl>
-      <p class="small addresses">
-        <span class="muted">This appeal</span> <span class="payee">{{ address(story.appeal_pieces) }}</span>
-        <span class="muted">The original</span> <span class="payee original">{{ address(story.original_pieces) }}</span>
-      </p>
-      <p class="figure">Fig. 4. Made up example.</p>
-    </div>
-    <div class="picture pair" aria-hidden="true">
-      <div><p class="label">This appeal</p>{{ appeal(story.appeal_pieces) }}</div>
-      <div><p class="label">The original</p>{{ original(story.original_pieces) }}</div>
-    </div>
-  </div>
-  <div class="chapter hour-5">
-    {{ hour(5) }}
-    <div class="words">
-      <h2 class="verdict-words">{{ story.headline }}</h2>
-      <p class="figure">Fig. 5. What Amanah says. Made up example.</p>
-    </div>
-    <div class="picture" aria-hidden="true">{{ original(before) }}</div>
-  </div>
-</div>
-</div>
+{% if story %}
+<div class="steps">
+<section class="step">
+  <h2 class="heading-1">It comes from someone you trust.</h2>
+  <p class="body-lg soft">A photo, a short story, a place to pay.</p>
+  <p class="small soft">Made up example.</p>
 </section>
+<section class="step">
+  <h2 class="heading-1">One line can change on the way.</h2>
+  <p class="body-lg soft">Same photo, same words, a different place to pay.</p>
+  <p class="visually-hidden">The address it pays to changed from {{ story.original }} to {{ story.appeal }}.</p>
+</section>
+<section class="step">
+  <h2 class="heading-1">We lay it beside the original.</h2>
+  <div class="compare" style="--chars: {{ [story.appeal|length, story.original|length]|max }}">
+    <div class="pays"><h3 class="label soft">This appeal pays to</h3><p class="payee address">{{ address(story.appeal_pieces) }}</p></div>
+    <div class="pays original"><h3 class="label soft">The original pays to</h3><p class="payee address">{{ address(story.original_pieces) }}</p></div>
+  </div>
+  <p class="small soft">Made up example.</p>
+</section>
+<section class="step">
+  <h2 class="heading-1">You give through the original.</h2>
+  <p class="body-lg soft">Every answer ends with a safe place to give.</p>
+  <a class="button" href="/#check">Check an appeal</a>
+</section>
+</div>
+{% endif %}

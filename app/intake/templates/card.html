@@ -1,73 +1,79 @@
 {% from "slip.html" import address %}
+{% from "wall.html" import pane %}
 {% set w = card.w %}
 {% set appeal, original = card.appeal, card.original %}
 {% macro seen(title, side, alt) %}
-<div class="side">
+<div class="side-by">
   <h3 class="label">{{ title }}</h3>
   {% if side.photo %}<img src="{{ side.photo }}" alt="{{ alt }}">
-  {% elif side.not_stored %}<p class="small muted">{{ side.not_stored }}</p>
+  {% elif side.not_stored %}<p class="small soft">{{ side.not_stored }}</p>
   {% else %}<blockquote class="small quote">{{ side.quote }}</blockquote>{% endif %}
   {{ caller() if caller }}
 </div>
 {% endmacro %}
 {% macro pays(title, pieces, different=False) %}
 <div class="pays{% if not different %} original{% endif %}">
+  {{ pane("red" if different) }}
   <div class="pays-head"><h2 class="label">{{ title }}</h2>{% if pieces and different %}<strong class="label">Different</strong>{% endif %}</div>
   {% if pieces %}<p class="payee address">{{ address(pieces) }}</p>{% else %}<p class="body-lg">Not found in the message</p>{% endif %}
 </div>
 {% endmacro %}
+{% macro checked() %}
+<div>
+  <h2 class="heading-2">How we checked</h2>
+  <ul class="rows body">{% for reason in w.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+</div>
+{% endmacro %}
 <div class="card" role="region" aria-labelledby="card-headline">
   <div class="verdict">
-    <h1 id="card-headline" class="heading-2{% if card.long %} long{% endif %}" tabindex="-1" autofocus>{{ w.headline }}</h1>
-    <p class="status"><span class="tag {{ card.tone }}">{{ w.label }}</span>{% if card.demo %} <span class="tag neutral">Made up example</span>{% endif %}</p>
+    {# The label stands above the headline but comes after it here: focus lands on the headline, so a
+       screen reader reads the label next. #}
+    <div class="finding">
+      <h1 id="card-headline" class="heading-2" tabindex="-1" autofocus>{{ w.headline }}</h1>
+      <p class="status"><span class="tag {{ card.tone }}">{{ w.label }}</span>{% if card.demo %} <span class="tag neutral">Made up example</span>{% endif %}</p>
+    </div>
     <div class="give">
       <a class="button" href="{{ card.give_href }}" target="_blank" rel="noopener noreferrer">{{ w.give_label }}<span class="visually-hidden"> (opens in a new tab)</span></a>
       {# A web address stays in mono, so it can be compared by character; a campaign's name does not. #}
       <p class="small soft{% if " " not in w.give_subline %} payee{% endif %}">{{ w.give_subline }}</p>
     </div>
-    {% if card.demo %}<p class="small soft">This is a made up fundraiser used to show how Amanah works.</p>{% endif %}
   </div>
   <div class="proof">
-    <img class="ground" src="/static/desert.webp" width="2400" height="1200" alt="">
-    <div class="paper">
-    {% if original %}
-      {% set lengths = [original.pieces|map("first")|join|length, (appeal.pieces if appeal else [])|map("first")|join|length] %}
-      <div class="compare" style="--chars: {{ lengths|max }}">
-        {% if appeal %}{{ pays("This appeal pays to", appeal.pieces, different=True) }}{% endif %}
-        {{ pays("The original pays to", original.pieces) }}
-      </div>
-      <div class="sides">
-        {% if appeal %}{{ seen("This appeal", appeal, "Photo from the appeal you pasted") }}{% endif %}
-        {% call seen("The original", original, "Photo from the demo fundraiser " ~ original.name) %}
-        <div><p class="small"><strong>{{ original.name }}</strong></p>
-        {% if not card.demo %}<p class="small muted">{{ original.verified_by }}</p>{% endif %}</div>
-        {% endcall %}
-      </div>
-    {% elif w.tips %}
-      <h2 class="heading-2">{{ w.tips_heading }}</h2>
-      <ul class="steps body">{% for tip in w.tips %}<li>{{ tip }}</li>{% endfor %}</ul>
-    {% else %}
-      <h2 class="heading-2">How we checked</h2>
-      <ul class="steps body">{% for reason in w.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
-    {% endif %}
+  {% if original %}
+    {% set lengths = [original.pieces|map("first")|join|length, (appeal.pieces if appeal else [])|map("first")|join|length] %}
+    <div class="compare" style="--chars: {{ lengths|max }}">
+      {% if appeal %}{{ pays("This appeal pays to", appeal.pieces, different=True) }}{% endif %}
+      {{ pays("The original pays to", original.pieces) }}
     </div>
+  {% else %}
+    {{ pane("hole" if w.tips) }}
+  {% endif %}
   </div>
   <div class="rest">
-    {% if original or w.tips %}
-    <div>
-      <h2 class="label">How we checked</h2>
-      <ul class="rows body">
-        {% for reason in w.reasons %}<li>{{ reason }}</li>{% endfor %}
-      </ul>
+  {% if original %}
+    {{ checked() }}
+    <div class="sides">
+      {% if appeal %}{{ seen("This appeal", appeal, "Photo from the appeal you pasted") }}{% endif %}
+      {% call seen("The original", original, "Photo from the demo fundraiser " ~ original.name) %}
+      <div><p class="small"><strong>{{ original.name }}</strong></p>
+      {% if not card.demo %}<p class="small soft">{{ original.verified_by }}</p>{% endif %}</div>
+      {% endcall %}
     </div>
-    {% endif %}
-    <div class="after">
+  {% else %}
+    {% if w.tips %}<div>
+      <h2 class="heading-2">{{ w.tips_heading }}</h2>
+      <ul class="rows body">{% for tip in w.tips %}<li>{{ tip }}</li>{% endfor %}</ul>
+    </div>{% endif %}
+    {{ checked() }}
+  {% endif %}
+  </div>
+  <div class="after">
+    {% if card.demo %}<p class="small soft">This is a made up fundraiser used to show how Amanah works.</p>{% endif %}
     {% if card.truncated %}<p class="small soft">We checked the first 5,000 characters.</p>{% endif %}
     <p class="small soft">{{ w.footer }}</p>
     <p class="small ways"><a href="/#check">Check another appeal</a>{% if card.id %}<a href="/result/{{ card.id }}">Link to this result</a>
       <button class="link-button" type="button" data-copy="{{ card.share_url }}" data-copied="Copied" data-failed="Could not copy. Use Link to this result." hidden>Copy link</button><span class="soft" data-copy-note hidden></span>
       <a href="{{ card.whatsapp_href }}" target="_blank" rel="noopener noreferrer">Share on WhatsApp<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}</p>
     {% if card.id %}<p class="visually-hidden" role="status" data-copy-status></p>{% endif %}
-    </div>
   </div>
 </div>

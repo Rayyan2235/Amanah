@@ -7,9 +7,11 @@ description: "Use before designing, building, restyling or reviewing any screen 
 
 A donor arrives worried, often on a phone, with an appeal pasted from a group chat. The page has one job: give a clear answer fast and point to a safe way to give. Every choice below serves that.
 
-## 1. Start from Daybreak
+## 1. Start from Tiles
 
-Amanah follows Daybreak, Rayyan's design system on claude.ai, in its `light` theme. The values Amanah uses live in `app/shared/web/static/tokens.css`, so read that file first and write no colour, size or font anywhere else. Pages are quiet paper. The one picture is the painted scene of a well, `well-wide.webp`, behind the opening headline and in the share picture. Text stands on its calm sky or on its sand, never over the well. `mark` is only for the part of an appeal that differs. Headlines are the serif at weight 400, never bold or italic. Labels are sentence case, and no small label stands above a heading. Mono is only for addresses, figure captions and numbers.
+Rayyan chose the look called Tiles on December 13, 2026. Its values live in `app/shared/web/static/tokens.css`, so read that file first and write no colour, size or font anywhere else. Pages are warm paper with Geist for every word: headlines at weight 600, set tight. Geist Mono is only for addresses. Green is the only button colour. `mark`, the red, is only for the part of an appeal that differs, so a form error is ink.
+
+The one picture is a wall of glazed tiles (`wall.html`), and it always means something. One red tile: one thing differs. A whole wall: everything matches. An empty place: we do not have this piece. Never use the wall as decoration, and never red where nothing differs. No picture shows a person, drawn or photographed: that is Rayyan's rule.
 
 ## 2. Research before you draw
 
@@ -17,7 +19,7 @@ Before designing a screen, study at least three live references online and write
 
 * flows that answer a worried person quickly, such as GOV.UK service patterns, bank fraud checkers and shipment trackers
 * donation and checkout flows that remove steps
-* the component sources in Daybreak's `Sources.md`
+* open component libraries
 
 Take behavior, not looks. Never copy a brand's look, name or art.
 
@@ -25,7 +27,7 @@ Start from `references.md` in this folder. It holds the sites already studied, t
 
 ## 3. Components
 
-Use Daybreak components first. When one is missing, port it from a source in its `Sources.md`, rebuild its styling from `tokens.css`, and say in the PR so Rayyan can add it to Daybreak. Pick components that make the answer easier to read, not ones that decorate. Group with space and hairlines, not boxes in boxes, and use no glass, glows or gradient text. Keep one loud moment per screen: the scene on the opening, the verdict on a result.
+Use what `app.css` already has first. When a component is missing, port it from a known source, rebuild its styling from `tokens.css`, and say so in the PR. Pick components that make the answer easier to read, not ones that decorate. Group with space and hairlines, not boxes in boxes, and use no glass, glows or gradient text. Keep one loud moment per screen: the wall on the opening, the verdict on a result.
 
 ## 4. The donor journey, without friction
 

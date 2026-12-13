@@ -98,8 +98,20 @@ def test_3_at_zero_the_empty_state_replaces_the_statement_and_datasheet(
     assert "Checks run" not in text and "appeals checked." not in text
     assert html.count("Check an appeal") == 1
     assert re.search(r'<a class="button" href="/#check">Check an appeal</a>', html)
-    assert "<svg" not in html and "desert.webp" not in html
-    assert html.count("<img ") == 1 and 'src="/static/well-evening.webp"' in html
+    assert "<svg" not in html
+
+
+@pytest.mark.parametrize(
+    ("state", "hole"), [("zero", 1), ("unavailable", 1), ("none-different", 0)]
+)
+def test_the_wall_has_an_empty_place_while_there_are_no_counts_and_is_never_red(
+    monkeypatch: pytest.MonkeyPatch, state: str, hole: int
+) -> None:
+    """T5.13: nothing is wrong with an empty page, so it holds no red tile."""
+    html = page(monkeypatch, STATES[state])
+
+    assert len(re.findall(r'src="/static/w\w+-hole\.webp"', html)) == hole
+    assert re.search(r'src="/static/w\w+\.webp"', html) and "-red.webp" not in html
 
 
 def test_4_a_thousands_comma_and_none_so_far(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -119,7 +131,7 @@ def test_the_statement_is_the_total_with_its_meaning_smaller_under_it(
 
     assert re.search(
         r'<h1 class="headline"><strong class="total">1,204</strong> appeals checked\.\s*'
-        r'<span class="heading-2 soft">17 matched',
+        r'<span class="lede body-lg">17 matched',
         html,
     )
 
@@ -153,11 +165,12 @@ def test_the_statement_and_the_way_back_come_first_then_the_counts_and_their_not
 ) -> None:
     html = page(monkeypatch, counts(1204, 17))
     marks = [
-        '<main class="stats">',
+        '<main class="walk stats">',
         "<h1",
         '<a class="button" href="/#check">',
-        '<section class="counts paper"',
+        '<section class="counts"',
         "Counts start",
+        '<div class="side" aria-hidden="true">',
         "</main>",
     ]
     places = [html.index(mark) for mark in marks]
@@ -165,28 +178,26 @@ def test_the_statement_and_the_way_back_come_first_then_the_counts_and_their_not
     assert places == sorted(places)
 
 
-def test_the_counts_are_plain_rows_in_two_columns_from_960_px() -> None:
-    """Plan 12.9: a hairline between rows, with no heavy rule and no dots."""
+def test_the_counts_are_plain_rows_with_a_hairline_between_them() -> None:
+    """Plan 12.9: no heavy rule and no dots."""
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
     rows = [line for line in css.splitlines() if ".counts" in line]
-    wide = css[css.index("@media (min-width: 960px)") :]
 
     assert rows and "var(--line) solid var(--hairline)" in "".join(rows)
-    assert "dotted" not in css and "var(--rule)" not in "".join(rows)
-    assert "  .tally { grid-template-columns: repeat(2, minmax(0, 1fr)); }" in wide
-    # The second row starts the second column, so it has no line above it either.
-    assert "  .counts dl div:nth-child(2) { border-top: 0; }" in wide
+    assert "dotted" not in css
 
 
 def test_a_total_of_seven_digits_fits_the_narrowest_phone() -> None:
     tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
-    serif = ImageFont.truetype(STATIC_DIR / "fonts" / "instrument-serif.woff2", 100)
+    font = ImageFont.truetype(STATIC_DIR / "fonts" / "geist.woff2", 100)
+    font.set_variation_by_axes([600])
 
-    assert ".total { font-size: clamp(min(32vw, 120px), 20vw, 240px);" in tokens
-    # Each of the nine characters stands 0.03 of the size closer to the next.
-    wide = serif.getlength("1,204,318") / 100 - 9 * 0.03
+    assert ".total { font-size: clamp(60px, 21vw, 140px); line-height: 0.9;" in tokens
+    assert "--edge: 20px;" in tokens
+    # Each of the nine characters stands 0.06 of the size closer to the next.
+    wide = font.getlength("1,204,318") / 100 - 9 * 0.06
     for width in (320, 375):
-        assert wide * min(0.32 * width, 120) <= width - 2 * 16
+        assert wide * max(60, 0.21 * width) <= width - 2 * 20
 
 
 def test_counts_unavailable_still_answers_with_a_way_back(monkeypatch: pytest.MonkeyPatch) -> None:

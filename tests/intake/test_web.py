@@ -193,7 +193,7 @@ def test_the_paste_page_counts_only_real_fundraisers(client: TestClient) -> None
 
     html = client.get("/").text
 
-    assert f'We compare it with <a href="#how">{real} real fundraisers</a> and show you' in html
+    assert how_rows(html)[0].startswith(f"<strong>{real} real fundraisers</strong>")
     assert "volunteer vetters" not in html
 
 
@@ -463,19 +463,14 @@ def test_the_different_tag_needs_a_payee(client: TestClient) -> None:
     assert "Not found in the message" in html and "Different</strong>" not in html
 
 
-def test_the_lede_is_short_and_links_the_count_to_how_it_works(client: TestClient) -> None:
-    """Plan 10.3: the count links to #how, whose first row says what makes a fundraiser real."""
-    html = client.get("/").text
-    lede = re.search(r'<p class="body-lg lede">(.*?)</p>', html, re.DOTALL)
-    count = len([e for e in load_registry() if not e.sample])
+LEDE = "Copies look right at a glance. Paste the appeal, and we lay it beside the original."
 
-    assert lede is not None
-    assert lede.group(1) == (
-        "Paste the message, a link or a screenshot. We compare it with"
-        f' <a href="#how">{count} real fundraisers</a> and show you a safe place to give.'
-    )
-    assert not BANNED.search(lede.group(1))
-    assert '<section id="how" class="how">' in html
+
+def test_the_lede_says_what_to_do_in_two_sentences(client: TestClient) -> None:
+    html = client.get("/").text
+
+    assert f'<p class="body-lg lede">{LEDE}</p>' in html
+    assert not BANNED.search(LEDE)
 
 
 def _tokens() -> dict[str, str]:
@@ -497,18 +492,17 @@ def _contrast(a: str, b: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
-PAPERS = ("paper", "paper-raised", "paper-sunk")
+PAPERS = ("paper", "paper-raised")
 
 
 @pytest.mark.parametrize(
     ("front", "back", "least"),
     [
-        *[(ink, paper, 4.5) for ink in ("ink", "ink-soft", "ink-muted") for paper in PAPERS],
-        *[(tone, paper, 4.5) for tone in ("mark", "danger", "sage") for paper in PAPERS],
-        ("button-ink", "button-bg", 4.5),
-        ("button-ink", "ink-soft", 4.5),
-        ("paper-raised", "mark", 4.5),
-        ("success", "paper-sunk", 4.5),
+        *[(text, paper, 4.5) for text in ("ink", "ink-soft", "green", "mark") for paper in PAPERS],
+        ("on-green", "green", 4.5),
+        ("on-mark", "mark", 4.5),
+        ("ink", "paper-sunk", 4.5),
+        ("yes-ink", "yes", 4.5),
         ("field-line", "paper-raised", 3),
         ("field-line", "paper", 3),
     ],
@@ -529,7 +523,7 @@ STYLES = sorted(STATIC_DIR.glob("*.css"))
 @pytest.mark.parametrize("path", [*TEMPLATES, *STYLES], ids=lambda path: path.name)
 def test_nothing_of_the_old_look_is_left(path: Path) -> None:
     """Plan 12.5: no capitals by style, no museum caption, no middle dot, no sky, and no row
-    number. The green ground and its fonts went with Daybreak (T5.9)."""
+    number. The painted desert, its sky colours and its serif went with the tiles (T5.13)."""
     text = path.read_text(encoding="utf-8")
 
     for gone in (
@@ -541,6 +535,11 @@ def test_nothing_of_the_old_look_is_left(path: Path) -> None:
         "FIG.",
         "\u00b7",
         "data-sky",
+        "Instrument",
+        "serif:",
+        "--sky",
+        "desert",
+        "well-",
     ):
         assert gone not in text, gone
     assert not re.search(r">\s*\d\d\s*<", text)
@@ -570,48 +569,34 @@ def test_the_footer_says_what_it_is_for(client: TestClient) -> None:
 
 
 def test_the_headline_font_is_asked_for_before_the_styles(client: TestClient) -> None:
-    """The opening is one large headline, so a late font would redraw the whole screen."""
+    """The first screen is one large headline, so a late font would redraw all of it."""
     html = client.get("/").text
-    font = "/static/fonts/instrument-serif.woff2"
+    font = "/static/fonts/geist.woff2"
     preload = f'<link rel="preload" href="{font}" as="font" type="font/woff2" crossorigin>'
 
     assert html.index(preload) < html.index('rel="stylesheet"')
     assert client.get(font).status_code == 200
-    assert client.get("/static/fonts/figtree.woff2").status_code == 404
+    assert client.get("/static/fonts/instrument-serif.woff2").status_code == 404
 
 
-def test_the_promise_ends_the_home_page_on_the_evening_scene(client: TestClient) -> None:
-    """T5.9: it is said once, as a paragraph. The picture adds nothing to read and loads late."""
+def test_the_promise_ends_the_home_page_beside_a_whole_wall(client: TestClient) -> None:
+    """T5.13: it is said once, and nothing on the wall behind it differs."""
     html = client.get("/").text
-    promise = '<p class="heading-1">We never accuse anyone.</p>'
-    ending = html[html.index('<div class="ending">') : html.index("<footer")]
+    ending = html[html.index("</ul>", html.index('id="how"')) : html.index("<footer")]
 
-    assert html.count("We never accuse anyone.") == 1
-    assert html.index('class="facts body"') < html.index(promise) and promise in ending
-    assert (
-        'src="/static/well-evening.webp" width="2400" height="1350" alt="" loading="lazy"' in ending
-    )
-    assert client.get("/static/well-evening.webp").status_code == 200
+    assert html.count("We never accuse anyone.") == 1 and "We never accuse anyone." in ending
+    assert "-red.webp" not in ending and "-hole.webp" not in ending
 
 
 def test_every_part_of_a_page_starts_on_the_same_left_edge() -> None:
-    """T5.9: the bar, each page's content and the footer share one rule, and nothing is centred."""
+    """T5.9: one token holds the side edge, and nothing is centred."""
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
-    edges = re.findall(r"^ *([^{}\n]+) \{ padding-inline: max\(", css, re.MULTILINE)
+    phone = css[: css.index("@media (min-width: 640px)")]
 
-    assert len(edges) == 2, "one rule for phones and one from 640"
-    for selectors in edges:
-        parts = {".topbar", "#flow", ".result", ".column", ".how", ".ending", ".stats", ".footer"}
-        assert set(selectors.split(", ")) == parts
-    footer = re.search(r"^\.footer \{([^}]*)\}", css, re.MULTILINE)
-    assert footer and "center" not in footer[1]
-
-
-def test_the_form_leaves_no_empty_window_under_it() -> None:
-    """T5.9: the page scrolls to the top after an answer, so only a shared result fills a window."""
-    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
-
-    assert re.findall(r"([^{}\n]+) \{[^}]*min-height: calc\(100svh", css) == [".result"]
+    for part in (".topbar", ".column", ".first", ".step", ".card", ".how", ".ending p", ".footer"):
+        rule = re.search(rf"\n{re.escape(part)} \{{([^}}]*)\}}", phone)
+        assert rule and re.search(r"padding[^;]*var\(--edge\)", rule[1]), part
+        assert "center;" not in rule[1].replace("align-items: center;", ""), part
 
 
 def test_every_font_the_app_declares_is_its_own_file(client: TestClient) -> None:
@@ -621,14 +606,13 @@ def test_every_font_the_app_declares_is_its_own_file(client: TestClient) -> None
     assert declared and all(client.get(font).status_code == 200 for font in declared)
 
 
-def test_headlines_are_daybreak_s_serif_and_never_bold() -> None:
-    """T5.9: Instrument Serif has one weight, so a bolder one would be drawn by the browser."""
+def test_one_family_for_words_and_mono_for_addresses() -> None:
+    """T5.13: Geist says everything, and Geist Mono holds addresses, so characters line up."""
     tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
+    fonts = (STATIC_DIR / "fonts.css").read_text(encoding="utf-8")
 
-    assert '--font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;' in tokens
-    for name in ("display-xl", "headline", "heading-1", "heading-2", "brand"):
-        rule = re.search(rf"^[^{{\n]*\.{name}\b[^{{\n]*\{{([^}}]*)\}}", tokens, re.MULTILINE)
-        assert rule and "var(--font-serif)" in rule[1] and "font-weight: 400" in rule[1]
+    assert re.findall(r'font-family: "?([^";]+)', fonts) == ["Geist", "Geist Mono"]
+    assert re.findall(r'--font-[a-z]+: "?([^",]+)', tokens) == ["Geist", "Geist Mono"]
 
 
 def test_both_buttons_sit_inside_the_sheet(client: TestClient) -> None:
@@ -860,15 +844,13 @@ def test_the_share_text_is_plain() -> None:
 
 
 def test_the_page_loads_only_its_own_scripts(client: TestClient) -> None:
-    """Plan 9.1, 12.7 and 12.8: htmx and our own small scripts, all served by the app."""
+    """Plan 9.1 and T5.13: htmx and our own two small scripts, all served by the app."""
     html = client.get("/").text
 
     sources = re.findall(r'<script src="([^"]+)"', html)
     assert sources == [
-        "/static/motion.js",
         "/static/htmx.min.js",
         "/static/app.js",
-        "/static/story-frame.js",
         "/static/story.js",
     ]
     assert all(client.get(source).status_code == 200 for source in sources)
@@ -893,7 +875,7 @@ def sides(html: str) -> dict[str, str]:
     """What stands under the addresses for each side: its photo or words, and who it is."""
     if 'class="sides"' not in html:
         return {}
-    part = html[html.index('class="sides"') : html.index('class="rest"')]
+    part = html[html.index('class="sides"') : html.index('class="after"')]
     found = re.findall(r'<h3 class="label">([^<]*)</h3>(.*?)(?=<h3|$)', part, re.DOTALL)
     return dict(found)
 
@@ -923,11 +905,10 @@ def test_the_two_addresses_come_before_the_photos(client: TestClient) -> None:
     """T5.10: where the money goes is the proof, so it stands first and largest on the sheet."""
     use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
     html = client.post("/check", files=PHOTO, headers=HX).text
-    proof = html[html.index('class="proof"') :]
+    photos = [html.index(APPEAL_ALT), html.index('src="/registry-images/')]
 
-    assert len(pays(html)) == 2 and proof.count("<img ") == 3
-    last_address = proof.rindex('class="payee address"')
-    assert proof.index('class="ground"') < last_address < proof.index(APPEAL_ALT)
+    assert len(pays(html)) == 2
+    assert html.index('class="proof"') < html.rindex('class="payee address"') < min(photos)
 
 
 @pytest.mark.parametrize("display", ["example.net/a", "example.net/" + "long-address/" * 5 + "end"])
@@ -940,7 +921,7 @@ def test_one_size_for_both_addresses_comes_from_the_longer_one(
     tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
 
     assert re.findall(r'style="([^"]*)"', html) == [f"--chars: {max(len(display), len(original))}"]
-    assert "font-size: clamp(18px, calc(100cqi / (var(--chars) * 0.602)), 60px);" in tokens
+    assert "font-size: clamp(17px, calc(100cqi / (var(--chars) * 0.602)), 48px);" in tokens
 
 
 def test_a_long_address_may_break_after_a_slash(client: TestClient) -> None:
@@ -952,17 +933,19 @@ def test_a_long_address_may_break_after_a_slash(client: TestClient) -> None:
 
 
 def test_only_the_appeals_difference_carries_the_mark_colour(client: TestClient) -> None:
-    """Plan 12.4: the appeal's changed characters sit on the mark; the original's are underlined."""
+    """Plan 12.4: the appeal's changed characters sit on the mark; the original's are underlined.
+    T5.13: beside the label's tag, they are the only words in red."""
     html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
-    # The status tag and the characters are red. A third block beside them says no more.
-    assert '<strong class="label">Different</strong>' in html and "differs" not in html
+    assert '<strong class="label">Different</strong>' in html
     assert html.count('<div class="pays original">') == 1
-    assert ".payee mark, .differs { color: var(--paper-raised); background: var(--mark); }" in css
+    assert re.findall(r"([^{}\n]+) \{[^}]*var\(--mark\)", css) == [".tag.mark", ".payee mark"]
+    # The padding is taken back, so both addresses keep their characters in the same columns.
+    assert ".payee mark { margin-inline: -0.08em; padding-inline: 0.08em;" in css
     original = re.search(r"\n\.original mark \{([^}]*)\}", css)
     assert original and "background: none;" in original[1]
-    assert "text-decoration: underline var(--rule) var(--ink);" in original[1]
+    assert "text-decoration: underline " in original[1]
 
 
 def test_a_payee_with_markup_is_escaped_inside_its_marks(client: TestClient) -> None:
@@ -1144,7 +1127,7 @@ def test_a_check_brings_the_checking_block_into_view_without_motion_when_reduced
     helper = script[script.index("function bringIntoView(") :]
     helper = helper[: helper.index("\n}\n")]
     assert 'scrollIntoView({ block: "nearest", behavior: moves ? "smooth" : "auto" })' in helper
-    assert 'const moves = document.documentElement.dataset.motion === "on";' in helper
+    assert 'matchMedia("(prefers-reduced-motion: no-preference)").matches' in helper
     assert ".focus(" not in helper
     checking = script[script.index("htmx:beforeRequest") : script.index("htmx:afterRequest")]
     assert 'bringIntoView(counter.closest(".checking"))' in checking
@@ -1259,7 +1242,7 @@ def test_the_screenshot_button_rings_only_for_keyboard_focus() -> None:
     """Plan 10.3: a mouse click on Add a screenshot shows no ring; Tab still does."""
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
-    assert ".file-button:has(:focus-visible) { outline: var(--ring) solid var(--sage);" in css
+    assert ".file-button:has(:focus-visible) { outline: var(--ring) solid var(--green);" in css
     assert ".file-button:focus-within" not in css
 
 
@@ -1288,48 +1271,41 @@ def test_the_card_says_its_label_as_a_tag_under_the_verdict(
     assert "<svg" not in html and 'class="sheet' not in html and "band-" not in html
 
 
-def test_a_long_headline_is_set_smaller(client: TestClient) -> None:
-    """A match names the fundraiser and who verified it, which can take over 200 characters."""
-    tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
-    long_name = ENTRY.model_copy(update={"name": "Example fund " * 8})
-    for entry, size in ((ENTRY, "heading-2"), (long_name, "heading-2 long")):
-        use(card(VerdictCode.VERIFIED_MATCH, entry=entry))
-        html = client.post("/check", data={"text": "Please help"}, headers=HX).text
-        assert f'<h1 id="card-headline" class="{size}"' in html
-
-    assert ".card h1.long { font-size: 30px; line-height: 1.15; }" in tokens
-    assert ".card h1.long { font-size: clamp(40px, 3.8vw, 54px); line-height: 1.08; }" in tokens
-
-
 def test_the_longest_headline_leaves_the_give_button_on_the_first_phone_screen() -> None:
-    """T5.10: every real fundraiser's headline, broken into lines by the app's own font."""
-    serif = ImageFont.truetype(STATIC_DIR / "fonts" / "instrument-serif.woff2", 30)
-    headlines = [
-        card(code, entry=entry).wording.headline
+    """A match names the fundraiser and who verified it, which can take over 200 characters. Every
+    real fundraiser's headline is broken into lines here by the app's own font."""
+    tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
+    assert "\n.card h1 { font-size: 32px; line-height: 1.05; letter-spacing: -0.045em; }" in tokens
+    font = ImageFont.truetype(STATIC_DIR / "fonts" / "geist.woff2", 32)
+    font.set_variation_by_axes([600])
+
+    def lines(headline: str) -> int:
+        count, line = 1, ""
+        for word in headline.split():
+            longer = f"{line} {word}".strip()
+            if font.getlength(longer) - 0.045 * 32 * len(longer) > 375 - 2 * 20:
+                count, line = count + 1, word
+            else:
+                line = longer
+        return count
+
+    most = max(
+        lines(card(code, entry=entry).wording.headline)
         for entry in load_registry()
         for code in VerdictCode
-    ]
-    longest = max(headlines, key=len)
-    lines, line = 1, ""
-    for word in longest.split():
-        longer = f"{line} {word}".strip()
-        if serif.getlength(longer) > 375 - 2 * 16:
-            lines, line = lines + 1, word
-        else:
-            line = longer
+    )
 
-    assert len(longest) > web.LONG_HEADLINE
-    # The bar and the space under it, the lines, two rows of tags, their gaps, and the button.
-    assert 56 + 24 + lines * 34.5 + 16 + 48 + 24 + 48 <= 812
+    # The bar and the space under it, two rows of tags, the lines, the gaps, and the button.
+    assert 60 + 16 + 64 + 16 + most * 33.6 + 24 + 56 <= 812
 
 
 def test_each_tag_colour_has_its_own_words_colour() -> None:
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
     for tone, front, back in (
-        ("mark", "paper-raised", "mark"),
-        ("success", "success", "paper-sunk"),
-        ("neutral", "ink-soft", "paper-sunk"),
+        ("mark", "on-mark", "mark"),
+        ("success", "yes-ink", "yes"),
+        ("neutral", "ink", "paper-sunk"),
     ):
         assert f".tag.{tone} {{ color: var(--{front}); background: var(--{back}); }}" in css
 
@@ -1412,17 +1388,17 @@ def test_a_match_shows_the_original_alone(client: TestClient, code: VerdictCode)
     ("code", "heading"),
     [(VerdictCode.REGISTERED_CHARITY, "How we checked"), (VerdictCode.NO_MATCH, "Before you give")],
 )
-def test_with_no_fundraiser_the_sheet_holds_no_address_and_no_photo(
+def test_with_no_fundraiser_the_answer_holds_no_address_and_no_photo(
     client: TestClient, code: VerdictCode, heading: str
 ) -> None:
-    """T5.10: the one picture is the painted desert. The sheet says what the check can say."""
+    """The wall is the one picture, and what stands first under it is what the check can say."""
     use(card(code, entry=DEMO))
     html = client.post("/check", files=PHOTO, headers=HX).text
-    sheet = html[html.index('<div class="paper">') : html.index('class="rest"')]
+    rest = html[html.index('class="rest"') :]
 
     assert pays(html) == sides(html) == {} and "--chars" not in html
-    assert re.findall(r'<img[^>]* src="([^"]*)"', html) == ["/static/desert.webp"]
-    assert f'<h2 class="heading-2">{heading}' in sheet
+    assert APPEAL_ALT not in html and "registry-images" not in html
+    assert re.findall(r'<h2 class="heading-2">([^<]*)', rest)[0].startswith(heading)
 
 
 DEMO_NOTE = "This is a made up fundraiser used to show how Amanah works."
@@ -1439,33 +1415,54 @@ def test_a_demo_card_says_it_is_made_up_once(client: TestClient, photo: bool) ->
 
 
 def test_the_verdict_comes_first_then_the_proof_then_the_rest(client: TestClient) -> None:
-    """The order a phone shows and a screen reader reads."""
+    """The order a phone shows and a screen reader reads. The label is the one exception: it stands
+    above the headline on the screen and comes after it here, as focus lands on the headline."""
     use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
     html = client.post("/check", data={"text": "Please help"}, headers=HX).text
-    marks = ['class="verdict"', 'class="proof"', 'class="rest"', "How we checked</h2>"]
+    marks = ['class="verdict"', 'class="proof"', "How we checked</h2>", 'class="sides"', DEMO_NOTE]
     places = [html.index(mark) for mark in marks]
 
     assert places == sorted(places)
     verdict = html[places[0] : places[1]]
     assert 'id="card-headline"' in verdict and f'href="/give/{PUBLIC}"' in verdict
-    assert DEMO_NOTE in verdict
+    assert verdict.index("</h1>") < verdict.index(">Made up example</span>")
 
 
-def test_the_desert_runs_to_the_windows_edges_and_never_scrolls_sideways(
-    client: TestClient,
+WALLS = {
+    VerdictCode.COPY_DIFFERENT_PAYEE: (1, 0),
+    VerdictCode.VERIFIED_MATCH: (0, 0),
+    VerdictCode.VERIFIED_MATCH_GIVE_VIA_ORIGINAL: (0, 0),
+    VerdictCode.REGISTERED_CHARITY: (0, 0),
+    VerdictCode.NO_MATCH: (0, 1),
+}
+
+
+@pytest.mark.parametrize("saved", [False, True])
+@pytest.mark.parametrize("code", list(VerdictCode))
+def test_the_wall_says_what_the_check_found(
+    client: TestClient, code: VerdictCode, saved: bool
 ) -> None:
-    """T5.10: the paper keeps the page's column, and the painting under it takes the window."""
-    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
-    use(card(VerdictCode.NO_MATCH))
-    html = client.post("/check", data={"text": "Please help"}, headers=HX).text
+    """T5.13: one red tile where one thing differs, an empty place where we have no piece, and a
+    whole wall where all of it matches. Red on "No match found" would accuse."""
+    use(card(code))
+    if saved:
+        html = client.get(f"/result/{PUBLIC}").text
+    else:
+        html = client.post("/check", data={"text": "Please help"}, headers=HX).text
 
-    assert '<img class="ground" src="/static/desert.webp" width="2400" height="1200" alt="">' in (
-        html
-    )
-    assert client.get("/static/desert.webp").status_code == 200
-    ground = re.search(r"\n\.ground \{([^}]*)\}", css)
-    assert ground and "width: 100vw;" in ground[1]
-    assert "\n#flow, .result, .stats { overflow-x: clip; }" in css
+    red, hole = WALLS[code]
+    assert html.count('src="/static/wide-red.webp"') == red
+    assert html.count('src="/static/wide-hole.webp"') == hole
+    assert html.count('src="/static/wide.webp"') == (2 if red else 1)
+    assert "/static/wall" not in html
+    for wall in re.findall(r'<img[^>]*src="/static/wide[^>]*>', html):
+        assert 'alt=""' in wall, "the words say it, so the wall adds nothing to read"
+
+
+def test_a_missing_result_has_an_empty_place_and_never_a_red_tile(client: TestClient) -> None:
+    html = client.get("/result/1").text
+
+    assert html.count('src="/static/wall-hole.webp"') == 1 and "-red.webp" not in html
 
 
 def test_every_link_that_offers_a_check_leads_to_the_form(client: TestClient) -> None:
@@ -1479,16 +1476,12 @@ def test_every_link_that_offers_a_check_leads_to_the_form(client: TestClient) ->
     assert '<a class="button" href="/#check">Check an appeal</a>' in missing
 
 
-def test_the_result_page_fills_the_screen_and_is_not_the_end_of_the_story(
-    client: TestClient,
-) -> None:
-    """motion.js takes #flow in view as the story told, so a shared result must not carry it."""
+def test_a_shared_result_takes_the_page_with_no_story(client: TestClient) -> None:
     use(card(VerdictCode.VERIFIED_MATCH))
     html = client.get(f"/result/{PUBLIC}").text
-    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
-    assert '<main class="result">' in html and 'id="flow"' not in html
-    assert "\n#flow, .result {" in css
+    assert '<main class="result">' in html and 'class="walk' not in html
+    assert 'id="flow"' not in html and "story.js" not in html
 
 
 @pytest.mark.parametrize("model", [None, recorded_extractor("")], ids=["model down", "model up"])
@@ -1523,7 +1516,9 @@ def test_an_example_gives_its_card_through_the_real_checks(
 # Plan 11: the tab icon and the link preview a shared result carries.
 SITE = "https://amanah.example"
 HOME_TITLE = "Amanah: check a donation appeal before you give"
-PREVIEW_ALT = "Before you give, check the appeal. A well under a tree in a painted desert."
+PREVIEW_ALT = (
+    "Before you give, check the appeal. A wall of green, blue and white tiles with one red tile."
+)
 
 
 @pytest.fixture
@@ -1540,14 +1535,6 @@ def head_tags(html: str) -> dict[str, list[str]]:
     for key, value in re.findall(r'<meta (?:property|name)="([^"]+)" content="([^"]*)">', head):
         found.setdefault(key, []).append(unescape(value))
     return found
-
-
-def home_description() -> str:
-    real = sum(1 for e in load_registry() if not e.sample)
-    return (
-        "Paste the message, a link or a screenshot. We compare it with "
-        f"{real} real fundraisers and show you a safe place to give."
-    )
 
 
 def test_every_page_previews_with_the_share_picture_at_the_public_address(
@@ -1576,9 +1563,9 @@ def test_the_home_preview_is_its_title_and_the_lede_word_for_word(client: TestCl
     tags = head_tags(html)
     lede = re.search(r'<p class="body-lg lede">(.*?)</p>', html, re.DOTALL)
 
-    assert lede and re.sub(r"<[^>]+>", "", lede[1]) == home_description()
+    assert lede and re.sub(r"<[^>]+>", "", lede[1]) == LEDE
     assert tags["og:title"] == [HOME_TITLE]
-    assert tags["og:description"] == tags["description"] == [home_description()]
+    assert tags["og:description"] == tags["description"] == [LEDE]
 
 
 def test_a_saved_result_previews_its_label_and_headline_and_nothing_from_the_appeal(

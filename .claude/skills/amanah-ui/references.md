@@ -49,7 +49,7 @@ Each row names the source, the behavior, and where it goes in Amanah.
 
 ### While the check runs
 
-7. **Real elapsed time.** The wait is up to 30 seconds. Show a mono counter of seconds passed beside the limit, with the moving bar that exists now. It is a real number, which Daybreak prefers to decoration.
+7. **Real elapsed time.** The wait is up to 30 seconds. Show a mono counter of seconds passed beside the limit, with the moving bar that exists now. It is a real number, which says more than decoration.
 8. **Say what is being compared, not which step finished.** List the four things being compared (photos, story, payment details, links) as plain rows. The server answers once, so the page must never tick a row as done. A made up step is an invented fact.
 9. **Hold the layout.** Linear settles content in 150ms and never jumps. Keep the composer visible and reserve the card's space, so the answer does not push the page around. Swap the card in with the browser's view transition where it exists, and with no motion where it does not or when reduced motion is on.
 
@@ -64,12 +64,12 @@ Each row names the source, the behavior, and where it goes in Amanah.
 
 ### Motion
 
-16. **One entrance.** The card's view transition (item 9) is the only entrance. Do not reveal the verdict headline word by word: Daybreak moves one thing at a time, the verdict headlines run long, and a safety message must never be held back.
+16. **One entrance.** The card's view transition (item 9) is the only entrance. Do not reveal the verdict headline word by word: the verdict headlines run long, and a safety message must never be held back.
 17. **Hover and press.** The button changes its fill over `--dur-quick` and nothing else moves.
 
 ## Leave
 
-* Dark canvases with glows and gradient meshes (Mercury, Stripe, Resend, Have I Been Pwned). Daybreak is paper first, with no glow and no gradient.
+* Dark canvases with glows and gradient meshes (Mercury, Stripe, Resend, Have I Been Pwned). Amanah is paper first, with no glow and no gradient.
 * WebGL and video heroes (Monument runs five canvases, Family nine videos). They cost load time on a phone and add nothing to an answer.
 * Ratings, download counts and press logos (Yendo). Amanah has none, and never invents one.
 * Photos of people in need (GiveDirectly, charity: water). Amanah has no such photos of its own, and an appeal checker should not borrow anyone's face.

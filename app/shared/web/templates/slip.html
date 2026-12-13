@@ -1,13 +1,3 @@
-{# One message as a paper slip: who it is from, the photo, the words, where it pays (plan 12.6).
-   pieces are payee_rows() pieces. The appeal's differing characters carry the mark colour, the
-   original's an ink underline. A long address may break after a slash. #}
+{# pieces are payee_rows() pieces. The appeal's differing characters carry the mark colour, the
+   original's an underline. A long address may break after a slash. #}
 {% macro address(pieces) %}{% for text, differs in pieces %}{% set text = text|replace("/", "/<wbr>"|safe) %}{% if differs %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}{% endmacro %}
-{% macro slip(sender, note, photo, words, pieces, original=False) %}
-<div class="slip{% if original %} original{% endif %}">
-  <p class="slip-head small"><strong>{{ sender }}</strong> <span class="muted">{{ note }}</span></p>
-  <img src="{{ photo }}" alt="">
-  <p class="small">{{ words }}</p>
-  <div class="slip-pays"><p class="small muted">Pays to</p>
-    <p class="fine payee">{{ address(pieces) }}</p></div>
-</div>
-{% endmacro %}
