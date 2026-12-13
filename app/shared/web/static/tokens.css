@@ -55,12 +55,11 @@
   --wall: 44.5vw;
   --field: 104px;
   --pane: 150px;
+  --ending: 290px;
+  /* The line between two walls side by side. */
+  --seam: 6px;
   --slip: min(300px, 82%);
   --column: 620px;
-  /* The gap between the two walls of a pair, and the least height a wall may have. */
-  --seam: 6px;
-  --wall-least: 320px;
-  --ending: 290px;
 }
 .headline, .heading-1, .heading-2, .brand, .facts strong { font-family: var(--font-sans); font-weight: 600; text-wrap: balance; }
 .headline { font-size: clamp(36px, 11.4vw, 60px); line-height: 0.98; letter-spacing: -0.05em; }
@@ -86,7 +85,10 @@
   .card h1 { font-size: 40px; }
 }
 @media (min-width: 960px) {
-  :root { --edge: 5vw; --topbar: 72px; --field: 136px; --pane: clamp(200px, 36svh, 400px); --slip: min(max(400px, 24vw), 76%); --ending: 620px; --words: max(720px, 34vw); --opening: clamp(calc(var(--topbar) + var(--space-3)), calc(22svh - 30px), 220px); }
+  :root { --edge: 5vw; --topbar: 72px; --field: 136px; --ending: 620px; --pane: clamp(200px, 36svh, 400px); --slip: min(max(400px, 24vw), 76%);
+    --form: max(720px, 34vw);
+    /* Where the first words start: lower in a tall window, so a low one still holds the form. */
+    --first: clamp(calc(var(--topbar) + var(--space-3)), calc(22svh - 30px), 220px); }
   .headline { font-size: clamp(44px, min(5.4vw, 11svh), 104px); }
   .heading-1 { font-size: clamp(44px, 4.6vw, 84px); }
   .heading-2 { font-size: 34px; }
