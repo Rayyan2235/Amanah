@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from PIL import ImageFont
 
 from app.main import app as main_app
 from app.shared.config import get_settings
@@ -97,7 +98,8 @@ def test_3_at_zero_the_empty_state_replaces_the_statement_and_datasheet(
     assert "Checks run" not in text and "appeals checked." not in text
     assert html.count("Check an appeal") == 1
     assert re.search(r'<a class="button" href="/#check">Check an appeal</a>', html)
-    assert "<svg" not in html and "<img" not in html
+    assert "<svg" not in html and "desert.webp" not in html
+    assert html.count("<img ") == 1 and 'src="/static/well-evening.webp"' in html
 
 
 def test_4_a_thousands_comma_and_none_so_far(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -112,11 +114,12 @@ def test_4_a_thousands_comma_and_none_so_far(monkeypatch: pytest.MonkeyPatch) ->
 def test_the_statement_is_the_total_with_its_meaning_smaller_under_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Both sentences at the headline's size ran eight lines at 1280 and hid the counts."""
+    """T5.10: the number is the largest thing on the page, and its meaning stands under it."""
     html = page(monkeypatch, counts(1204, 17))
 
     assert re.search(
-        r'<h1 class="headline">1,204 appeals checked\.\s*<span class="heading-1 muted">17 matched',
+        r'<h1 class="headline"><strong class="total">1,204</strong> appeals checked\.\s*'
+        r'<span class="heading-2 soft">17 matched',
         html,
     )
 
@@ -145,31 +148,45 @@ def test_the_datasheet_says_what_each_number_counts(monkeypatch: pytest.MonkeyPa
     assert html.count("Check an appeal") == 1
 
 
-def test_the_statement_comes_first_then_the_counts_their_note_and_the_way_back(
+def test_the_statement_and_the_way_back_come_first_then_the_counts_and_their_note(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     html = page(monkeypatch, counts(1204, 17))
-    marks = ['<main class="stats">', "<h1", '<section class="counts"', "Counts start", "/main>"]
-    places = [
-        html.index(mark) for mark in [*marks[:4], '<a class="button" href="/#check">', marks[4]]
+    marks = [
+        '<main class="stats">',
+        "<h1",
+        '<a class="button" href="/#check">',
+        '<section class="counts paper"',
+        "Counts start",
+        "</main>",
     ]
+    places = [html.index(mark) for mark in marks]
 
     assert places == sorted(places)
 
 
-def test_the_counts_are_plain_rows_beside_the_statement_from_960_px() -> None:
+def test_the_counts_are_plain_rows_in_two_columns_from_960_px() -> None:
     """Plan 12.9: a hairline between rows, with no heavy rule and no dots."""
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
-    tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
     rows = [line for line in css.splitlines() if ".counts" in line]
     wide = css[css.index("@media (min-width: 960px)") :]
 
     assert rows and "var(--line) solid var(--hairline)" in "".join(rows)
     assert "dotted" not in css and "var(--rule)" not in "".join(rows)
-    assert ".hero, .how, .stats { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);" in wide
-    # With no counts beside it, the button would move to the second column and fill it.
-    assert ".stats > .button { grid-column: 1; justify-self: start; }" in css
-    assert ".number { font-family: var(--font-mono); font-size: 20px;" in tokens
+    assert "  .tally { grid-template-columns: repeat(2, minmax(0, 1fr)); }" in wide
+    # The second row starts the second column, so it has no line above it either.
+    assert "  .counts dl div:nth-child(2) { border-top: 0; }" in wide
+
+
+def test_a_total_of_seven_digits_fits_the_narrowest_phone() -> None:
+    tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
+    serif = ImageFont.truetype(STATIC_DIR / "fonts" / "instrument-serif.woff2", 100)
+
+    assert ".total { font-size: clamp(min(32vw, 120px), 20vw, 240px);" in tokens
+    # Each of the nine characters stands 0.03 of the size closer to the next.
+    wide = serif.getlength("1,204,318") / 100 - 9 * 0.03
+    for width in (320, 375):
+        assert wide * min(0.32 * width, 120) <= width - 2 * 16
 
 
 def test_counts_unavailable_still_answers_with_a_way_back(monkeypatch: pytest.MonkeyPatch) -> None:

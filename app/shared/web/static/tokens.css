@@ -46,7 +46,11 @@
   --button-pad: 20px;
   --topbar: 56px;
   --ending: 440px;
+  --lost: 600px;
   --thumb: 64px;
+  --shot: 200px;
+  /* The longer address of a result, in characters. card.html writes the real one. */
+  --chars: 40;
   --slip-pad: 10px;
   --column: 620px;
   --content: 1120px;
@@ -65,12 +69,19 @@
 /* Mono is for what people compare by character, for numbers and for the figures' captions. */
 .figure, .credit { font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0.4px; }
 .number { font-family: var(--font-mono); font-size: 20px; line-height: 1.2; font-weight: 400; }
+/* One line where it fits: the widest size at which the longer address takes the sheet's width. A
+   mono character is 0.6 of the size wide. */
+.total { font-size: clamp(min(32vw, 120px), 20vw, 240px); line-height: 0.9; letter-spacing: -0.03em; }
+.facts strong { font-family: var(--font-serif); font-size: 34px; line-height: 1.1; font-weight: 400; letter-spacing: -0.015em; }
+.tally .number { font-family: var(--font-serif); font-size: 34px; line-height: 1.1; }
+.address { font-size: clamp(18px, calc(100cqi / (var(--chars) * 0.602)), 60px); line-height: 1.3; font-weight: 400; }
 /* A verdict over 140 characters, so the give button stays on the first screen. */
 .card h1.long { font-size: 30px; line-height: 1.15; }
 @media (min-width: 960px) {
   .display-xl { font-size: clamp(88px, 8.4vw, 120px); }
   .headline { font-size: 80px; }
   .heading-1, .story h2 { font-size: clamp(44px, 4.6vw, 64px); }
-  .card h1, .story .verdict-words { font-size: clamp(40px, 3.6vw, 52px); line-height: 1.08; }
-  .card h1.long { font-size: 36px; line-height: 1.12; }
+  .story .verdict-words { font-size: clamp(40px, 3.6vw, 52px); line-height: 1.08; }
+  .card h1 { font-size: clamp(44px, 4.5vw, 64px); line-height: 1.05; }
+  .card h1.long { font-size: clamp(40px, 3.8vw, 54px); line-height: 1.08; }
 }

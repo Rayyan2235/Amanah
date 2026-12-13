@@ -8,7 +8,7 @@ body {
   text-wrap: pretty;
 }
 a { color: inherit; text-underline-offset: var(--ring-offset); }
-a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
   outline: var(--ring) solid var(--sage);
   outline-offset: var(--ring-offset);
 }
@@ -61,6 +61,7 @@ textarea {
   resize: vertical;
 }
 textarea::placeholder { color: var(--ink-muted); }
+textarea[aria-invalid="true"] { border-color: var(--danger); box-shadow: inset 0 0 0 var(--line) var(--danger); }
 .form-error { color: var(--danger); }
 /* The screenshot button and the check button share one row inside the sheet from 640 px. */
 .composer-actions { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -149,7 +150,8 @@ textarea::placeholder { color: var(--ink-muted); }
 }
 @keyframes travel { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 /* Plan 9.5: the seconds counter, and the examples step aside so the page does not grow. */
-.counter { margin-left: var(--space-2); font-family: var(--font-mono); color: var(--ink-muted); }
+.checking-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.counter { font-family: var(--font-mono); color: var(--ink-muted); }
 .check-form:has(.checking.htmx-request) .examples { display: none; }
 /* Plan 12.8: motion.js writes the visitor's choice, or the system's, on <html>. Where no script
    ran, the system setting still rules. */
@@ -162,9 +164,9 @@ textarea::placeholder { color: var(--ink-muted); }
   :root:not([data-motion="on"]) .button { transition: none; }
 }
 
-/* The result (plan 12.9): the story's fourth chapter with this appeal in it. */
-.card { display: flex; flex-direction: column; gap: var(--space-4); max-width: var(--column); }
-.verdict, .rest, .side { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+/* The result (T5.10): the verdict on paper, the proof on the desert, then how we checked. */
+.card { display: flex; flex-direction: column; gap: var(--space-4); }
+.verdict, .rest, .after, .side { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .side { gap: var(--space-2); }
 .soft { color: var(--ink-soft); }
 /* The label's words always stand on the verdict's colour, so colour is never alone. */
@@ -176,11 +178,24 @@ textarea::placeholder { color: var(--ink-muted); }
 /* Focus moves to the headline after a check for screen readers; it is not a control. */
 .card h1:focus, .card h1:focus-visible { outline: none; }
 
-/* Two slips side by side, on a phone too. A quote keeps room for four lines, so the two
-   addresses under them stand in line. */
-.slips { display: grid; gap: var(--space-2); }
-.slips.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.slips.two .quote { min-height: 4lh; }
+/* The proof: a sheet of paper on the painted desert, which runs past the page's edges to the
+   window's. The two addresses stand one above the other in mono, so their characters line up. */
+#flow, .result, .stats { overflow-x: clip; }
+.proof { position: relative; isolation: isolate; padding-block: var(--space-4) var(--space-5); }
+.ground { position: absolute; top: 0; left: 50%; z-index: -1; width: 100vw; height: 100%; translate: -50%; object-fit: cover; object-position: 50% 20%; }
+.paper { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-3); background: var(--paper-raised); border-radius: var(--radius-md); box-shadow: var(--shadow-float); }
+.compare { container-type: inline-size; }
+.pays { display: flex; flex-direction: column; gap: var(--space-1); padding-block: var(--space-3); }
+.pays:first-child { padding-top: 0; }
+.pays + .pays { border-top: var(--line) solid var(--hairline); }
+.pays-head { display: flex; justify-content: space-between; gap: var(--space-3); }
+.pays-head h2 { color: var(--ink-muted); }
+.sides { display: grid; gap: var(--space-3); padding-top: var(--space-3); border-top: var(--rule) solid var(--ink); }
+.sides:has(.side + .side) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.side h3 { margin: 0; }
+.side img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); }
+.steps { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.steps li { padding-top: var(--space-3); border-top: var(--line) solid var(--hairline); }
 .quote {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -222,15 +237,14 @@ textarea::placeholder { color: var(--ink-muted); }
 .rows { padding: 0; list-style: none; color: var(--ink-soft); }
 .rows li { padding: var(--space-2) 0; border-top: var(--line) solid var(--hairline); }
 .rows li:first-child { border-top: 0; }
-/* How it works: three plain sentences, no lines and no numbers. */
-.facts { display: flex; flex-direction: column; gap: var(--space-4); padding: 0; list-style: none; color: var(--ink-soft); }
-.facts strong { color: var(--ink); }
+/* How it works: three facts, each opening in the serif. */
+.facts { display: grid; gap: var(--space-5); padding: 0; list-style: none; color: var(--ink-soft); }
+.facts li { padding-top: var(--space-3); border-top: var(--rule) solid var(--ink); }
+.facts strong { display: block; margin-bottom: var(--space-2); color: var(--ink); }
 .give { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
 .ways { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 /* Plan 9.11: each link is a 24 px target by itself, not by the gap between rows. */
 .ways a, .ways .link-button { padding-block: var(--space-1); }
-/* Plan 9.7: the reasons fold under How we checked; the summary is a full-height target. */
-.checked summary { padding-block: var(--space-2); cursor: pointer; }
 /* Plan 9.8: Copy link reads as one of the links beside it. */
 .link-button {
   padding: 0;
@@ -249,17 +263,26 @@ textarea::placeholder { color: var(--ink-muted); }
 .ending { position: relative; isolation: isolate; height: max(70svh, 40vw); min-height: var(--ending); padding-block: var(--space-6); color: var(--paper-raised); }
 .ending img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 71% 100%; }
 
+/* A result that is gone, or no counts yet: the same evening over the whole window. The height follows
+   the width here too, so the words stay on the dark sky. */
+.lost { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); height: max(100svh - var(--topbar), 45vw); min-height: var(--lost); padding-block: var(--space-6); }
+.lost h1 { max-width: 8em; }
+.lost p { margin-top: calc(-1 * var(--space-3)); }
+.lost .button { color: var(--ink); background: var(--paper-raised); }
+.lost .button:hover { background: var(--paper-sunk); }
+
 /* Stats: the statement, then the counts as plain rows. */
 .stats { display: grid; gap: var(--space-4); padding-block: var(--space-4) var(--space-6); }
 /* The total is the statement; what it means sits under it, smaller, so the counts stay on screen. */
-.stats h1 span { display: block; margin-top: var(--space-3); }
-.stats > .button { grid-column: 1; justify-self: start; }
+.total { display: block; font-weight: inherit; }
+.stats h1 span { display: block; max-width: 26em; margin-top: var(--space-3); }
 .statement, .counts { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .counts-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-3); }
 .counts dl { margin: 0; }
 .counts dl div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); border-top: var(--line) solid var(--hairline); }
 .counts dl div:first-child { border-top: 0; }
 .counts dd { margin: 0; }
+.tally { display: grid; column-gap: var(--space-6); }
 
 .footer { padding-block: var(--space-4); color: var(--ink-muted); }
 .footnav a { display: inline-flex; align-items: center; min-height: var(--touch); }
@@ -269,23 +292,36 @@ textarea::placeholder { color: var(--ink-muted); }
   .ways-on { display: flex; }
   .footnav { display: none; }
   .column { padding-top: var(--space-5); }
-  .slips { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+  .paper { padding: var(--space-4); }
+  .checking .rows { display: grid; grid-template-columns: repeat(4, auto); }
+  .checking .rows li { border-top: 0; }
   .composer-actions { flex-direction: row; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
   .composer-actions .button { flex: none; align-self: auto; }
 }
 
 @media (min-width: 960px) {
   #flow, .result { padding-block: var(--space-6); }
-  .ending { padding-block: var(--space-7); }
-  .hero, .how, .stats { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; column-gap: var(--split-gap); }
+  .ending:not(.lost) { padding-block: var(--space-7); }
+  .hero { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; column-gap: var(--split-gap); }
+  .how { gap: var(--space-5); padding-block: var(--space-7); }
+  .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tally { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .counts dl div:nth-child(2) { border-top: 0; }
   .opening { gap: var(--space-4); }
-  .stats { grid-template-rows: auto 1fr; padding-block: var(--space-6); }
-  .counts { grid-area: 1 / 2 / span 2; }
+  .stats { gap: var(--space-5); padding-block: var(--space-6); }
   .hero textarea { min-height: calc(5lh + 2 * var(--space-2) + 2 * var(--line)); }
-  /* The slips stand beside the verdict and everything under it. Without them the rest does. */
-  .card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-5) var(--split-gap); max-width: none; }
-  .card:has(> .slips) { grid-template-rows: auto 1fr; }
-  .card > .slips { grid-area: 1 / 2 / span 2; align-content: start; }
+  .card { gap: var(--space-5); }
+  .verdict h1 { max-width: 20em; }
+  .give { flex-direction: row; align-items: center; gap: var(--space-3); }
+  .proof { padding-block: var(--space-6); }
+  .paper { gap: var(--space-5); padding: var(--space-5); }
+  .pays { gap: var(--space-2); }
+  .sides { gap: var(--space-5); padding-top: var(--space-4); }
+  .side:has(img) { display: grid; grid-template-columns: var(--shot) minmax(0, 1fr); gap: var(--space-2) var(--space-4); align-content: start; }
+  .side h3 { grid-column: 1 / -1; }
+  .steps { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-5); }
+  .rest { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-5) var(--split-gap); align-items: start; }
+  .after:only-child { grid-column: 1 / -1; max-width: var(--column); }
   .verdict .status { margin-top: var(--space-2); }
 }
 

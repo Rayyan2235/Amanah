@@ -381,29 +381,31 @@ def test_every_chapter_s_picture_is_a_numbered_figure(home: str) -> None:
     assert captions == [*made_up, "Fig. 5. What Amanah says. Made up example."]
 
 
-# The hero at each window, and where the scene looks there, as story.css has it.
+# Each window, and where the scene looks there, as story.css has it.
 @pytest.mark.parametrize(
     ("width", "height", "look"),
     [
-        (320, 584, 0.74),
-        (360, 584, 0.74),
-        (375, 756, 0.74),
-        (414, 840, 0.74),
-        (768, 968, 0.7),
-        (960, 644, 0.7),
-        (1280, 639, 0.7),
-        (1920, 944, 0.7),
+        (320, 640, 0.74),
+        (360, 640, 0.74),
+        (375, 812, 0.74),
+        (414, 896, 0.74),
+        (768, 1024, 0.7),
+        (960, 700, 0.7),
+        (1280, 695, 0.7),
+        (1920, 1000, 0.7),
     ],
 )
 def test_ink_reads_on_the_scene_under_the_words_and_the_switch(
     width: int, height: int, look: float
 ) -> None:
     """Plan 13.4: the words stand straight on the art, so 4.5 to 1 must hold at the darkest spot.
-    A leaf behind a letter fails here. The headline is 5.55 times its size wide."""
+    A leaf behind a letter fails here. The headline is 5.55 times its size wide. T5.10: the scene
+    fills the window and runs up under the bar, so the name stands on it too."""
     edge = max(16 if width < 640 else 40, (width - 1120) / 2)
     size = min(max(88, 0.084 * width), 120) if width >= 960 else min(max(44, 0.14 * width), 72)
-    start = 40 if width < 640 else 64
+    start = 56 + (40 if width < 640 else 64)
     places = {
+        "name": (edge, 12, edge + 80, 44),
         "headline": (edge, start, edge + 5.55 * size, start + 2.08 * size),
         "credit": (edge, height - 42, edge + 190, height - 18),
         "switch": (width - edge - 120, height - 42, width - edge, height - 18),
@@ -419,10 +421,11 @@ def test_ink_reads_on_the_scene_under_the_words_and_the_switch(
     ("width", "height"), [(960, 600), (1280, 720), (1440, 900), (1920, 1000), (2560, 1300)]
 )
 def test_ink_reads_on_the_short_scene_of_a_second_visit(width: int, height: int) -> None:
-    band = round(max(260, 0.4 * height))
+    band = round(max(316, 0.4 * height + 56))
     edge, size = max(40, (width - 1120) / 2), min(max(56, 0.05 * width), 64)
     places = {
-        "headline": (edge, 40, edge + 5.55 * size, 40 + 2.08 * size),
+        "name": (edge, 12, edge + 80, 44),
+        "headline": (edge, 96, edge + 5.55 * size, 96 + 2.08 * size),
         "credit": (edge, band - 42, edge + 190, band - 18),
     }
 
@@ -430,6 +433,18 @@ def test_ink_reads_on_the_short_scene_of_a_second_visit(width: int, height: int)
     for name, place in places.items():
         darkest = min(_spots("well-wide.webp", (width, band), 0.7, place, down=0.82))
         assert (darkest + 0.05) / (ink + 0.05) >= 4.5, name
+
+
+def test_the_bar_is_paper_before_the_first_words_reach_it() -> None:
+    """T5.10: the opening starts 40 px under the bar on a phone, so the bar turns in those 40. The
+    links have leaves behind them and stand on paper all the time."""
+    css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
+
+    turns = "animation-timeline: scroll(root); animation-range: 0 var(--space-5); }"
+    assert css.count(turns) == css.count("animation: to-paper linear both;") == 2
+    assert "padding-block: calc(var(--topbar) + var(--space-5)) var(--space-2); }" in css
+    links = re.search(r"\n\.topnav \{([^}]*)\}", css)
+    assert links and "background: var(--paper);" in links[1]
 
 
 @pytest.mark.parametrize(
@@ -452,6 +467,43 @@ def test_the_last_sentence_reads_on_the_evening_sky(width: int, height: int) -> 
 
     lightest = max(_spots("well-evening.webp", (width, band), 0.71, place))
     assert 1.05 / (lightest + 0.05) >= 4.5
+
+
+@pytest.mark.parametrize(
+    ("width", "height"),
+    [
+        (320, 568),
+        (375, 812),
+        (768, 1024),
+        (960, 600),
+        (1280, 600),
+        (1366, 625),
+        (1536, 695),
+        (1920, 940),
+        (2560, 1200),
+    ],
+)
+def test_white_reads_on_the_evening_of_a_page_with_nothing_to_show(width: int, height: int) -> None:
+    """T5.10: a missing result and the stats with no counts. At a laptop's 1366 by 625 the words
+    stood on the bright horizon, so the picture is at least 45 hundredths as high as wide."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    assert "height: max(100svh - var(--topbar), 45vw); min-height: var(--lost);" in css
+    assert "  .ending:not(.lost) { padding-block: var(--space-7); }" in css
+
+    page = round(max(600, height - 56, 0.45 * width))
+    edge = max(16 if width < 640 else 40, (width - 1120) / 2)
+    size = 80 if width >= 960 else min(max(52, 0.16 * width), 72)
+    lines = 3 if width < 400 else 2
+    under = 64 + lines * 1.04 * size
+    # The sentence is 18 px on lines of 28, and takes two lines on a phone.
+    last = under + 8 + (56 if width < 640 else 28)
+    places = {
+        "headline": (edge, 64, min(edge + 8 * size, width - edge), under),
+        "sentence": (edge, under + 8, min(edge + 420, width - edge), last),
+    }
+    for name, place in places.items():
+        lightest = max(_spots("well-evening.webp", (width, page), 0.71, place))
+        assert 1.05 / (lightest + 0.05) >= 4.5, name
 
 
 def _spots(

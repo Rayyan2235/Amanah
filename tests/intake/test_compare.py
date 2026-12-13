@@ -82,3 +82,11 @@ def test_a_stray_matching_letter_does_not_split_a_web_mark() -> None:
 
     assert appeal == [("example.", False), ("net/pay", True)]
     assert verified == [("example.", False), ("org/demo/surgery-fund", True)]
+
+
+def test_three_matching_letters_do_not_split_a_web_mark_either() -> None:
+    """T5.10: copier and water share "er-" by chance, and at the new size the cut was plain."""
+    appeal, verified = payee_rows("paypal.me/example-copier-1", "example.org/demo/water-well")
+
+    assert marked(appeal) == ["paypal.me/", "-copier-1"]
+    assert marked(verified) == [".org/demo/water-well"]

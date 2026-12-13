@@ -1,5 +1,21 @@
-{% from "slip.html" import pays %}
+{% from "slip.html" import address %}
 {% set w = card.w %}
+{% set appeal, original = card.appeal, card.original %}
+{% macro seen(title, side, alt) %}
+<div class="side">
+  <h3 class="label">{{ title }}</h3>
+  {% if side.photo %}<img src="{{ side.photo }}" alt="{{ alt }}">
+  {% elif side.not_stored %}<p class="small muted">{{ side.not_stored }}</p>
+  {% else %}<blockquote class="small quote">{{ side.quote }}</blockquote>{% endif %}
+  {{ caller() if caller }}
+</div>
+{% endmacro %}
+{% macro pays(title, pieces, different=False) %}
+<div class="pays{% if not different %} original{% endif %}">
+  <div class="pays-head"><h2 class="label">{{ title }}</h2>{% if pieces and different %}<strong class="label">Different</strong>{% endif %}</div>
+  {% if pieces %}<p class="payee address">{{ address(pieces) }}</p>{% else %}<p class="body-lg">Not found in the message</p>{% endif %}
+</div>
+{% endmacro %}
 <div class="card" role="region" aria-labelledby="card-headline">
   <div class="verdict">
     <h1 id="card-headline" class="heading-2{% if card.long %} long{% endif %}" tabindex="-1" autofocus>{{ w.headline }}</h1>
@@ -11,51 +27,47 @@
     </div>
     {% if card.demo %}<p class="small soft">This is a made up fundraiser used to show how Amanah works.</p>{% endif %}
   </div>
-  {% if card.original %}{% set appeal, original = card.appeal, card.original %}
-  <div class="slips{% if appeal %} two{% endif %}">
-    {% if appeal %}
-    <div class="side">
-      <h2 class="label">This appeal</h2>
-      <div class="slip">
-        {% if appeal.photo %}<img src="{{ appeal.photo }}" alt="Photo from the appeal you pasted">
-        {% elif appeal.not_stored %}<p class="small muted quote">{{ appeal.not_stored }}</p>
-        {% else %}<blockquote class="small quote">{{ appeal.quote }}</blockquote>{% endif %}
-        {{ pays(appeal.pieces, different=True) }}
+  <div class="proof">
+    <img class="ground" src="/static/desert.webp" width="2400" height="1200" alt="">
+    <div class="paper">
+    {% if original %}
+      {% set lengths = [original.pieces|map("first")|join|length, (appeal.pieces if appeal else [])|map("first")|join|length] %}
+      <div class="compare" style="--chars: {{ lengths|max }}">
+        {% if appeal %}{{ pays("This appeal pays to", appeal.pieces, different=True) }}{% endif %}
+        {{ pays("The original pays to", original.pieces) }}
       </div>
-    </div>
+      <div class="sides">
+        {% if appeal %}{{ seen("This appeal", appeal, "Photo from the appeal you pasted") }}{% endif %}
+        {% call seen("The original", original, "Photo from the demo fundraiser " ~ original.name) %}
+        <div><p class="small"><strong>{{ original.name }}</strong></p>
+        {% if not card.demo %}<p class="small muted">{{ original.verified_by }}</p>{% endif %}</div>
+        {% endcall %}
+      </div>
+    {% elif w.tips %}
+      <h2 class="heading-2">{{ w.tips_heading }}</h2>
+      <ul class="steps body">{% for tip in w.tips %}<li>{{ tip }}</li>{% endfor %}</ul>
+    {% else %}
+      <h2 class="heading-2">How we checked</h2>
+      <ul class="steps body">{% for reason in w.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
     {% endif %}
-    <div class="side">
-      <h2 class="label">The original</h2>
-      <div class="slip original">
-        {% if original.photo %}<img src="{{ original.photo }}" alt="Photo from the demo fundraiser {{ original.name }}">
-        {% else %}<blockquote class="small quote">{{ original.quote }}</blockquote>{% endif %}
-        {{ pays(original.pieces) }}
-        <p class="small"><strong>{{ original.name }}</strong></p>
-        {% if not card.demo %}<p class="small muted">{{ original.verified_by }}</p>{% endif %}
-      </div>
     </div>
   </div>
-  {% endif %}
   <div class="rest">
-    {% if card.truncated %}<p class="small soft">We checked the first 5,000 characters.</p>{% endif %}
-    <details class="checked">
-      <summary>How we checked</summary>
-      <ul class="rows body reasons">
-        {% for reason in w.reasons %}<li>{{ reason }}</li>{% endfor %}
-      </ul>
-    </details>
-    {% if w.tips %}
+    {% if original or w.tips %}
     <div>
-      <p class="label">{{ w.tips_heading }}</p>
-      <ul class="rows body reasons">
-        {% for tip in w.tips %}<li>{{ tip }}</li>{% endfor %}
+      <h2 class="label">How we checked</h2>
+      <ul class="rows body">
+        {% for reason in w.reasons %}<li>{{ reason }}</li>{% endfor %}
       </ul>
     </div>
     {% endif %}
+    <div class="after">
+    {% if card.truncated %}<p class="small soft">We checked the first 5,000 characters.</p>{% endif %}
     <p class="small soft">{{ w.footer }}</p>
     <p class="small ways"><a href="/#check">Check another appeal</a>{% if card.id %}<a href="/result/{{ card.id }}">Link to this result</a>
       <button class="link-button" type="button" data-copy="{{ card.share_url }}" data-copied="Copied" data-failed="Could not copy. Use Link to this result." hidden>Copy link</button><span class="soft" data-copy-note hidden></span>
       <a href="{{ card.whatsapp_href }}" target="_blank" rel="noopener noreferrer">Share on WhatsApp<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}</p>
     {% if card.id %}<p class="visually-hidden" role="status" data-copy-status></p>{% endif %}
+    </div>
   </div>
 </div>
