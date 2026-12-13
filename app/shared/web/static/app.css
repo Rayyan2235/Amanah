@@ -222,6 +222,8 @@ textarea[aria-invalid="true"] { border-color: var(--ink); box-shadow: inset 0 0 
 .give { display: flex; flex-direction: column; gap: var(--space-2); }
 .give .button { align-self: stretch; }
 .proof { padding-block: var(--space-4) var(--space-5); }
+/* Closer on a phone, or the empty place is easy to miss. */
+.proof .wide { width: max(150%, calc(var(--pane) * 6)); }
 .compare { display: grid; gap: var(--space-4); }
 .pays { container-type: inline-size; min-width: 0; }
 .pays .pane { margin-bottom: var(--space-3); }
@@ -288,7 +290,7 @@ textarea[aria-invalid="true"] { border-color: var(--ink); box-shadow: inset 0 0 
 
 /* A result that is gone, or no counts yet: the wall with an empty place fills what is left. */
 .lost { display: flex; flex-direction: column; min-height: 100svh; }
-.lost .side { --side: 70svh; position: relative; flex: 1; min-height: var(--ending); }
+.lost .side { --side: 70svh; position: relative; flex: 1; min-height: var(--wall-least); }
 .lost .wall { transform: scale(1.8); }
 .lost .button { margin-top: var(--space-2); }
 
@@ -315,11 +317,11 @@ textarea[aria-invalid="true"] { border-color: var(--ink); box-shadow: inset 0 0 
   .walk:has(.card) { display: block; }
   .side, .lost .side { --side: 100svh; grid-row: 1 / span 2; grid-column: 2; position: sticky; align-self: start; }
   #flow, .first, .steps { grid-column: 1; min-width: 0; }
-  .first { gap: clamp(var(--space-3), 2.6svh, var(--space-4)); min-height: 100svh; padding: var(--first) var(--space-6) var(--space-5) var(--edge); }
-  .first > .check-form, .first .lede { max-width: var(--form); }
+  .first { gap: clamp(var(--space-3), 2.6svh, var(--space-4)); min-height: 100svh; padding: var(--opening) var(--space-6) var(--space-5) var(--edge); }
+  .first > .check-form, .first .lede { max-width: var(--words); }
   .step { justify-content: center; gap: var(--space-4); min-height: 100svh; padding: var(--topbar) var(--space-6) var(--space-6) var(--edge); }
   .step:not(:last-child) { margin-bottom: 0; }
-  .slip img { height: auto; aspect-ratio: 4 / 3; max-height: 34svh; margin-block: var(--space-2); }
+  .slip img { height: auto; aspect-ratio: 4 / 3; max-height: 34svh; margin-block: calc(1.5 * var(--space-2)); }
   .side[data-step="2"] > .wall { transform: scale(2.7); }
 
   .card { padding-top: calc(var(--topbar) + var(--space-4)); }
@@ -330,6 +332,7 @@ textarea[aria-invalid="true"] { border-color: var(--ink); box-shadow: inset 0 0 
   .proof { padding-block: var(--space-5); }
   .proof .compare:has(.pays + .pays) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pays + .pays .pane { display: block; }
+  .proof .wide { width: max(150%, calc(var(--pane) * 3.3)); }
   /* One wall alone is wide enough to show more of itself. */
   .proof > .pane .wide, .pays:only-child .wide { width: 100%; translate: -50% -36%; }
   .rest { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); padding-block: var(--space-6); }
