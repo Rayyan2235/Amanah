@@ -279,8 +279,9 @@ textarea::placeholder { color: var(--ink-muted); }
   .stats { grid-template-rows: auto 1fr; padding-block: var(--space-6); }
   .counts { grid-area: 1 / 2 / span 2; }
   .hero textarea { min-height: calc(5lh + 2 * var(--space-2) + 2 * var(--line)); }
-  /* Slips stand beside the verdict and everything under it. Without them it stays one column. */
-  .card:has(> .slips) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto 1fr; gap: var(--space-5) var(--split-gap); max-width: none; }
+  /* The slips stand beside the verdict and everything under it. Without them the rest does. */
+  .card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-5) var(--split-gap); max-width: none; }
+  .card:has(> .slips) { grid-template-rows: auto 1fr; }
   .card > .slips { grid-area: 1 / 2 / span 2; align-content: start; }
   .verdict .status { margin-top: var(--space-2); }
 }

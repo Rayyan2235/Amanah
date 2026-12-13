@@ -1398,13 +1398,14 @@ def test_how_we_checked_has_the_same_focus_ring_as_every_control() -> None:
     assert ring and "summary:focus-visible" in ring[1]
 
 
-def test_from_960_px_only_a_card_with_slips_has_two_columns() -> None:
+def test_from_960_px_every_card_has_two_columns() -> None:
+    """T5.9: the slips stand beside the verdict, and with no slips the rest of the card does."""
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
     wide = css[css.index("@media (min-width: 960px)") :]
 
-    split = ".card:has(> .slips) { display: grid;"
-    assert split + " grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);" in wide
-    assert not re.search(r"^\s*\.card \{", wide, re.MULTILINE)
+    assert "  .card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);" in wide
+    assert "  .card:has(> .slips) { grid-template-rows: auto 1fr; }" in wide
+    assert "  .card > .slips { grid-area: 1 / 2 / span 2;" in wide
 
 
 def test_every_link_that_offers_a_check_leads_to_the_form(client: TestClient) -> None:

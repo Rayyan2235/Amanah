@@ -26,6 +26,7 @@ const STAGES = [
   [375, 756, 360],
   [375, 634, 360],
   [360, 584, 360],
+  [320, 584, 416],
 ];
 const isWide = (width) => width >= 945;
 const each = (check) => {

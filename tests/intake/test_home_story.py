@@ -134,6 +134,26 @@ def test_the_slips_mark_what_payee_rows_marks(home: str) -> None:
     assert len(beside) == 2 and marked(beside[0], appeal) and marked(beside[1], original)
 
 
+def test_chapter_4_names_both_addresses_and_marks_them_like_the_slips(home: str) -> None:
+    """T5.9: on a phone its slips are too small to read, so the words carry the two addresses."""
+    appeal, original = payee_rows(APPEAL, ORIGINAL)
+    found = re.search(r'<p class="small addresses">(.*?)</p>', chapters(home)[3], re.DOTALL)
+    assert found
+    row = r'<span class="muted">([^<]*)</span> <span class="([^"]*)">(.*?)</span>'
+    rows = re.findall(row, found[1])
+
+    assert [(name, style) for name, style, _ in rows] == [
+        ("This appeal", "payee"),
+        ("The original", "payee original"),
+    ]
+    shown = [address.replace("<wbr>", "") for _, _, address in rows]
+    assert marked(shown[0], appeal) and marked(shown[1], original)
+
+    css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
+    narrow = "@media (max-width: 359px) { [data-stage] .addresses + .figure { max-width: 50%; } }"
+    assert narrow in css, "the caption would run under the switch at 320"
+
+
 def test_the_addresses_come_from_the_copy_example_and_the_registry() -> None:
     example = json.loads((EXAMPLES_DIR / "copy.json").read_text(encoding="utf-8"))
     entry = load_registry().get("demo-water-well")

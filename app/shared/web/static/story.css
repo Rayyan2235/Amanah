@@ -51,6 +51,8 @@ html { scroll-padding-top: var(--topbar); }
 .words dl div { display: flex; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); border-top: var(--line) solid var(--hairline); }
 .words dl div:first-child { border-top: var(--rule) solid var(--ink); }
 .words dd { margin: 0; font-weight: 500; }
+/* On a phone the slips of chapter 4 are too small to read, so its words carry both addresses. */
+.addresses { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); }
 .words .differs { padding: 0 var(--space-2); border-radius: var(--radius-xs); }
 
 @media (min-width: 640px) {
@@ -113,6 +115,8 @@ html { scroll-padding-top: var(--topbar); }
 [data-stage] .chapter { position: absolute; inset: auto 0 0; z-index: 1; display: block; height: var(--strip); min-height: 0; padding-block: var(--space-2) calc(var(--space-4) + var(--space-1)); pointer-events: none; }
 [data-stage] .wide { background: var(--paper); }
 [data-stage] .wide .words { padding-bottom: 0; }
+/* The lowest caption takes two lines here, so it ends before the switch. */
+@media (max-width: 359px) { [data-stage] .addresses + .figure { max-width: 50%; } }
 @media (min-width: 640px) { [data-stage] .stage > .switch { padding-inline: var(--space-3); } }
 @media (min-width: 960px) {
   .story[data-stage] { --chapter: 110svh; }

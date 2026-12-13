@@ -1,4 +1,4 @@
-{% from "slip.html" import slip %}
+{% from "slip.html" import address, slip %}
 {% set told = "A village walks two hours each day to reach clean water. One well, a hand pump, a year of repairs." %}
 {% macro appeal(pieces) %}{{ slip("Family group", "Forwarded", story.photo.src, told ~ " Please share.", pieces) }}{% endmacro %}
 {% macro original(pieces) %}{{ slip("Water well for a village", "Fundraiser page", story.photo.src, told, pieces, original=True) }}{% endmacro %}
@@ -57,7 +57,10 @@
         <div><dt>Story</dt> <dd>Same</dd></div>
         <div><dt>Pays to</dt> <dd><span class="differs">Different</span></dd></div>
       </dl>
-      <p class="small payee addresses">{{ story.appeal }}<br>{{ story.original }}</p>
+      <p class="small addresses">
+        <span class="muted">This appeal</span> <span class="payee">{{ address(story.appeal_pieces) }}</span>
+        <span class="muted">The original</span> <span class="payee original">{{ address(story.original_pieces) }}</span>
+      </p>
       <p class="figure">Fig. 4. Made up example.</p>
     </div>
   </div>
