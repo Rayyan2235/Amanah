@@ -2,7 +2,8 @@
 
 import re
 
-from PIL import Image, ImageColor
+import pytest
+from PIL import Image, ImageColor, ImageStat
 
 from app.shared.web import STATIC_DIR
 
@@ -45,17 +46,17 @@ def test_the_share_picture_is_1200_by_630_and_under_300_kb() -> None:
     assert SHARE.stat().st_size < 300_000
 
 
-def test_the_share_picture_is_the_story_s_two_slips_on_paper() -> None:
-    """Plan 12.9: two white slips side by side on the paper, the mark on the left slip alone."""
-    colours = {name: ImageColor.getrgb(token(name)) for name in ("paper", "paper-raised", "mark")}
+def test_the_share_picture_is_the_painted_scene_with_words_on_its_sky_and_sand() -> None:
+    """T5.9: the headline stands on the sky, top left, and the name on the sand, bottom left."""
     with Image.open(SHARE) as picture:
         rgb = picture.convert("RGB")
 
-    assert all(rgb.getpixel(corner) == colours["paper"] for corner in ((0, 0), (1199, 629)))
-    for side, marked in (
-        (rgb.crop((0, 0, 600, 630)), True),
-        (rgb.crop((600, 0, 1200, 630)), False),
+    for ground, corner, words in (
+        ("#f2c1a2", (0, 0, 60, 60), (60, 72, 740, 280)),
+        ("#ba915d", (0, 570, 60, 630), (60, 540, 220, 590)),
     ):
-        seen = {colour for _, colour in side.getcolors(600 * 630) or []}
-        assert colours["paper-raised"] in seen
-        assert (colours["mark"] in seen) is marked
+        darkest = [low for low, _ in ImageStat.Stat(rgb.crop(words)).extrema]
+        assert ImageStat.Stat(rgb.crop(corner)).mean == pytest.approx(
+            ImageColor.getrgb(ground), abs=8
+        )
+        assert darkest == pytest.approx(ImageColor.getrgb(token("ink")), abs=8)
