@@ -110,6 +110,21 @@ def test_each_state_shows_one_h1(home: str) -> None:
     )
 
 
+def test_a_second_visit_keeps_a_short_scene_until_a_result_takes_its_place() -> None:
+    """T5.9: from 960 the form comes first, under the same painting. Its line is then the h1."""
+    css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
+    start = css.index("@supports selector(:has(a)) {")
+    rule = css[start:]
+
+    assert "@media (min-width: 960px) {" in rule
+    assert ':root[data-story="folded"]:not(:has(#flow .card)) {' in rule
+    for shown in (".story { display: block; }", ".story ~ #flow .told { display: block;"):
+        assert shown in rule
+    for hidden in (".track, .first .button, .first .switch", ".story ~ #flow .folded"):
+        assert f"{hidden} {{ display: none; }}" in rule
+    assert css.index(".story, .told)") < start, "it only wins when it comes later"
+
+
 def test_the_slips_mark_what_payee_rows_marks(home: str) -> None:
     appeal, original = payee_rows(APPEAL, ORIGINAL)
     trusted, travels, changed, beside, alone = (slips(chapter) for chapter in chapters(home))
@@ -365,31 +380,61 @@ def test_ink_reads_on_the_scene_under_the_words_and_the_switch(
 ) -> None:
     """Plan 13.4: the words stand straight on the art, so 4.5 to 1 must hold at the darkest spot.
     A leaf behind a letter fails here. The headline is 5.55 times its size wide."""
-    with Image.open(STATIC_DIR / "well-wide.webp") as scene:
-        scale = max(width / scene.width, height / scene.height)
-        left, top = (scene.width * scale - width) * look, scene.height * scale - height
-        edge = max(16 if width < 640 else 40, (width - 1120) / 2)
-        size = min(max(88, 0.084 * width), 120) if width >= 960 else min(max(44, 0.14 * width), 72)
-        start = 40 if width < 640 else 64
-        places = {
-            "headline": (edge, start, edge + 5.55 * size, start + 2.08 * size),
-            "credit": (edge, height - 42, edge + 190, height - 18),
-            "switch": (width - edge - 120, height - 42, width - edge, height - 18),
-        }
-        spots = {}
-        for name, (x1, y1, x2, y2) in places.items():
-            box = [(left + x1) / scale, (top + y1) / scale, (left + x2) / scale, (top + y2) / scale]
-            part = scene.convert("RGB").crop(
-                (round(box[0]), round(box[1]), round(box[2]), round(box[3]))
-            )
-            # Four pixels on the screen make one spot, about the width of a letter's stroke.
-            grid = (round((x2 - x1) / 4), round((y2 - y1) / 4))
-            spots[name] = part.resize(grid, Image.Resampling.BOX).tobytes()
+    edge = max(16 if width < 640 else 40, (width - 1120) / 2)
+    size = min(max(88, 0.084 * width), 120) if width >= 960 else min(max(44, 0.14 * width), 72)
+    start = 40 if width < 640 else 64
+    places = {
+        "headline": (edge, start, edge + 5.55 * size, start + 2.08 * size),
+        "credit": (edge, height - 42, edge + 190, height - 18),
+        "switch": (width - edge - 120, height - 42, width - edge, height - 18),
+    }
 
     ink = _light(bytes((0x17, 0x17, 0x17)))
-    for name, data in spots.items():
-        darkest = min(_light(data[i : i + 3]) for i in range(0, len(data), 3))
+    for name, place in places.items():
+        darkest = min(_spots("well-wide.webp", (width, height), look, place))
         assert (darkest + 0.05) / (ink + 0.05) >= 4.5, name
+
+
+@pytest.mark.parametrize(
+    ("width", "height"), [(960, 600), (1280, 720), (1440, 900), (1920, 1000), (2560, 1300)]
+)
+def test_ink_reads_on_the_short_scene_of_a_second_visit(width: int, height: int) -> None:
+    band = round(max(260, 0.4 * height))
+    edge, size = max(40, (width - 1120) / 2), min(max(64, 0.056 * width), 80)
+    places = {
+        "headline": (edge, 40, edge + 5.55 * size, 40 + 2.08 * size),
+        "credit": (edge, band - 42, edge + 190, band - 18),
+    }
+
+    ink = _light(bytes((0x17, 0x17, 0x17)))
+    for name, place in places.items():
+        darkest = min(_spots("well-wide.webp", (width, band), 0.7, place, down=0.82))
+        assert (darkest + 0.05) / (ink + 0.05) >= 4.5, name
+
+
+def _spots(
+    picture: str,
+    window: tuple[int, int],
+    look: float,
+    place: tuple[float, float, float, float],
+    down: float = 1,
+) -> list[float]:
+    """How light the picture is at each spot of one place, when it covers the window."""
+    (width, height), (x1, y1, x2, y2) = window, place
+    with Image.open(STATIC_DIR / picture) as scene:
+        scale = max(width / scene.width, height / scene.height)
+        left, top = (scene.width * scale - width) * look, (scene.height * scale - height) * down
+        part = scene.convert("RGB").crop(
+            (
+                round((left + x1) / scale),
+                round((top + y1) / scale),
+                round((left + x2) / scale),
+                round((top + y2) / scale),
+            )
+        )
+    # Four pixels on the screen make one spot, about the width of a letter's stroke.
+    data = part.resize((round((x2 - x1) / 4), round((y2 - y1) / 4)), Image.Resampling.BOX).tobytes()
+    return [_light(data[i : i + 3]) for i in range(0, len(data), 3)]
 
 
 def _light(pixel: bytes) -> float:

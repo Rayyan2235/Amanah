@@ -18,7 +18,7 @@
       <h2 class="label">This appeal</h2>
       <div class="slip">
         {% if appeal.photo %}<img src="{{ appeal.photo }}" alt="Photo from the appeal you pasted">
-        {% elif appeal.not_stored %}<p class="small muted">{{ appeal.not_stored }}</p>
+        {% elif appeal.not_stored %}<p class="small muted quote">{{ appeal.not_stored }}</p>
         {% else %}<blockquote class="small quote">{{ appeal.quote }}</blockquote>{% endif %}
         {{ pays(appeal.pieces, different=True) }}
       </div>
@@ -29,9 +29,9 @@
       <div class="slip original">
         {% if original.photo %}<img src="{{ original.photo }}" alt="Photo from the demo fundraiser {{ original.name }}">
         {% else %}<blockquote class="small quote">{{ original.quote }}</blockquote>{% endif %}
+        {{ pays(original.pieces) }}
         <p class="small"><strong>{{ original.name }}</strong></p>
         {% if not card.demo %}<p class="small muted">{{ original.verified_by }}</p>{% endif %}
-        {{ pays(original.pieces) }}
       </div>
     </div>
   </div>

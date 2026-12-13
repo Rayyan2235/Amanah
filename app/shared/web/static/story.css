@@ -24,7 +24,7 @@ html { scroll-padding-top: var(--topbar); }
 .first, .chapter { padding-inline: max(var(--gutter), calc((100% - var(--content)) / 2)); }
 .first { position: relative; display: flex; flex-direction: column; justify-content: space-between; height: calc(100svh - var(--topbar)); padding-block: var(--space-5) var(--space-2); }
 .scene { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 74% 100%; }
-.opening-words { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+.opening-words { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
 .line { max-width: 9em; }
 .line:focus { outline: none; }
 .foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--tap); }
@@ -63,6 +63,7 @@ html { scroll-padding-top: var(--topbar); }
   .field .slip:nth-child(n + 5) { display: flex; }
 }
 @media (min-width: 960px) {
+  .opening-words { gap: var(--space-5); }
   .chapter { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; column-gap: var(--split-gap); min-height: 80svh; }
   .chapter:not(.wide) .picture { grid-area: 1 / 2; }
   .picture > .slip { margin-inline: auto; }
@@ -117,4 +118,21 @@ html { scroll-padding-top: var(--topbar); }
   .story[data-stage] { --chapter: 110svh; }
   [data-stage] .chapter:not(.wide) { inset: 0 auto 0 max(var(--gutter), calc((100% - var(--content)) / 2)); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; width: min(var(--words), 37%); height: auto; padding: 0; }
   [data-stage] .wide { padding-top: var(--space-4); }
+}
+
+/* A returning visitor gets the form first, under a short piece of the same scene. A result still
+   pushes the scene away. */
+@supports selector(:has(a)) {
+  @media (min-width: 960px) {
+    :root[data-story="folded"]:not(:has(#flow .card)) {
+      .story { display: block; }
+      .track, .first .button, .first .switch { display: none; }
+      .first { height: 40svh; min-height: 260px; padding-top: var(--space-5); }
+      .line { font-size: clamp(64px, 5.6vw, 80px); }
+      .scene { object-position: 70% 82%; }
+      .story ~ #flow { padding-top: var(--space-5); }
+      .story ~ #flow .told { display: block; font-size: clamp(44px, 4.6vw, 64px); }
+      .story ~ #flow .folded { display: none; }
+    }
+  }
 }

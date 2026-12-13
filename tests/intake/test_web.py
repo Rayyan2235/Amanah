@@ -460,7 +460,7 @@ def test_the_different_tag_needs_a_payee(client: TestClient) -> None:
     use(Card(PUBLIC, shown.wording, shown.signals[:1], DEMO, "Please help", GIVE_URL))
     html = client.post("/check", data={"text": "Please help"}, headers=HX).text
 
-    assert "Not found in the message" in html and "Different</span>" not in html
+    assert "Not found in the message" in html and "Different</strong>" not in html
 
 
 def test_the_lede_is_short_and_links_the_count_to_how_it_works(client: TestClient) -> None:
@@ -895,7 +895,7 @@ def test_both_slips_say_where_they_pay_with_the_difference_marked(client: TestCl
     assert "example.<mark>net</mark>/fundraisers/example-surgery-fund" in shown["This appeal"]
     assert "example.<mark>org</mark>/fundraisers/example-surgery-fund" in shown["The original"]
     assert all("Pays to" in slip for slip in shown.values())
-    assert "Different</span>" in shown["This appeal"]
+    assert "Different</strong>" in shown["This appeal"]
     assert "Different" not in shown["The original"]
 
 
@@ -906,10 +906,26 @@ def test_an_address_from_the_link_check_marks_the_two_site_names_only(client: Te
     sides = slips(client.post("/check", data={"text": "Please help"}, headers=HX).text)
 
     assert 'payee">example.<mark>net</mark></p>' in sides["This appeal"]
+    assert 'payee">example.<mark>org</mark></p>' in sides["The original"]
+
+
+def test_both_addresses_come_straight_after_the_photo_or_the_quote(client: TestClient) -> None:
+    """T5.9: so they stand in line, and the original's name leaves no hole beside it."""
+    html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+
+    assert len(re.findall(r'</blockquote>\s*<div class="slip-pays">', html)) == 2
+    original = slips(html)["The original"]
     assert (
-        'payee">example.<mark>org</mark>/fundraisers/example-surgery-fund</p>'
-        in sides["The original"]
+        original.index("Pays to") < original.index(ENTRY.name) < original.index(ENTRY.verified_by)
     )
+    assert ".slips.two .quote { min-height: 4lh; }" in css
+
+    link = sig(LI, NM, ENTRY.id, worst_domain="example.net")
+    shown = card(VerdictCode.COPY_DIFFERENT_PAYEE)
+    use(Card(PUBLIC, shown.wording, five(link), ENTRY, "Please help", GIVE_URL))
+    stored = client.get(f"/result/{PUBLIC}").text
+    assert '<p class="small muted quote">Your message is not stored.</p>' in stored
 
 
 def test_a_long_address_may_break_after_a_slash(client: TestClient) -> None:
@@ -925,7 +941,8 @@ def test_only_the_appeals_difference_carries_the_mark_colour(client: TestClient)
     html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
-    assert '<span class="tag differs">Different</span>' in html
+    # The status tag and the characters are red. A third block beside them says no more.
+    assert "<strong>Different</strong>" in html and "differs" not in html
     assert html.count('<div class="slip original">') == 1
     assert ".payee mark, .differs { color: var(--paper-raised); background: var(--mark); }" in css
     original = re.search(r"\n\.original mark \{([^}]*)\}", css)
@@ -955,7 +972,7 @@ def test_the_verdict_not_the_marks_decides_the_different_tag(
     """Plan 9.6: on a copy card the appeal's payee always carries the tag; marks only add detail."""
     html = copy_paying(client, display)
 
-    assert "<mark>" not in html and "Different</span>" in html
+    assert "<mark>" not in html and "Different</strong>" in html
     assert f'<p class="fine payee">{display}</p>' in html.replace("<wbr>", "")
 
 

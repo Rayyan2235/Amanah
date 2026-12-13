@@ -19,12 +19,13 @@ def test_two_web_addresses_mark_only_the_part_that_differs() -> None:
 
 
 def test_a_site_name_alone_is_compared_with_the_site_name_alone() -> None:
-    """The link check names a site with no path, so nothing compared the path."""
+    """The link check names a site with no path, so nothing compared the path and neither slip
+    shows one."""
     for appeal in ("example.net", "example.net/"):
         shown, verified = payee_rows(appeal, "example.org/demo/water-well")
 
         assert marked(shown) == ["net"] and marked(verified) == ["org"]
-        assert joined(shown) == appeal and joined(verified) == "example.org/demo/water-well"
+        assert joined(shown) == appeal and joined(verified) == "example.org"
 
 
 def test_the_same_site_name_alone_marks_nothing() -> None:

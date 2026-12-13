@@ -176,12 +176,11 @@ textarea::placeholder { color: var(--ink-muted); }
 /* Focus moves to the headline after a check for screen readers; it is not a control. */
 .card h1:focus, .card h1:focus-visible { outline: none; }
 
-/* Two slips side by side, on a phone too, with their pay lines at the same foot. */
+/* Two slips side by side, on a phone too. A quote keeps room for four lines, so the two
+   addresses under them stand in line. */
 .slips { display: grid; gap: var(--space-2); }
 .slips.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.slips .slip { flex: 1; }
-/* The gap keeps the tag and the marked characters under it apart. */
-.slips .slip-pays { display: flex; flex-direction: column; gap: var(--space-1); margin-top: auto; }
+.slips.two .quote { min-height: 4lh; }
 .quote {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -216,7 +215,8 @@ textarea::placeholder { color: var(--ink-muted); }
   box-shadow: var(--shadow-float);
 }
 .slip img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); }
-.slip-from { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--space-2); }
+.slip-head { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--space-2); }
+.slip-head strong { color: var(--ink); font-weight: 600; }
 .slip-pays { padding-top: var(--space-2); border-top: var(--line) solid var(--hairline); }
 
 .rows { padding: 0; list-style: none; color: var(--ink-soft); }
@@ -225,7 +225,7 @@ textarea::placeholder { color: var(--ink-muted); }
 /* How it works: three plain sentences, no lines and no numbers. */
 .facts { display: flex; flex-direction: column; gap: var(--space-4); padding: 0; list-style: none; color: var(--ink-soft); }
 .facts strong { color: var(--ink); }
-.give { display: flex; flex-direction: column; gap: var(--space-2); }
+.give { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
 .ways { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 /* Plan 9.11: each link is a 24 px target by itself, not by the gap between rows. */
 .ways a, .ways .link-button { padding-block: var(--space-1); }
@@ -282,6 +282,7 @@ textarea::placeholder { color: var(--ink-muted); }
   /* Slips stand beside the verdict and everything under it. Without them it stays one column. */
   .card:has(> .slips) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto 1fr; gap: var(--space-5) var(--split-gap); max-width: none; }
   .card > .slips { grid-area: 1 / 2 / span 2; align-content: start; }
+  .verdict .status { margin-top: var(--space-2); }
 }
 
 /* Read by screen readers only, as in the GOV.UK error message. */
