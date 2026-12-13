@@ -348,19 +348,32 @@ def test_every_chapter_s_picture_is_a_numbered_figure(home: str) -> None:
 # The hero at each window, and where the scene looks there, as story.css has it.
 @pytest.mark.parametrize(
     ("width", "height", "look"),
-    [(360, 584, 0.74), (375, 756, 0.74), (768, 968, 0.7), (1280, 639, 0.7), (1920, 944, 0.7)],
+    [
+        (320, 584, 0.74),
+        (360, 584, 0.74),
+        (375, 756, 0.74),
+        (414, 840, 0.74),
+        (768, 968, 0.7),
+        (960, 644, 0.7),
+        (1280, 639, 0.7),
+        (1920, 944, 0.7),
+    ],
 )
-def test_ink_reads_on_the_scene_under_the_headline_and_the_credit(
+def test_ink_reads_on_the_scene_under_the_words_and_the_switch(
     width: int, height: int, look: float
 ) -> None:
-    """Plan 13.4: the words stand straight on the art, so 4.5 to 1 must hold at the darkest spot."""
+    """Plan 13.4: the words stand straight on the art, so 4.5 to 1 must hold at the darkest spot.
+    A leaf behind a letter fails here. The headline is 5.55 times its size wide."""
     with Image.open(STATIC_DIR / "well-wide.webp") as scene:
         scale = max(width / scene.width, height / scene.height)
         left, top = (scene.width * scale - width) * look, scene.height * scale - height
         edge = max(16 if width < 640 else 40, (width - 1120) / 2)
+        size = min(max(88, 0.084 * width), 120) if width >= 960 else min(max(44, 0.14 * width), 72)
+        start = 40 if width < 640 else 64
         places = {
-            "headline": (edge, 40, min(width - edge, edge + 760), 270),
+            "headline": (edge, start, edge + 5.55 * size, start + 2.08 * size),
             "credit": (edge, height - 42, edge + 190, height - 18),
+            "switch": (width - edge - 120, height - 42, width - edge, height - 18),
         }
         spots = {}
         for name, (x1, y1, x2, y2) in places.items():
@@ -369,8 +382,8 @@ def test_ink_reads_on_the_scene_under_the_headline_and_the_credit(
                 (round(box[0]), round(box[1]), round(box[2]), round(box[3]))
             )
             # Four pixels on the screen make one spot, about the width of a letter's stroke.
-            size = (round((x2 - x1) / 4), round((y2 - y1) / 4))
-            spots[name] = part.resize(size, Image.Resampling.BOX).tobytes()
+            grid = (round((x2 - x1) / 4), round((y2 - y1) / 4))
+            spots[name] = part.resize(grid, Image.Resampling.BOX).tobytes()
 
     ink = _light(bytes((0x17, 0x17, 0x17)))
     for name, data in spots.items():

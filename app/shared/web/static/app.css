@@ -15,7 +15,7 @@ a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visib
 h1, h2, p, ol, ul, blockquote { margin: 0; }
 
 /* The bar, the first screen and How it works share their left and right edges. */
-.topbar, #flow, .result, .how, .stats { padding-inline: max(var(--space-3), calc((100% - var(--content)) / 2)); }
+.topbar, #flow, .result, .how, .promise, .stats { padding-inline: max(var(--space-3), calc((100% - var(--content)) / 2)); }
 .topbar {
   display: flex;
   align-items: center;
@@ -247,7 +247,8 @@ textarea::placeholder { color: var(--ink-muted); }
   cursor: pointer;
 }
 
-.how { display: grid; gap: var(--space-4); padding-block: var(--space-6); }
+.how { display: grid; gap: var(--space-4); padding-top: var(--space-6); }
+.promise { padding-block: var(--space-6); }
 
 /* Stats: the statement, then the counts as plain rows. */
 .stats { display: grid; gap: var(--space-4); padding-block: var(--space-4) var(--space-6); }
@@ -266,7 +267,7 @@ textarea::placeholder { color: var(--ink-muted); }
 .footnav a { display: inline-flex; align-items: center; min-height: var(--touch); }
 
 @media (min-width: 640px) {
-  .topbar, #flow, .result, .how, .stats { padding-inline: max(var(--space-5), calc((100% - var(--content)) / 2)); }
+  .topbar, #flow, .result, .how, .promise, .stats { padding-inline: max(var(--space-5), calc((100% - var(--content)) / 2)); }
   .ways-on { display: flex; }
   .footnav { display: none; }
   .column { padding-top: var(--space-5); }
@@ -277,6 +278,7 @@ textarea::placeholder { color: var(--ink-muted); }
 
 @media (min-width: 960px) {
   #flow, .result { padding-block: var(--space-6); }
+  .promise { padding-block: var(--space-7); }
   .hero, .how, .stats { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; column-gap: var(--split-gap); }
   .opening { gap: var(--space-4); }
   .stats { grid-template-rows: auto 1fr; padding-block: var(--space-6); }

@@ -580,6 +580,15 @@ def test_the_headline_font_is_asked_for_before_the_styles(client: TestClient) ->
     assert client.get("/static/fonts/figtree.woff2").status_code == 404
 
 
+def test_the_promise_stands_alone_under_how_it_works(client: TestClient) -> None:
+    """Spec 13: it is said once, as a paragraph, since nothing comes under it."""
+    html = client.get("/").text
+    promise = '<p class="promise heading-1">We never accuse anyone.</p>'
+
+    assert html.count("We never accuse anyone.") == 1
+    assert html.index('class="facts body"') < html.index(promise) < html.index("<footer")
+
+
 def test_every_font_the_app_declares_is_its_own_file(client: TestClient) -> None:
     """E48: no font comes from another host."""
     declared = re.findall(r'url\("([^"]+)"\)', client.get("/static/fonts.css").text)
@@ -1216,7 +1225,7 @@ def test_a_long_headline_is_set_smaller_so_the_give_button_stays_on_the_screen(
         html = client.post("/check", data={"text": "Please help"}, headers=HX).text
         assert f'<h1 id="card-headline" class="{size}"' in html
 
-    assert ".card h1.long { font-size: 32px; line-height: 38px; }" in tokens
+    assert ".card h1.long { font-size: 36px; line-height: 1.12; }" in tokens
 
 
 def test_each_tag_colour_has_its_own_words_colour() -> None:
