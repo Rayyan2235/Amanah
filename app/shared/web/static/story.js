@@ -1,7 +1,7 @@
 // The moving story (plan 12.8). story-frame.js says where everything is at one moment; this reads
 // the scroll and writes it. Without it, or with motion off, the still story stays as it is.
 (() => {
-  const { SLIP, getLayout, getFrame, getSheet } = StoryFrame;
+  const { SLIP, getLayout, getFrame } = StoryFrame;
   const LOWEST = 520;
   // story.css asks the same question. The stage's own width leaves the scrollbar out, so it cannot.
   const WIDE = matchMedia("(min-width: 960px)");
@@ -12,7 +12,8 @@
   const stage = story.querySelector(".stage");
   const plane = story.querySelector(".plane");
   const chapters = [...story.querySelectorAll(".chapter")];
-  const sheetWords = story.querySelector(".wide .words");
+  const hours = [...story.querySelectorAll(".day .hour")];
+  const stop = stage.querySelector("[data-motion-switch]");
   const bar = document.querySelector(".topbar");
   let layout = null;
   let slips = [];
@@ -64,10 +65,12 @@
     // From 960 the words stand beside the slips, and only chapter 2 needs the strip.
     const stacked = WIDE.matches ? chapters.filter((chapter) => chapter.matches(".wide")) : chapters;
     write(story, "--strip", "auto");
-    const strip = Math.max(...stacked.map((chapter) => chapter.offsetHeight));
+    const tallest = (some) => Math.max(...some.map((chapter) => chapter.offsetHeight));
+    const strip = tallest(stacked);
+    const alone = tallest(stacked.filter((chapter) => !chapter.querySelector(".pair")));
     write(story, "--strip", `${strip}px`);
     const edge = parseFloat(getComputedStyle(story.querySelector(".first")).paddingLeft);
-    layout = getLayout(stage.clientWidth, height, strip, { edge, wide: WIDE.matches });
+    layout = getLayout(stage.clientWidth, height, strip, { edge, wide: WIDE.matches, alone });
     drawn = null;
   }
 
@@ -89,11 +92,11 @@
       if (slip.opacity) write(slips[i], "transform", place(slip));
     });
     chapters.forEach((chapter, i) => {
-      const strength = frame.words[i];
-      const sheet = chapter.contains(sheetWords) && getSheet(strength);
-      write(chapter, "opacity", (sheet ? sheet.paper : strength).toFixed(3));
-      if (sheet) write(sheetWords, "opacity", sheet.words.toFixed(3));
+      write(chapter, "opacity", frame.words[i].toFixed(3));
     });
+    hours.forEach((hour, i) => show(hour, frame.hours[i]));
+    // The switch stays as long as the first words. The story moves only with the scroll.
+    show(stop, frame.words[0]);
     for (const { mark, before, after } of marks) {
       const changed = Math.round(frame.pay * Math.max(before.length, after.length));
       const text = after.slice(0, changed) + before.slice(changed);
@@ -126,7 +129,7 @@
       layout = null;
       written = new Map();
       plane.replaceChildren();
-      for (const element of [story, ...chapters, sheetWords]) element.removeAttribute("style");
+      for (const element of [story, ...chapters, ...hours, stop]) element.removeAttribute("style");
       if (root.dataset.story !== "folded") returnToPlace();
     }
   }
@@ -149,13 +152,11 @@
 
   addEventListener("scroll", drawSoon, { passive: true });
   new MutationObserver(settle).observe(root, { attributeFilter: ["data-motion", "data-story"] });
-  // motion.js has changed data-motion by now. Nothing moves on the opening, so Play goes to the
-  // stage. The switch just used is gone or out of sight, so focus moves to the other one.
+  // motion.js has changed data-motion by now. Play starts the story at its beginning.
   document.addEventListener("click", (event) => {
     if (!event.target.closest("[data-motion-switch]")) return;
     settle();
     if (layout) scrollTo({ top: start(), behavior: "instant" });
-    (layout ? stage : story).querySelector("[data-motion-switch]").focus({ preventScroll: true });
   });
 
   let width = innerWidth;

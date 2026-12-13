@@ -6,34 +6,35 @@ const { join } = require("node:path");
 const { test } = require("node:test");
 
 const source = join(__dirname, "../../app/shared/web/static/story-frame.js");
-const { SLIP, getLayout, getFrame, getSheet } = new Function(
+const { SLIP, getLayout, getFrame } = new Function(
   `${readFileSync(source, "utf-8")}; return StoryFrame;`,
 )();
 
 const SEEN = 0.05;
 const STEPS = Array.from({ length: 401 }, (_, step) => 1 + step / 100);
-// Width and height of the stage, then the words' strip as measured in Chrome. The window that is
-// 945 wide inside its scrollbar is 960 to CSS, so its words stand beside the slips.
+// Width and height of the stage, then the words' strip as measured in Chrome, and the one chapter 4
+// alone needs on a phone. The window that is 945 wide inside its scrollbar is 960 to CSS, so its
+// words stand beside the slips.
 const STAGES = [
-  [1920, 944, 195],
-  [1536, 639, 195],
-  [1440, 844, 195],
-  [1280, 639, 190],
-  [1024, 712, 177],
-  [945, 644, 174],
-  [768, 968, 262],
-  [390, 788, 318],
-  [375, 756, 360],
-  [375, 634, 360],
-  [360, 584, 360],
-  [320, 584, 416],
+  [1920, 944, 268],
+  [1536, 639, 238],
+  [1440, 844, 255],
+  [1280, 639, 225],
+  [1024, 712, 218],
+  [945, 644, 208],
+  [768, 968, 216, 264],
+  [390, 788, 264, 368],
+  [375, 756, 264, 368],
+  [375, 634, 264, 368],
+  [360, 584, 264, 368],
+  [320, 584, 340, 408],
 ];
 const isWide = (width) => width >= 945;
 const each = (check) => {
-  for (const [width, height, strip] of STAGES) {
+  for (const [width, height, alone, strip = alone] of STAGES) {
     // The page's own left edge, as story.css has it.
     const edge = Math.max(width < 640 ? 16 : 40, (width - 1120) / 2);
-    const layout = getLayout(width, height, strip, { edge, wide: isWide(width) });
+    const layout = getLayout(width, height, strip, { edge, wide: isWide(width), alone });
     check(layout, `${width} by ${height}`, width, height, edge);
   }
 };
@@ -129,23 +130,6 @@ test("one chapter's words show at a time", () => {
   });
 });
 
-// Chapter 2's words lie on a strip of paper over the slips.
-test("the paper is solid before its first word shows, and until its last one has gone", () => {
-  each((layout, size) => {
-    for (const position of STEPS) {
-      const { paper, words } = getSheet(getFrame(position, layout).words[1]);
-      assert.ok(words === 0 || paper === 1, `${size} at ${position}`);
-    }
-  });
-  assert.deepEqual([0, 0.25, 0.5, 0.75, 1].map(getSheet), [
-    { paper: 0, words: 0 },
-    { paper: 0.5, words: 0 },
-    { paper: 1, words: 0 },
-    { paper: 1, words: 0.5 },
-    { paper: 1, words: 1 },
-  ]);
-});
-
 test("beside the slips the words start at the page's left edge", () => {
   each(({ words }, size, width, height, edge) => {
     if (isWide(width)) assert.equal(words.x, edge, size);
@@ -154,12 +138,16 @@ test("beside the slips the words start at the page's left edge", () => {
 
 test("no slip enters the words' box", () => {
   each((layout, size, width, height) => {
-    const { x, y, width: across, height: down } = layout.words;
-    const words = { left: x, right: x + across, top: y, bottom: y + down };
-    assert.ok(words.left >= 0 && words.right <= width && words.bottom <= height, size);
+    // Chapter 4 has narrower words beside its two slips, or higher ones above them.
+    const boxOf = ({ x, y, width: across, height: down }) => ({ left: x, right: x + across, top: y, bottom: y + down });
+    const [one, two] = [layout.words, layout.pairWords].map(boxOf);
+    for (const words of [one, two]) {
+      assert.ok(words.left >= 0 && words.right <= width && words.bottom <= height, size);
+    }
     for (const position of STEPS) {
       const frame = getFrame(position, layout);
       if (![1, 3, 4, 5].some((chapter) => frame.words[chapter - 1] > SEEN)) continue;
+      const words = frame.words[3] > SEEN ? two : one;
       const at = `${size} at ${position}`;
       for (const slip of visible(frame)) assert.ok(!meet(box(slip, frame.camera), words), at);
     }
@@ -186,7 +174,8 @@ test("beside the words the slips end at the page's right edge", () => {
       const frame = getFrame(position, layout);
       for (const slip of visible(frame)) {
         const place = box(slip, frame.camera);
-        assert.ok(place.left > layout.words.x + layout.words.width, `${size} at ${position}`);
+        const words = position === 4 ? layout.pairWords : layout.words;
+        assert.ok(place.left > words.x + words.width, `${size} at ${position}`);
         assert.ok(place.right <= width - edge, `${size} at ${position}`);
       }
     }
@@ -207,14 +196,15 @@ test("each copy lies turned a little, and only the slips the words speak of are 
   });
 });
 
-test("the copies fill the open stage from edge to edge at chapter 2", () => {
+test("the copies fill the stage under the words from edge to edge at chapter 2", () => {
   each((layout, size, width) => {
     const frame = getFrame(2, layout);
     const boxes = visible(frame).map((slip) => box(slip, frame.camera));
     assert.ok(Math.min(...boxes.map(({ left }) => left)) <= 0, size);
     assert.ok(Math.max(...boxes.map(({ right }) => right)) >= width, size);
-    assert.ok(Math.min(...boxes.map(({ top }) => top)) <= 0, size);
-    assert.ok(Math.max(...boxes.map(({ bottom }) => bottom)) >= layout.height - layout.strip, size);
+    assert.ok(Math.max(...boxes.map(({ bottom }) => bottom)) >= layout.height, size);
+    const under = isWide(width) ? layout.strip : layout.words.height;
+    for (const { top } of boxes) assert.ok(top >= under, size);
   });
 });
 

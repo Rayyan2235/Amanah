@@ -25,42 +25,53 @@ const StoryFrame = (() => {
     y: (scale * (SLIP.width * Math.sin(MOST) + SLIP.height * Math.cos(MOST))) / 2,
   });
 
-  // strip is the height kept for words at the bottom; edge is where the page's content starts;
-  // wide says the words stand beside the slips.
-  function getLayout(width, height, strip, { edge, wide }) {
-    const foot = 60;
+  // strip is the height kept for words at the top; edge is where the page's content starts;
+  // wide says the words stand beside the slips;
+  // alone is the strip the chapters with one slip need, less than the one with two.
+  function getLayout(width, height, strip, { edge, wide, alone = strip }) {
+    const foot = wide ? 40 : 24;
+    // A message larger than its own size, where the window has room for one.
+    const most = wide ? 1.4 : 1;
     const words = wide
-      ? { x: edge, y: 0, width: Math.min(470, 0.37 * width), height }
-      : { x: 0, y: height - strip, width, height: strip };
-    // The room slips keep to: beside the words up to the page's right edge, or above them.
+      ? { x: edge, y: 0, width: Math.min(560, 0.37 * width), height }
+      : { x: 0, y: 0, width, height: alone };
+    // The room slips keep to: beside the words up to the page's right edge, or under them.
     const left = wide ? words.x + words.width + 48 : 16;
     const room = wide
       ? { x: left, y: GAP, width: width - Math.max(56, edge) - left, height: height - GAP - foot }
-      : { x: left, y: 16, width: width - 2 * left, height: height - strip - 2 * 16 };
+      : { x: left, y: alone, width: width - 2 * left, height: height - alone - foot };
     const middle = { x: room.x + room.width / 2, y: room.y + room.height / 2 };
-    const one = Math.min(1, room.width / SLIP.width, room.height / SLIP.height);
-    const two = Math.min(0.86, one, (room.width - GAP) / (2 * SLIP.width));
-    const open = { x: width / 2, y: (height - strip) / 2 };
+    const one = Math.min(most, room.width / SLIP.width, room.height / SLIP.height);
+    // Chapter 4 has two slips: narrower words beside them, or its own strip above them.
+    const pairWords = wide ? { ...words, width: Math.min(440, words.width) } : { ...words, height: strip };
+    const start = wide ? edge + pairWords.width + 48 : room.x;
+    const both = { x: start, y: wide ? room.y : strip, width: room.x + room.width - start };
+    both.height = room.y + room.height - both.y;
+    const two = Math.min(1.1, both.height / SLIP.height, (both.width - GAP) / (2 * SLIP.width));
 
+    // The copies lie under their chapter's words.
+    const top = wide ? strip : alone;
     const near = { ...middle, scale: one };
     // Half the size, or a little more when the copies would not fill a large stage.
     const pitch = { x: SLIP.width + GAP, y: SLIP.height + GAP };
     const count = wide ? 25 : 15;
-    const full = Math.sqrt((1.4 * width * (height - strip)) / (count * pitch.x * pitch.y));
-    const far = { ...open, scale: clamp(full, 0.5 * one, 0.75 * one) };
-    const pair = { ...middle, scale: two };
+    const full = Math.sqrt((1.4 * width * (height - top)) / (count * pitch.x * pitch.y));
+    const small = clamp(full, 0.5 * one, 0.75 * one);
+    const far = { x: width / 2, y: top + reach(small).y + 8, scale: small };
+    const pair = { x: both.x + both.width / 2, y: both.y + both.height / 2, scale: two };
 
-    // The copies: the places in the plane that fill the open stage best, the middle one first.
+    // The copies: the places in the plane that fill the stage under the words best, the first one
+    // in the middle of the top row.
     const places = [];
     for (let column = -6; column <= 6; column++) {
-      for (let row = -6; row <= 6; row++) {
+      for (let row = 0; row <= 6; row++) {
         const [x, y] = [column * pitch.x, row * pitch.y];
-        const off = Math.max(Math.abs(x) / width, Math.abs(y) / (height - strip));
+        const off = Math.max((2 * Math.abs(x) - SLIP.width) / width, y / (height - top));
         places.push({ x, y, off, ring: Math.max(Math.abs(column), Math.abs(row)) });
       }
     }
     places.sort((a, b) => a.off - b.off);
-    const layout = { width, height, strip, words, near, far, pair, pairX: (SLIP.width + GAP / two) / 2 };
+    const layout = { width, height, strip, words, pairWords, near, far, pair, pairX: (SLIP.width + GAP / two) / 2 };
     const copies = places.slice(0, count).map(({ x, y, ring }) => {
       const start = 1.12 + 0.07 * ring;
       // A copy whose place is still under the first words waits until they are gone.
@@ -85,10 +96,10 @@ const StoryFrame = (() => {
 
   // When each chapter's words come in and go out. The first are there from the start.
   const WORDS = [
-    { out: [1.3, 1.48] },
-    { in: [1.66, 1.88], out: [2.3, 2.48] },
+    { out: [1.18, 1.36] },
+    { in: [1.7, 1.9], out: [2.12, 2.28] },
     { in: [2.66, 2.88], out: [3.36, 3.52] },
-    { in: [3.66, 3.88], out: [4.3, 4.48] },
+    { in: [3.82, 3.98], out: [4.2, 4.36] },
     { in: [4.58, 4.8] },
   ];
 
@@ -97,17 +108,17 @@ const StoryFrame = (() => {
   function getCamera(position, layout) {
     const { near, far, pair } = layout;
     if (position < 2.12) return outward(position, layout);
-    if (position < 3.36) return mixAll(far, near, ease(position, 2.12, 2.88));
-    if (position < 4.3) return mixAll(near, pair, ease(position, 3.36, 3.84));
-    return mixAll(pair, near, ease(position, 4.3, 4.8));
+    if (position < 3.36) return mixAll(far, near, ease(position, 2.24, 2.9));
+    if (position < 4.36) return mixAll(near, pair, ease(position, 3.36, 3.84));
+    return mixAll(pair, near, ease(position, 4.36, 4.84));
   }
 
   function getFrame(asked, layout) {
     const position = clamp(asked, 1, 5);
     const beside = ease(position, 3.36, 3.84);
     // The camera moves in once the appeal is nearly gone, or it would grow into the words.
-    const alone = ease(position, 4.3, 4.8);
-    const gone = 1 - ease(position, 2.25, 2.64);
+    const alone = ease(position, 4.36, 4.84);
+    const gone = 1 - ease(position, 2.2, 2.5);
     const slips = layout.copies.map(({ x, y, start }, i) => {
       if (i === 0) {
         return { x: -layout.pairX * beside, y: 0, turn: 0, scale: 1, opacity: 1 - ease(position, 4.15, 4.42) };
@@ -127,6 +138,8 @@ const StoryFrame = (() => {
         scale: 1,
         opacity: ease(position, 3.42, 3.84),
       },
+      // Each later hour fades in over the one before it, between two chapters' words.
+      hours: [1, 2, 3, 4, 5].map((hour) => (hour === 1 ? 1 : ease(position, hour - 0.7, hour - 0.15))),
       // How much of the pay line has changed.
       pay: part(position, 2.88, 3),
       words: WORDS.map(
@@ -137,11 +150,5 @@ const StoryFrame = (() => {
     };
   }
 
-  // Chapter 2's words lie on paper over the slips, so the paper comes first and leaves last.
-  const getSheet = (strength) => ({
-    paper: Math.min(1, 2 * strength),
-    words: Math.max(0, 2 * strength - 1),
-  });
-
-  return { SLIP, getLayout, getFrame, getSheet };
+  return { SLIP, getLayout, getFrame };
 })();
