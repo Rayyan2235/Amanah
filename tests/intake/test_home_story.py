@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from app.intake.compare import payee_rows
 from app.intake.ratelimit import WebLimiter, web_limiter
@@ -31,7 +32,6 @@ WORDS_IN_ORDER = (
     "One line can change on the way.",
     "Same photo, same words, a different place to pay.",
     "We lay it beside the original.",
-    "Amanah says",
     "Now check yours.",
 )
 
@@ -70,7 +70,8 @@ def words(html: str) -> str:
 
 
 def slips(html: str) -> list[str]:
-    return re.findall(r'<p class="fine payee">(.*?)</p>', html, re.DOTALL)
+    """Each pay line, without the places where it may break."""
+    return re.findall(r'<p class="fine payee">(.*?)</p>', html.replace("<wbr>", ""), re.DOTALL)
 
 
 def marked(text: str, pieces: list[tuple[str, bool]]) -> bool:
@@ -109,6 +110,21 @@ def test_each_state_shows_one_h1(home: str) -> None:
     )
 
 
+def test_a_second_visit_keeps_a_short_scene_until_a_result_takes_its_place() -> None:
+    """T5.9: from 960 the form comes first, under the same painting. Its line is then the h1."""
+    css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
+    start = css.index("@supports selector(:has(a)) {")
+    rule = css[start:]
+
+    assert "@media (min-width: 960px) {" in rule
+    assert ':root[data-story="folded"]:not(:has(#flow .card)) {' in rule
+    for shown in (".story { display: block; }", ".story ~ #flow .told { display: block;"):
+        assert shown in rule
+    for hidden in (".track, .first .button, .first .switch", ".story ~ #flow .folded"):
+        assert f"{hidden} {{ display: none; }}" in rule
+    assert css.index(".story, .told)") < start, "it only wins when it comes later"
+
+
 def test_the_slips_mark_what_payee_rows_marks(home: str) -> None:
     appeal, original = payee_rows(APPEAL, ORIGINAL)
     trusted, travels, changed, beside, alone = (slips(chapter) for chapter in chapters(home))
@@ -116,6 +132,26 @@ def test_the_slips_mark_what_payee_rows_marks(home: str) -> None:
     assert trusted == [ORIGINAL] and travels == [ORIGINAL] * 6 and alone == [ORIGINAL]
     assert len(changed) == 1 and marked(changed[0], appeal)
     assert len(beside) == 2 and marked(beside[0], appeal) and marked(beside[1], original)
+
+
+def test_chapter_4_names_both_addresses_and_marks_them_like_the_slips(home: str) -> None:
+    """T5.9: on a phone its slips are too small to read, so the words carry the two addresses."""
+    appeal, original = payee_rows(APPEAL, ORIGINAL)
+    found = re.search(r'<p class="small addresses">(.*?)</p>', chapters(home)[3], re.DOTALL)
+    assert found
+    row = r'<span class="muted">([^<]*)</span> <span class="([^"]*)">(.*?)</span>'
+    rows = re.findall(row, found[1])
+
+    assert [(name, style) for name, style, _ in rows] == [
+        ("This appeal", "payee"),
+        ("The original", "payee original"),
+    ]
+    shown = [address.replace("<wbr>", "") for _, _, address in rows]
+    assert marked(shown[0], appeal) and marked(shown[1], original)
+
+    css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
+    narrow = "@media (max-width: 359px) { [data-stage] .addresses + .figure { max-width: 50%; } }"
+    assert narrow in css, "the caption would run under the switch at 320"
 
 
 def test_the_addresses_come_from_the_copy_example_and_the_registry() -> None:
@@ -153,7 +189,8 @@ async def test_the_story_ends_on_the_headline_the_copy_example_gets(
 def test_pictures_are_hidden_from_screen_readers_and_the_change_is_said_once(home: str) -> None:
     story = story_of(home)
 
-    assert len(re.findall(r'<div class="(?:photo|picture)[^"]*" aria-hidden="true">', story)) == 6
+    assert len(re.findall(r'<div class="picture[^"]*" aria-hidden="true">', story)) == 5
+    assert re.search(r'<img class="scene" src="/static/well-wide\.webp"[^>]* alt=""', story)
     assert f"The address it pays to changed from {ORIGINAL} to {APPEAL}." in story
 
 
@@ -247,15 +284,26 @@ def test_a_swapped_in_check_folds_the_story_and_shows_its_top() -> None:
 
 
 def test_the_switch_names_both_ways_and_needs_the_script(home: str) -> None:
-    """Plan 12.8: a real button in the story, shown only once motion.js has run."""
-    switch = re.search(r"<button[^>]*data-motion-switch[^>]*>(.*?)</button>", story_of(home))
+    """Plan 12.8: a real button, shown only once motion.js has run. The opening scrolls away with
+    its own, so the stage has a second, there only while the story moves."""
+    story = story_of(home)
+    switches = re.findall(r"<button[^>]*data-motion-switch[^>]*>.*?</button>", story)
     css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
 
-    assert switch
-    assert 'type="button"' in switch[0]
-    assert words(switch[1].replace("</span>", "</span> ")) == "Play the story Stop the motion"
+    assert len(switches) == 2 and story.index(switches[0]) < story.index('class="track"')
+    assert len(set(switches)) == 1 and 'type="button"' in switches[0]
+    assert words(switches[0].replace("</span>", "</span> ")) == "Play the story Stop the motion"
+    assert ".story:not([data-stage]) .stage > .switch { display: none; }" in css
     assert ".switch { display: none;" in css
     assert ":root[data-motion] .switch { display: inline-flex; }" in css
+
+
+def test_play_goes_to_the_stage_because_nothing_moves_on_the_opening() -> None:
+    script = (STATIC_DIR / "story.js").read_text(encoding="utf-8")
+    click = script[script.index('addEventListener("click"') :]
+    click = click[: click.index("\n  });")]
+
+    assert 'if (layout) scrollTo({ top: start(), behavior: "instant" });' in click
 
 
 def test_the_stage_is_cut_from_the_same_slips(home: str) -> None:
@@ -309,17 +357,129 @@ def test_the_form_lands_below_the_bar_and_the_story_wraps_well() -> None:
     css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
 
     assert "#check { scroll-margin-top: var(--space-4); }" in css
-    assert ".words > .body-lg { text-wrap: pretty; }" in css
-    # One edge for the big word and the strip under it.
+    assert "  text-wrap: pretty;\n" in (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    # One edge for the opening and the chapters.
     edge = "max(var(--gutter), calc((100% - var(--content)) / 2))"
     assert f"padding-inline: {edge};" in css
-    assert f"left: {edge};" in css
+    assert f".first, .chapter {{ padding-inline: {edge}; }}" in css
 
 
 def test_the_picture_is_credited_in_the_opening_and_the_footer(home: str) -> None:
     credit = "Picture drawn for Amanah"
     footer = home[home.index("<footer") :]
 
-    assert f'<p class="fine credit">{credit}</p>' in story_of(home)
+    assert f'<p class="credit">{credit}</p>' in story_of(home)
     assert f"<p>{credit}</p>" in footer
     assert "stand in" not in home.lower()
+
+
+def test_every_chapter_s_picture_is_a_numbered_figure(home: str) -> None:
+    """Plan 13.6: what Amanah says is in the last caption, so no small label stands above it."""
+    captions = re.findall(r'<p class="figure">([^<]*)</p>', story_of(home))
+
+    made_up = [f"Fig. {number}. Made up example." for number in range(1, 5)]
+    assert captions == [*made_up, "Fig. 5. What Amanah says. Made up example."]
+
+
+# The hero at each window, and where the scene looks there, as story.css has it.
+@pytest.mark.parametrize(
+    ("width", "height", "look"),
+    [
+        (320, 584, 0.74),
+        (360, 584, 0.74),
+        (375, 756, 0.74),
+        (414, 840, 0.74),
+        (768, 968, 0.7),
+        (960, 644, 0.7),
+        (1280, 639, 0.7),
+        (1920, 944, 0.7),
+    ],
+)
+def test_ink_reads_on_the_scene_under_the_words_and_the_switch(
+    width: int, height: int, look: float
+) -> None:
+    """Plan 13.4: the words stand straight on the art, so 4.5 to 1 must hold at the darkest spot.
+    A leaf behind a letter fails here. The headline is 5.55 times its size wide."""
+    edge = max(16 if width < 640 else 40, (width - 1120) / 2)
+    size = min(max(88, 0.084 * width), 120) if width >= 960 else min(max(44, 0.14 * width), 72)
+    start = 40 if width < 640 else 64
+    places = {
+        "headline": (edge, start, edge + 5.55 * size, start + 2.08 * size),
+        "credit": (edge, height - 42, edge + 190, height - 18),
+        "switch": (width - edge - 120, height - 42, width - edge, height - 18),
+    }
+
+    ink = _light(bytes((0x17, 0x17, 0x17)))
+    for name, place in places.items():
+        darkest = min(_spots("well-wide.webp", (width, height), look, place))
+        assert (darkest + 0.05) / (ink + 0.05) >= 4.5, name
+
+
+@pytest.mark.parametrize(
+    ("width", "height"), [(960, 600), (1280, 720), (1440, 900), (1920, 1000), (2560, 1300)]
+)
+def test_ink_reads_on_the_short_scene_of_a_second_visit(width: int, height: int) -> None:
+    band = round(max(260, 0.4 * height))
+    edge, size = max(40, (width - 1120) / 2), min(max(56, 0.05 * width), 64)
+    places = {
+        "headline": (edge, 40, edge + 5.55 * size, 40 + 2.08 * size),
+        "credit": (edge, band - 42, edge + 190, band - 18),
+    }
+
+    ink = _light(bytes((0x17, 0x17, 0x17)))
+    for name, place in places.items():
+        darkest = min(_spots("well-wide.webp", (width, band), 0.7, place, down=0.82))
+        assert (darkest + 0.05) / (ink + 0.05) >= 4.5, name
+
+
+@pytest.mark.parametrize(
+    ("width", "height"),
+    [(320, 640), (375, 812), (768, 1024), (960, 600), (1280, 600), (1536, 695), (1920, 1000)],
+)
+def test_the_last_sentence_reads_on_the_evening_sky(width: int, height: int) -> None:
+    """T5.9: white words, so 4.5 to 1 must hold at the lightest spot under them. The band follows
+    the window's width too, or a low window shows the bright horizon behind the words."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    assert "height: max(70svh, 40vw); min-height: var(--ending);" in css
+
+    band = round(max(440, 0.7 * height, 0.4 * width))
+    edge = max(16 if width < 640 else 40, (width - 1120) / 2)
+    size = min(max(44, 0.046 * width), 64) if width >= 960 else 40
+    start = 112 if width >= 960 else 56
+    # One line is 7.75 times its size wide. At 320 the sentence takes two.
+    lines = 1 if width - 2 * edge >= 7.75 * size else 2
+    place = (edge, start, min(edge + 7.75 * size, width - edge), start + lines * 1.3 * size)
+
+    lightest = max(_spots("well-evening.webp", (width, band), 0.71, place))
+    assert 1.05 / (lightest + 0.05) >= 4.5
+
+
+def _spots(
+    picture: str,
+    window: tuple[int, int],
+    look: float,
+    place: tuple[float, float, float, float],
+    down: float = 1,
+) -> list[float]:
+    """How light the picture is at each spot of one place, when it covers the window."""
+    (width, height), (x1, y1, x2, y2) = window, place
+    with Image.open(STATIC_DIR / picture) as scene:
+        scale = max(width / scene.width, height / scene.height)
+        left, top = (scene.width * scale - width) * look, (scene.height * scale - height) * down
+        part = scene.convert("RGB").crop(
+            (
+                round((left + x1) / scale),
+                round((top + y1) / scale),
+                round((left + x2) / scale),
+                round((top + y2) / scale),
+            )
+        )
+    # Four pixels on the screen make one spot, about the width of a letter's stroke.
+    data = part.resize((round((x2 - x1) / 4), round((y2 - y1) / 4)), Image.Resampling.BOX).tobytes()
+    return [_light(data[i : i + 3]) for i in range(0, len(data), 3)]
+
+
+def _light(pixel: bytes) -> float:
+    parts = [v / 255 for v in pixel]
+    red, green, blue = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in parts)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue

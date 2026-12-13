@@ -24,7 +24,7 @@ def shown_address(url: str) -> str:
 
 
 def payee_rows(appeal: str, verified: str) -> tuple[list[Piece], list[Piece]]:
-    """The appeal's pieces and the verified fundraiser's pieces, each joining to its input."""
+    """The appeal's pieces, which join to its input, and the verified fundraiser's pieces."""
     left, right = appeal.lower(), verified.lower()
     plain = [(appeal, False)], [(verified, False)]
     if len(left) != len(appeal) or len(right) != len(verified):
@@ -38,14 +38,13 @@ def payee_rows(appeal: str, verified: str) -> tuple[list[Piece], list[Piece]]:
 
 def _web_rows(appeal: str, verified: str) -> tuple[list[Piece], list[Piece]]:
     """An appeal that gives only a site's name was never compared by path, so the verified
-    fundraiser's path stays unmarked."""
+    fundraiser's path is left out."""
     site, _, path = appeal.partition("/")
     if path:
         return _marked(appeal, verified, min_run=_MIN_WEB_RUN)
     own_site = verified.partition("/")[0]
     pieces, own_pieces = _marked(site, own_site, min_run=_MIN_WEB_RUN)
     _add(pieces, appeal[len(site) :], False)
-    _add(own_pieces, verified[len(own_site) :], False)
     return pieces, own_pieces
 
 

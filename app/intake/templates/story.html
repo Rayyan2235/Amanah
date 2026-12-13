@@ -1,31 +1,31 @@
-{% from "slip.html" import slip %}
+{% from "slip.html" import address, slip %}
 {% set told = "A village walks two hours each day to reach clean water. One well, a hand pump, a year of repairs." %}
 {% macro appeal(pieces) %}{{ slip("Family group", "Forwarded", story.photo.src, told ~ " Please share.", pieces) }}{% endmacro %}
 {% macro original(pieces) %}{{ slip("Water well for a village", "Fundraiser page", story.photo.src, told, pieces, original=True) }}{% endmacro %}
+{% macro switch() %}<button class="switch link-button small" type="button" data-motion-switch><span class="to-play">Play the story</span><span class="to-stop">Stop the motion</span></button>{% endmacro %}
 {% set before = [(story.original, False)] %}
 <section class="story" aria-label="How one appeal changes">
 <template id="story-copy">{{ appeal(before) }}</template>
 <template id="story-appeal">{{ appeal(story.appeal_pieces) }}</template>
 <template id="story-original">{{ original(story.original_pieces) }}</template>
+<div class="first">
+  <img class="scene" src="/static/well-wide.webp" width="2400" height="1350" alt="" fetchpriority="high">
+  <div class="opening-words">
+    <h1 class="line display-xl" tabindex="-1">Before you give, check the appeal.</h1>
+    <a class="button" href="#check">Check an appeal</a>
+  </div>
+  <div class="foot"><p class="credit">{{ story.photo.credit }}</p>{{ switch() }}</div>
+</div>
+<div class="track">
 <div class="stage">
   <div class="plane" aria-hidden="true"></div>
-  <div class="first">
-    <div class="photo" aria-hidden="true"><img src="{{ story.photo.src }}" alt=""><p class="big">Amanah</p></div>
-    <div class="strip">
-      <h1 class="line" tabindex="-1">Before you give, check the appeal.</h1>
-      <a class="button light" href="#check">Check an appeal</a>
-      <div class="foot">
-        <p class="fine credit">{{ story.photo.credit }}</p>
-        <button class="switch link-button small" type="button" data-motion-switch><span class="to-play">Play the story</span><span class="to-stop">Stop the motion</span></button>
-      </div>
-    </div>
-  </div>
+  {{ switch() }}
   <div class="chapter">
     <div class="picture" aria-hidden="true">{{ appeal(before) }}</div>
     <div class="words">
       <h2>It comes from someone you trust.</h2>
       <p class="body-lg">A photo, a short story, a place to pay.</p>
-      <p class="small">Made up example</p>
+      <p class="figure">Fig. 1. Made up example.</p>
     </div>
   </div>
   <div class="chapter wide">
@@ -33,7 +33,7 @@
     <div class="words">
       <h2>Then it travels.</h2>
       <p class="body-lg">Group to group, the photo stays the same.</p>
-      <p class="small">Made up example</p>
+      <p class="figure">Fig. 2. Made up example.</p>
     </div>
   </div>
   <div class="chapter">
@@ -42,7 +42,7 @@
       <h2>One line can change on the way.</h2>
       <p class="body-lg">Same photo, same words, a different place to pay.</p>
       <p class="visually-hidden">The address it pays to changed from {{ story.original }} to {{ story.appeal }}.</p>
-      <p class="small">Made up example</p>
+      <p class="figure">Fig. 3. Made up example.</p>
     </div>
   </div>
   <div class="chapter">
@@ -57,17 +57,20 @@
         <div><dt>Story</dt> <dd>Same</dd></div>
         <div><dt>Pays to</dt> <dd><span class="differs">Different</span></dd></div>
       </dl>
-      <p class="small payee addresses">{{ story.appeal }}<br>{{ story.original }}</p>
-      <p class="small">Made up example</p>
+      <p class="small addresses">
+        <span class="muted">This appeal</span> <span class="payee">{{ address(story.appeal_pieces) }}</span>
+        <span class="muted">The original</span> <span class="payee original">{{ address(story.original_pieces) }}</span>
+      </p>
+      <p class="figure">Fig. 4. Made up example.</p>
     </div>
   </div>
   <div class="chapter">
     <div class="picture" aria-hidden="true">{{ original(before) }}</div>
     <div class="words">
-      <p class="label">Amanah says</p>
       <h2 class="verdict-words">{{ story.headline }}</h2>
-      <p class="small">Made up example</p>
+      <p class="figure">Fig. 5. What Amanah says. Made up example.</p>
     </div>
   </div>
+</div>
 </div>
 </section>

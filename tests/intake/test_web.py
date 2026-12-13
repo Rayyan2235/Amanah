@@ -174,8 +174,8 @@ def png(size: tuple[int, int] = (64, 48)) -> bytes:
 
 
 HX = {"HX-Request": "true"}
-BUTTON = re.compile(r'<[^>]*class="button"[^>]*>')
-GIVE = re.compile(r'<[^>]*class="button light"[^>]*>')
+BUTTON = re.compile(r'<button[^>]*class="button"[^>]*>')
+GIVE = re.compile(r'<a[^>]*class="button"[^>]*>')
 
 
 def test_1_the_paste_page_has_one_form_one_textarea_and_one_button(client: TestClient) -> None:
@@ -460,7 +460,7 @@ def test_the_different_tag_needs_a_payee(client: TestClient) -> None:
     use(Card(PUBLIC, shown.wording, shown.signals[:1], DEMO, "Please help", GIVE_URL))
     html = client.post("/check", data={"text": "Please help"}, headers=HX).text
 
-    assert "Not found in the message" in html and "Different</span>" not in html
+    assert "Not found in the message" in html and "Different</strong>" not in html
 
 
 def test_the_lede_is_short_and_links_the_count_to_how_it_works(client: TestClient) -> None:
@@ -497,21 +497,18 @@ def _contrast(a: str, b: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
-PAPERS = ("paper", "paper-raised")
+PAPERS = ("paper", "paper-raised", "paper-sunk")
 
 
 @pytest.mark.parametrize(
     ("front", "back", "least"),
     [
         *[(ink, paper, 4.5) for ink in ("ink", "ink-soft", "ink-muted") for paper in PAPERS],
-        ("on-ground", "ground", 4.5),
-        ("on-ground-soft", "ground", 4.5),
-        ("on-mark", "mark", 4.5),
-        ("on-ground", "success", 4.5),
-        ("ink", "on-ground", 4.5),
-        ("ink", "stone", 4.5),
-        ("mark", "paper-raised", 4.5),
-        ("danger", "paper-raised", 4.5),
+        *[(tone, paper, 4.5) for tone in ("mark", "danger", "sage") for paper in PAPERS],
+        ("button-ink", "button-bg", 4.5),
+        ("button-ink", "ink-soft", 4.5),
+        ("paper-raised", "mark", 4.5),
+        ("success", "paper-sunk", 4.5),
         ("field-line", "paper-raised", 3),
         ("field-line", "paper", 3),
     ],
@@ -531,11 +528,20 @@ STYLES = sorted(STATIC_DIR.glob("*.css"))
 
 @pytest.mark.parametrize("path", [*TEMPLATES, *STYLES], ids=lambda path: path.name)
 def test_nothing_of_the_old_look_is_left(path: Path) -> None:
-    """Plan 12.5: no capitals by style, no display serif, no museum caption, no middle dot, no
-    sky, and no row number."""
+    """Plan 12.5: no capitals by style, no museum caption, no middle dot, no sky, and no row
+    number. The green ground and its fonts went with Daybreak (T5.9)."""
     text = path.read_text(encoding="utf-8")
 
-    for gone in ("text-transform", "Fraunces", "FIG.", "\u00b7", "data-sky"):
+    for gone in (
+        "text-transform",
+        "Fraunces",
+        "Figtree",
+        "ground-soft",
+        "--ground",
+        "FIG.",
+        "\u00b7",
+        "data-sky",
+    ):
         assert gone not in text, gone
     assert not re.search(r">\s*\d\d\s*<", text)
 
@@ -564,14 +570,65 @@ def test_the_footer_says_what_it_is_for(client: TestClient) -> None:
 
 
 def test_the_headline_font_is_asked_for_before_the_styles(client: TestClient) -> None:
-    """Plan 12.3: the large headline does not jump when its font arrives."""
+    """The opening is one large headline, so a late font would redraw the whole screen."""
     html = client.get("/").text
-    font = "/static/fonts/figtree.woff2"
+    font = "/static/fonts/instrument-serif.woff2"
     preload = f'<link rel="preload" href="{font}" as="font" type="font/woff2" crossorigin>'
 
     assert html.index(preload) < html.index('rel="stylesheet"')
     assert client.get(font).status_code == 200
-    assert client.get("/static/fonts/fraunces.woff2").status_code == 404
+    assert client.get("/static/fonts/figtree.woff2").status_code == 404
+
+
+def test_the_promise_ends_the_home_page_on_the_evening_scene(client: TestClient) -> None:
+    """T5.9: it is said once, as a paragraph. The picture adds nothing to read and loads late."""
+    html = client.get("/").text
+    promise = '<p class="heading-1">We never accuse anyone.</p>'
+    ending = html[html.index('<div class="ending">') : html.index("<footer")]
+
+    assert html.count("We never accuse anyone.") == 1
+    assert html.index('class="facts body"') < html.index(promise) and promise in ending
+    assert (
+        'src="/static/well-evening.webp" width="2400" height="1350" alt="" loading="lazy"' in ending
+    )
+    assert client.get("/static/well-evening.webp").status_code == 200
+
+
+def test_every_part_of_a_page_starts_on_the_same_left_edge() -> None:
+    """T5.9: the bar, each page's content and the footer share one rule, and nothing is centred."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    edges = re.findall(r"^ *([^{}\n]+) \{ padding-inline: max\(", css, re.MULTILINE)
+
+    assert len(edges) == 2, "one rule for phones and one from 640"
+    for selectors in edges:
+        parts = {".topbar", "#flow", ".result", ".column", ".how", ".ending", ".stats", ".footer"}
+        assert set(selectors.split(", ")) == parts
+    footer = re.search(r"^\.footer \{([^}]*)\}", css, re.MULTILINE)
+    assert footer and "center" not in footer[1]
+
+
+def test_the_form_leaves_no_empty_window_under_it() -> None:
+    """T5.9: the page scrolls to the top after an answer, so only a shared result fills a window."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+
+    assert re.findall(r"([^{}\n]+) \{[^}]*min-height: calc\(100svh", css) == [".result"]
+
+
+def test_every_font_the_app_declares_is_its_own_file(client: TestClient) -> None:
+    """E48: no font comes from another host."""
+    declared = re.findall(r'url\("([^"]+)"\)', client.get("/static/fonts.css").text)
+
+    assert declared and all(client.get(font).status_code == 200 for font in declared)
+
+
+def test_headlines_are_daybreak_s_serif_and_never_bold() -> None:
+    """T5.9: Instrument Serif has one weight, so a bolder one would be drawn by the browser."""
+    tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
+
+    assert '--font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;' in tokens
+    for name in ("display-xl", "headline", "heading-1", "heading-2", "brand"):
+        rule = re.search(rf"^[^{{\n]*\.{name}\b[^{{\n]*\{{([^}}]*)\}}", tokens, re.MULTILINE)
+        assert rule and "var(--font-serif)" in rule[1] and "font-weight: 400" in rule[1]
 
 
 def test_both_buttons_sit_inside_the_sheet(client: TestClient) -> None:
@@ -825,11 +882,11 @@ def copy_paying(client: TestClient, display: str) -> str:
 
 
 def slips(html: str) -> dict[str, str]:
-    """Each slip on the card by the label above it."""
+    """Each slip on the card by the label above it, without the places where a line may break."""
     found = re.findall(
         r'<div class="side">\s*<h2 class="label">([^<]*)</h2>\s*<div class="slip[^"]*">(.*?)</div>'
         r"\s*</div>\s*</div>",
-        html,
+        html.replace("<wbr>", ""),
         re.DOTALL,
     )
     return dict(found)
@@ -843,7 +900,7 @@ def test_both_slips_say_where_they_pay_with_the_difference_marked(client: TestCl
     assert "example.<mark>net</mark>/fundraisers/example-surgery-fund" in shown["This appeal"]
     assert "example.<mark>org</mark>/fundraisers/example-surgery-fund" in shown["The original"]
     assert all("Pays to" in slip for slip in shown.values())
-    assert "Different</span>" in shown["This appeal"]
+    assert "Different</strong>" in shown["This appeal"]
     assert "Different" not in shown["The original"]
 
 
@@ -854,10 +911,34 @@ def test_an_address_from_the_link_check_marks_the_two_site_names_only(client: Te
     sides = slips(client.post("/check", data={"text": "Please help"}, headers=HX).text)
 
     assert 'payee">example.<mark>net</mark></p>' in sides["This appeal"]
+    assert 'payee">example.<mark>org</mark></p>' in sides["The original"]
+
+
+def test_both_addresses_come_straight_after_the_photo_or_the_quote(client: TestClient) -> None:
+    """T5.9: so they stand in line, and the original's name leaves no hole beside it."""
+    html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+
+    assert len(re.findall(r'</blockquote>\s*<div class="slip-pays">', html)) == 2
+    original = slips(html)["The original"]
     assert (
-        'payee">example.<mark>org</mark>/fundraisers/example-surgery-fund</p>'
-        in sides["The original"]
+        original.index("Pays to") < original.index(ENTRY.name) < original.index(ENTRY.verified_by)
     )
+    assert ".slips.two .quote { min-height: 4lh; }" in css
+
+    link = sig(LI, NM, ENTRY.id, worst_domain="example.net")
+    shown = card(VerdictCode.COPY_DIFFERENT_PAYEE)
+    use(Card(PUBLIC, shown.wording, five(link), ENTRY, "Please help", GIVE_URL))
+    stored = client.get(f"/result/{PUBLIC}").text
+    assert '<p class="small muted quote">Your message is not stored.</p>' in stored
+
+
+def test_a_long_address_may_break_after_a_slash(client: TestClient) -> None:
+    """T5.9: a break adds no character, so a copied address stays the same."""
+    html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
+
+    for site in ("net", "org"):
+        assert f"<mark>{site}</mark>/<wbr>fundraisers/<wbr>example-surgery-fund</p>" in html
 
 
 def test_only_the_appeals_difference_carries_the_mark_colour(client: TestClient) -> None:
@@ -865,9 +946,10 @@ def test_only_the_appeals_difference_carries_the_mark_colour(client: TestClient)
     html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
-    assert '<span class="tag differs">Different</span>' in html
+    # The status tag and the characters are red. A third block beside them says no more.
+    assert "<strong>Different</strong>" in html and "differs" not in html
     assert html.count('<div class="slip original">') == 1
-    assert ".payee mark, .differs { color: var(--on-mark); background: var(--mark); }" in css
+    assert ".payee mark, .differs { color: var(--paper-raised); background: var(--mark); }" in css
     original = re.search(r"\n\.original mark \{([^}]*)\}", css)
     assert original and "background: none;" in original[1]
     assert "text-decoration: underline var(--rule) var(--ink);" in original[1]
@@ -876,7 +958,7 @@ def test_only_the_appeals_difference_carries_the_mark_colour(client: TestClient)
 def test_a_payee_with_markup_is_escaped_inside_its_marks(client: TestClient) -> None:
     html = copy_paying(client, "example.net/<script>alert(1)</script>")
 
-    shown = html.replace("<mark>", "").replace("</mark>", "")
+    shown = re.sub("</?(mark|wbr)>", "", html)
 
     assert "<script" not in html
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in shown
@@ -895,12 +977,20 @@ def test_the_verdict_not_the_marks_decides_the_different_tag(
     """Plan 9.6: on a copy card the appeal's payee always carries the tag; marks only add detail."""
     html = copy_paying(client, display)
 
-    assert "<mark>" not in html and "Different</span>" in html
-    assert f'<p class="fine payee">{display}</p>' in html
+    assert "<mark>" not in html and "Different</strong>" in html
+    assert f'<p class="fine payee">{display}</p>' in html.replace("<wbr>", "")
 
 
 def checking_block(html: str) -> str:
     return html[html.index('<div id="checking"') : html.index('class="small examples"')]
+
+
+def test_the_checking_line_stays_inside_its_own_block() -> None:
+    """T5.9: the form has no sheet to hold it, so it ran past the left edge and over the label."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    block = re.search(r"\n\.checking\.htmx-request \{([^}]*)\}", css)
+
+    assert block and "position: relative;" in block[1] and "overflow: clip;" in block[1]
 
 
 def test_the_checking_block_names_what_is_compared_and_never_a_step_done(
@@ -1153,7 +1243,7 @@ def test_the_screenshot_button_rings_only_for_keyboard_focus() -> None:
     """Plan 10.3: a mouse click on Add a screenshot shows no ring; Tab still does."""
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
-    assert ".file-button:has(:focus-visible) { outline: var(--ring) solid var(--focus);" in css
+    assert ".file-button:has(:focus-visible) { outline: var(--ring) solid var(--sage);" in css
     assert ".file-button:focus-within" not in css
 
 
@@ -1167,12 +1257,15 @@ TONE_OF = {
 
 
 @pytest.mark.parametrize("code", list(VerdictCode))
-def test_the_card_opens_with_its_label_as_a_tag(client: TestClient, code: VerdictCode) -> None:
-    """Plan 12.9: the label in words on the verdict's colour. No icon, no band, no white sheet."""
+def test_the_card_says_its_label_as_a_tag_under_the_verdict(
+    client: TestClient, code: VerdictCode
+) -> None:
+    """Plan 13.7: the label in words, between the headline and the give button, because nothing
+    small stands above a heading. No icon, no band, no white sheet."""
     shown = card(code)
     use(shown)
     html = client.post("/check", data={"text": "Please help"}, headers=HX).text
-    status = html[html.index('<p class="status">') : html.index('id="card-headline"')]
+    status = html[html.index('id="card-headline"') : html.index('class="give"')]
 
     assert f'<span class="tag {TONE_OF[code]}">{escape(shown.wording.label)}</span>' in status
     assert "Made up example" not in status
@@ -1190,16 +1283,16 @@ def test_a_long_headline_is_set_smaller_so_the_give_button_stays_on_the_screen(
         html = client.post("/check", data={"text": "Please help"}, headers=HX).text
         assert f'<h1 id="card-headline" class="{size}"' in html
 
-    assert ".card h1.long { font-size: 32px; line-height: 1.05; }" in tokens
+    assert ".card h1.long { font-size: 36px; line-height: 1.12; }" in tokens
 
 
 def test_each_tag_colour_has_its_own_words_colour() -> None:
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
     for tone, front, back in (
-        ("mark", "on-mark", "mark"),
-        ("success", "on-ground", "success"),
-        ("neutral", "ink", "stone"),
+        ("mark", "paper-raised", "mark"),
+        ("success", "success", "paper-sunk"),
+        ("neutral", "ink-soft", "paper-sunk"),
     ):
         assert f".tag.{tone} {{ color: var(--{front}); background: var(--{back}); }}" in css
 
@@ -1311,21 +1404,21 @@ def test_the_verdict_comes_first_then_the_slips_then_the_rest(client: TestClient
     assert DEMO_NOTE in verdict
 
 
-def test_how_we_checked_rings_in_the_colour_of_its_ground() -> None:
-    """The browser's own ring is near black, which the green hides."""
+def test_how_we_checked_has_the_same_focus_ring_as_every_control() -> None:
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
-    ring = re.search(r"([^}]*)\{\s*outline: var\(--ring\) solid var\(--focus\);", css)
+    ring = re.search(r"([^}]*)\{\s*outline: var\(--ring\) solid var\(--sage\);", css)
 
     assert ring and "summary:focus-visible" in ring[1]
 
 
-def test_from_960_px_only_a_card_with_slips_has_two_columns() -> None:
+def test_from_960_px_every_card_has_two_columns() -> None:
+    """T5.9: the slips stand beside the verdict, and with no slips the rest of the card does."""
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
     wide = css[css.index("@media (min-width: 960px)") :]
 
-    split = ".card:has(> .slips) { display: grid;"
-    assert split + " grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);" in wide
-    assert not re.search(r"^\s*\.card \{", wide, re.MULTILINE)
+    assert "  .card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);" in wide
+    assert "  .card:has(> .slips) { grid-template-rows: auto 1fr; }" in wide
+    assert "  .card > .slips { grid-area: 1 / 2 / span 2;" in wide
 
 
 def test_every_link_that_offers_a_check_leads_to_the_form(client: TestClient) -> None:
@@ -1339,7 +1432,7 @@ def test_every_link_that_offers_a_check_leads_to_the_form(client: TestClient) ->
     assert '<a href="/#check">Check an appeal</a>' in missing
 
 
-def test_the_result_page_sits_on_the_ground_and_is_not_the_end_of_the_story(
+def test_the_result_page_fills_the_screen_and_is_not_the_end_of_the_story(
     client: TestClient,
 ) -> None:
     """motion.js takes #flow in view as the story told, so a shared result must not carry it."""
@@ -1384,7 +1477,7 @@ def test_an_example_gives_its_card_through_the_real_checks(
 SITE = "https://amanah.example"
 HOME_TITLE = "Amanah: check a donation appeal before you give"
 PREVIEW_ALT = (
-    "Two copies of one appeal with the same picture. The address each one pays to is different."
+    "Before you give, check the appeal. Two people sit by a well and look at a phone together."
 )
 
 
@@ -1478,7 +1571,7 @@ def test_no_banned_word_in_any_preview(client: TestClient, code: VerdictCode) ->
         assert not BANNED.search(" ".join(v for values in tags.values() for v in values))
 
 
-def test_the_tab_shows_the_icon_and_the_ground_colour(client: TestClient) -> None:
+def test_the_tab_shows_the_icon_and_the_paper_colour(client: TestClient) -> None:
     """The page names its own icon, so the browser never asks for a missing /favicon.ico."""
     html = client.get("/").text
     icon = client.get("/static/icon.svg")
@@ -1486,4 +1579,4 @@ def test_the_tab_shows_the_icon_and_the_ground_colour(client: TestClient) -> Non
     assert '<link rel="icon" type="image/svg+xml" href="/static/icon.svg">' in html
     assert 'href="data:,"' not in html
     assert icon.status_code == 200 and icon.headers["content-type"].startswith("image/svg+xml")
-    assert head_tags(html)["theme-color"] == [_tokens()["ground"]]
+    assert head_tags(html)["theme-color"] == [_tokens()["paper"]]

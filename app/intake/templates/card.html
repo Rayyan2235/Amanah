@@ -2,10 +2,10 @@
 {% set w = card.w %}
 <div class="card" role="region" aria-labelledby="card-headline">
   <div class="verdict">
-    <p class="status"><span class="tag {{ card.tone }}">{{ w.label }}</span>{% if card.demo %} <span class="tag neutral">Made up example</span>{% endif %}</p>
     <h1 id="card-headline" class="heading-2{% if card.long %} long{% endif %}" tabindex="-1" autofocus>{{ w.headline }}</h1>
+    <p class="status"><span class="tag {{ card.tone }}">{{ w.label }}</span>{% if card.demo %} <span class="tag neutral">Made up example</span>{% endif %}</p>
     <div class="give">
-      <a class="button light" href="{{ card.give_href }}" target="_blank" rel="noopener noreferrer">{{ w.give_label }}<span class="visually-hidden"> (opens in a new tab)</span></a>
+      <a class="button" href="{{ card.give_href }}" target="_blank" rel="noopener noreferrer">{{ w.give_label }}<span class="visually-hidden"> (opens in a new tab)</span></a>
       {# A web address stays in mono, so it can be compared by character; a campaign's name does not. #}
       <p class="small soft{% if " " not in w.give_subline %} payee{% endif %}">{{ w.give_subline }}</p>
     </div>
@@ -18,7 +18,7 @@
       <h2 class="label">This appeal</h2>
       <div class="slip">
         {% if appeal.photo %}<img src="{{ appeal.photo }}" alt="Photo from the appeal you pasted">
-        {% elif appeal.not_stored %}<p class="small muted">{{ appeal.not_stored }}</p>
+        {% elif appeal.not_stored %}<p class="small muted quote">{{ appeal.not_stored }}</p>
         {% else %}<blockquote class="small quote">{{ appeal.quote }}</blockquote>{% endif %}
         {{ pays(appeal.pieces, different=True) }}
       </div>
@@ -29,9 +29,9 @@
       <div class="slip original">
         {% if original.photo %}<img src="{{ original.photo }}" alt="Photo from the demo fundraiser {{ original.name }}">
         {% else %}<blockquote class="small quote">{{ original.quote }}</blockquote>{% endif %}
+        {{ pays(original.pieces) }}
         <p class="small"><strong>{{ original.name }}</strong></p>
         {% if not card.demo %}<p class="small muted">{{ original.verified_by }}</p>{% endif %}
-        {{ pays(original.pieces) }}
       </div>
     </div>
   </div>

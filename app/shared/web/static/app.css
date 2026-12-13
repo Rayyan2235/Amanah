@@ -1,31 +1,29 @@
 /* Amanah page. Tokens only: every colour, size, font and easing comes from tokens.css. */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; accent-color: var(--ink); }
 body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
+  text-wrap: pretty;
 }
-a { color: var(--link); text-underline-offset: var(--ring-offset); }
-/* The focus ring follows what is behind it: the ground on paper, the light ink on the ground. */
-:root, .sheet { --focus: var(--ground); }
-.topbar, #flow, .result { --focus: var(--on-ground); }
+a { color: inherit; text-underline-offset: var(--ring-offset); }
 a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
-  outline: var(--ring) solid var(--focus);
+  outline: var(--ring) solid var(--sage);
   outline-offset: var(--ring-offset);
 }
 h1, h2, p, ol, ul, blockquote { margin: 0; }
 
-/* The bar, the first screen and How it works share their left and right edges. */
-.topbar, #flow, .result, .how, .stats { padding-inline: max(var(--space-3), calc((100% - var(--content)) / 2)); }
+/* The bar, every page's content and the footer share their left and right edges. */
+.topbar, #flow, .result, .column, .how, .ending, .stats, .footer { padding-inline: max(var(--space-3), calc((100% - var(--content)) / 2)); }
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   height: var(--topbar);
-  color: var(--on-ground);
-  background: var(--ground);
+  background: var(--paper);
+  border-bottom: var(--line) solid var(--hairline);
 }
 .topbar a { display: inline-flex; align-items: center; min-height: var(--touch); color: inherit; text-decoration: none; }
 .topnav, .ways-on, .footnav { display: flex; gap: var(--space-4); }
@@ -36,39 +34,19 @@ h1, h2, p, ol, ul, blockquote { margin: 0; }
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  max-width: var(--column);
-  margin: 0 auto;
-  padding: var(--space-4) var(--space-3) var(--space-6);
+  padding-block: var(--space-4) var(--space-6);
 }
-/* #flow holds the headline and form, or the card that replaces them, on the ground across the
-   window. It fills the screen under the bar, so checking and the card never pull the page up. It
-   overlaps the bar by a line, or a scaled screen shows a hair of paper between the two. */
-#flow, .result {
-  margin-top: calc(-1 * var(--line));
-  min-height: calc(100svh - var(--topbar));
-  padding-block: var(--space-4) var(--space-5);
-  background: var(--ground);
-}
+.column > * { max-width: var(--column); }
+/* #flow holds the headline and form, or the card that replaces them. */
+#flow, .result { padding-block: var(--space-4) var(--space-5); }
+.result { min-height: calc(100svh - var(--topbar)); }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .opening { display: flex; flex-direction: column; gap: var(--space-3); }
-.hero .headline, .hero .lede a, .examples, .example { color: var(--on-ground); }
 .lede { color: var(--ink-soft); }
-.hero .lede { color: var(--on-ground-soft); }
 .muted { color: var(--ink-muted); }
 
-/* A sheet is white paper you act on: the form, then the result in its place. */
-.sheet {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  color: var(--ink);
-  background: var(--paper-raised);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sheet);
-  overflow: hidden;
-}
+/* The form's block. It has no box of its own: the text field is the one box on the page. */
+.sheet { position: relative; display: flex; flex-direction: column; gap: var(--space-3); }
 .check-form { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .field-label { margin-bottom: calc(-1 * var(--space-2)); }
 textarea {
@@ -77,7 +55,7 @@ textarea {
   padding: var(--space-2) var(--space-3);
   font: inherit;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--paper-raised);
   border: var(--line) solid var(--field-line);
   border-radius: var(--radius-sm);
   resize: vertical;
@@ -115,7 +93,7 @@ textarea::placeholder { color: var(--ink-muted); }
 }
 .thumbs .link-button, .vetter .link-button { min-height: var(--target-min); align-self: flex-start; }
 /* Keyboard focus only: a mouse click on the button opens the picker with no ring. */
-.file-button:has(:focus-visible) { outline: var(--ring) solid var(--focus); outline-offset: var(--ring-offset); }
+.file-button:has(:focus-visible) { outline: var(--ring) solid var(--sage); outline-offset: var(--ring-offset); }
 [data-files]:empty { display: none; }
 
 /* Button: the verb alone. */
@@ -127,26 +105,25 @@ textarea::placeholder { color: var(--ink-muted); }
   min-height: var(--button);
   padding: var(--space-2) var(--button-pad);
   font: inherit;
-  font-weight: 650;
+  font-weight: 500;
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
-  color: var(--on-ground);
-  background: var(--ground);
+  color: var(--button-ink);
+  background: var(--button-bg);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color var(--dur-quick) var(--ease-out);
 }
-.button:hover { background: var(--ink); }
-.button.light { color: var(--ink); background: var(--on-ground); }
-.button.light:hover { background: var(--stone); }
-.button:disabled { color: var(--ink-muted); background: var(--stone); cursor: default; }
+.button:hover { background: var(--ink-soft); }
+.button:disabled { color: var(--ink-muted); background: var(--paper-sunk); cursor: default; }
 /* The examples read as one sentence, and each stays big enough to tap (WCAG 2.5.8). */
 .example {
   min-height: var(--target-min);
   padding: 0;
   font: inherit;
+  color: inherit;
   background: none;
   border: 0;
   text-decoration: underline;
@@ -159,7 +136,7 @@ textarea::placeholder { color: var(--ink-muted); }
 
 /* Checking state: shown by HTMX while the request runs. No fake steps. */
 .checking { display: none; }
-.checking.htmx-request { display: flex; flex-direction: column; gap: var(--space-2); }
+.checking.htmx-request { position: relative; display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-3); overflow: clip; }
 .checking.htmx-request::before {
   content: "";
   position: absolute;
@@ -167,7 +144,7 @@ textarea::placeholder { color: var(--ink-muted); }
   left: 0;
   width: 40%;
   height: var(--bar);
-  background: var(--ground);
+  background: var(--ink);
   animation: travel var(--dur-drift) linear infinite;
 }
 @keyframes travel { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
@@ -185,39 +162,37 @@ textarea::placeholder { color: var(--ink-muted); }
   :root:not([data-motion="on"]) .button { transition: none; }
 }
 
-/* The result (plan 12.9): the story's fourth chapter with this appeal in it, on the ground. */
-.card { --link: var(--on-ground); display: flex; flex-direction: column; gap: var(--space-4); max-width: var(--column); color: var(--on-ground); }
+/* The result (plan 12.9): the story's fourth chapter with this appeal in it. */
+.card { display: flex; flex-direction: column; gap: var(--space-4); max-width: var(--column); }
 .verdict, .rest, .side { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .side { gap: var(--space-2); }
-.soft { color: var(--on-ground-soft); }
+.soft { color: var(--ink-soft); }
 /* The label's words always stand on the verdict's colour, so colour is never alone. */
 .status { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.tag { padding: 0 var(--space-2); border-radius: var(--radius-sm); }
-.tag.mark { color: var(--on-mark); background: var(--mark); }
-.tag.success { color: var(--on-ground); background: var(--success); }
-.tag.neutral { color: var(--ink); background: var(--stone); }
+.tag { padding: 0 var(--space-2); border-radius: var(--radius-xs); }
+.tag.mark { color: var(--paper-raised); background: var(--mark); }
+.tag.success { color: var(--success); background: var(--paper-sunk); }
+.tag.neutral { color: var(--ink-soft); background: var(--paper-sunk); }
 /* Focus moves to the headline after a check for screen readers; it is not a control. */
 .card h1:focus, .card h1:focus-visible { outline: none; }
 
-/* Two slips side by side, on a phone too, with their pay lines at the same foot. */
+/* Two slips side by side, on a phone too. A quote keeps room for four lines, so the two
+   addresses under them stand in line. */
 .slips { display: grid; gap: var(--space-2); }
 .slips.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.slips .slip { flex: 1; }
-.slips .slip-pays { margin-top: auto; }
+.slips.two .quote { min-height: 4lh; }
 .quote {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
   line-clamp: 4;
   overflow: hidden;
-  padding-left: var(--space-2);
-  border-left: var(--quote-mark) solid var(--hairline);
   color: var(--ink-soft);
 }
 .payee { font-family: var(--font-mono); overflow-wrap: anywhere; }
 /* Plan 12.4: the mark colour sits only on what differs in the appeal. The original's characters
    carry an ink underline, and both are bold, so the difference never rests on colour alone. */
-.payee mark, .differs { color: var(--on-mark); background: var(--mark); }
+.payee mark, .differs { color: var(--paper-raised); background: var(--mark); }
 .payee mark { font-weight: 700; }
 .original mark {
   color: inherit;
@@ -235,33 +210,33 @@ textarea::placeholder { color: var(--ink-muted); }
   padding: var(--slip-pad);
   color: var(--ink);
   background: var(--paper-raised);
+  border: var(--line) solid var(--hairline);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sheet);
+  box-shadow: var(--shadow-float);
 }
 .slip img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); }
-.slip-from { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--space-2); }
+.slip-head { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--space-2); }
+.slip-head strong { color: var(--ink); font-weight: 600; }
 .slip-pays { padding-top: var(--space-2); border-top: var(--line) solid var(--hairline); }
 
 .rows { padding: 0; list-style: none; color: var(--ink-soft); }
 .rows li { padding: var(--space-2) 0; border-top: var(--line) solid var(--hairline); }
 .rows li:first-child { border-top: 0; }
-.card .rows { color: var(--on-ground-soft); }
-.card .rows li { border-color: var(--ink-muted); }
 /* How it works: three plain sentences, no lines and no numbers. */
 .facts { display: flex; flex-direction: column; gap: var(--space-4); padding: 0; list-style: none; color: var(--ink-soft); }
 .facts strong { color: var(--ink); }
-.give { display: flex; flex-direction: column; gap: var(--space-2); }
+.give { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
 .ways { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 /* Plan 9.11: each link is a 24 px target by itself, not by the gap between rows. */
 .ways a, .ways .link-button { padding-block: var(--space-1); }
 /* Plan 9.7: the reasons fold under How we checked; the summary is a full-height target. */
-.checked summary { padding-block: var(--space-2); color: var(--link); cursor: pointer; }
+.checked summary { padding-block: var(--space-2); cursor: pointer; }
 /* Plan 9.8: Copy link reads as one of the links beside it. */
 .link-button {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--link);
+  color: inherit;
   font: inherit;
   text-decoration: underline;
   text-underline-offset: var(--ring-offset);
@@ -269,6 +244,10 @@ textarea::placeholder { color: var(--ink-muted); }
 }
 
 .how { display: grid; gap: var(--space-4); padding-block: var(--space-6); }
+/* The same scene as the opening, in the evening, shown from the bottom up. The height follows the
+   width too, or a low window shows the bright horizon behind the words. */
+.ending { position: relative; isolation: isolate; height: max(70svh, 40vw); min-height: var(--ending); padding-block: var(--space-6); color: var(--paper-raised); }
+.ending img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 71% 100%; }
 
 /* Stats: the statement, then the counts as plain rows. */
 .stats { display: grid; gap: var(--space-4); padding-block: var(--space-4) var(--space-6); }
@@ -282,16 +261,14 @@ textarea::placeholder { color: var(--ink-muted); }
 .counts dl div:first-child { border-top: 0; }
 .counts dd { margin: 0; }
 
-.footer { padding: var(--space-4) var(--space-3); color: var(--ink-muted); text-align: center; }
-.footnav { justify-content: center; }
+.footer { padding-block: var(--space-4); color: var(--ink-muted); }
 .footnav a { display: inline-flex; align-items: center; min-height: var(--touch); }
 
 @media (min-width: 640px) {
-  .topbar, #flow, .result, .how, .stats { padding-inline: max(var(--space-5), calc((100% - var(--content)) / 2)); }
+  .topbar, #flow, .result, .column, .how, .ending, .stats, .footer { padding-inline: max(var(--space-5), calc((100% - var(--content)) / 2)); }
   .ways-on { display: flex; }
   .footnav { display: none; }
   .column { padding-top: var(--space-5); }
-  .sheet { padding: var(--space-4); }
   .slips { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
   .composer-actions { flex-direction: row; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
   .composer-actions .button { flex: none; align-self: auto; }
@@ -299,14 +276,17 @@ textarea::placeholder { color: var(--ink-muted); }
 
 @media (min-width: 960px) {
   #flow, .result { padding-block: var(--space-6); }
+  .ending { padding-block: var(--space-7); }
   .hero, .how, .stats { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; column-gap: var(--split-gap); }
   .opening { gap: var(--space-4); }
   .stats { grid-template-rows: auto 1fr; padding-block: var(--space-6); }
   .counts { grid-area: 1 / 2 / span 2; }
   .hero textarea { min-height: calc(5lh + 2 * var(--space-2) + 2 * var(--line)); }
-  /* Slips stand beside the verdict and everything under it. Without them it stays one column. */
-  .card:has(> .slips) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto 1fr; gap: var(--space-5) var(--split-gap); max-width: none; }
+  /* The slips stand beside the verdict and everything under it. Without them the rest does. */
+  .card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-5) var(--split-gap); max-width: none; }
+  .card:has(> .slips) { grid-template-rows: auto 1fr; }
   .card > .slips { grid-area: 1 / 2 / span 2; align-content: start; }
+  .verdict .status { margin-top: var(--space-2); }
 }
 
 /* Read by screen readers only, as in the GOV.UK error message. */
@@ -328,7 +308,7 @@ textarea::placeholder { color: var(--ink-muted); }
   padding: var(--space-2) var(--space-3);
   font: inherit;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--paper-raised);
   border: var(--line) solid var(--field-line);
   border-radius: var(--radius-sm);
 }
@@ -338,12 +318,12 @@ textarea::placeholder { color: var(--ink-muted); }
   gap: var(--space-2);
   margin: 0;
   padding: var(--space-3);
-  border: var(--line) solid var(--stone);
+  border: var(--line) solid var(--hairline);
   border-radius: var(--radius-sm);
 }
 .vetter .tick { flex-direction: row; align-items: flex-start; gap: var(--space-2); }
 .vetter .tick input { flex: none; width: var(--target-min); height: var(--target-min); margin: 0; }
 .vetter .detail, .vetter .story { overflow-wrap: anywhere; }
 .vetter .story { white-space: pre-line; }
-.vetter .note { padding: var(--space-2) var(--space-3); border-left: var(--bar) solid var(--ground); }
+.vetter .note { padding: var(--space-2) var(--space-3); background: var(--paper-sunk); border-radius: var(--radius-sm); }
 .vetter .rows li { display: flex; flex-direction: column; gap: var(--space-1); }
