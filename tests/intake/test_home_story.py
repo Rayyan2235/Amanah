@@ -558,6 +558,25 @@ def test_white_reads_on_the_evening_of_a_page_with_nothing_to_show(width: int, h
         assert 1.05 / (lightest + 0.05) >= 4.5, name
 
 
+def test_the_words_read_before_the_paintings_have_loaded() -> None:
+    """T5.11: on a slow connection the white words stood on white paper until the evening came."""
+    styles = [(STATIC_DIR / f"{name}.css").read_text(encoding="utf-8") for name in ("app", "story")]
+    tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
+    sky = dict(re.findall(r"--sky-(\w+): #([0-9a-f]{6});", tokens))
+    light = {name: _light(bytes.fromhex(colour)) for name, colour in sky.items()}
+
+    evening = re.search(r"\n\.ending img \{([^}]*)\}", styles[0])
+    assert evening and "background: var(--sky-evening);" in evening[1]
+    assert 1.05 / (light.pop("evening") + 0.05) >= 4.5
+
+    assert "\n.scene { background: var(--sky-dawn); }" in styles[1]
+    for hour in range(1, 6):
+        assert f'.hour[src*="hour-{hour}"] {{ background: var(--sky-{hour}); }}' in styles[1]
+    ink = _light(bytes((0x17, 0x17, 0x17)))
+    assert sorted(light) == ["1", "2", "3", "4", "5", "dawn"]
+    assert all((colour + 0.05) / (ink + 0.05) >= 4.5 for colour in light.values())
+
+
 def _spots(
     picture: str,
     window: tuple[int, int],

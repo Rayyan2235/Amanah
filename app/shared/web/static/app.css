@@ -261,7 +261,7 @@ textarea[aria-invalid="true"] { border-color: var(--danger); box-shadow: inset 0
 /* The same scene as the opening, in the evening, shown from the bottom up. The height follows the
    width too, or a low window shows the bright horizon behind the words. */
 .ending { position: relative; isolation: isolate; height: max(70svh, 40vw); min-height: var(--ending); padding-block: var(--space-6); color: var(--paper-raised); }
-.ending img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 71% 100%; }
+.ending img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 71% 100%; background: var(--sky-evening); }
 
 /* A result that is gone, or no counts yet: the same evening over the whole window. The height follows
    the width here too, so the words stay on the dark sky. */

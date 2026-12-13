@@ -45,6 +45,12 @@ html { scroll-padding-top: var(--topbar); }
 /* From the top and never lower than 640 px, so a low window loses sand and the words keep their
    sky. */
 .hour { position: absolute; inset: 0; z-index: -1; width: 100%; height: max(100%, 640px); object-fit: cover; object-position: 70% 0; }
+.scene { background: var(--sky-dawn); }
+.hour[src*="hour-1"] { background: var(--sky-1); }
+.hour[src*="hour-2"] { background: var(--sky-2); }
+.hour[src*="hour-3"] { background: var(--sky-3); }
+.hour[src*="hour-4"] { background: var(--sky-4); }
+.hour[src*="hour-5"] { background: var(--sky-5); }
 .words { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .picture { min-width: 0; }
 .picture .slip { border: 0; box-shadow: var(--shadow-sand); }

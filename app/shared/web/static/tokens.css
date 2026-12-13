@@ -6,6 +6,14 @@
   --ink: #171717;
   --ink-soft: #444141;
   --ink-muted: #646464;
+  /* Each painting's own sky, behind it until it has loaded. */
+  --sky-dawn: #f0c5a6;
+  --sky-1: #f2d1b6;
+  --sky-2: #bcd5d1;
+  --sky-3: #f0c398;
+  --sky-4: #e5a182;
+  --sky-5: #ceb9c3;
+  --sky-evening: #34233e;
   --hairline: #cfd3cf;
   /* The edge of a field needs 3 to 1, which the hairline does not have. */
   --field-line: #858b86;
