@@ -980,6 +980,14 @@ def checking_block(html: str) -> str:
     return html[html.index('<div id="checking"') : html.index('class="small examples"')]
 
 
+def test_the_checking_line_stays_inside_its_own_block() -> None:
+    """T5.9: the form has no sheet to hold it, so it ran past the left edge and over the label."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    block = re.search(r"\n\.checking\.htmx-request \{([^}]*)\}", css)
+
+    assert block and "position: relative;" in block[1] and "overflow: clip;" in block[1]
+
+
 def test_the_checking_block_names_what_is_compared_and_never_a_step_done(
     client: TestClient,
 ) -> None:
