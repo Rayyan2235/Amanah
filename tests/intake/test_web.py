@@ -535,6 +535,7 @@ def test_nothing_of_the_old_look_is_left(path: Path) -> None:
     for gone in (
         "text-transform",
         "Fraunces",
+        "Figtree",
         "ground-soft",
         "--ground",
         "FIG.",
@@ -568,15 +569,15 @@ def test_the_footer_says_what_it_is_for(client: TestClient) -> None:
     assert "<p>Made for BuildGood Ramadan 2026.</p>" in footer
 
 
-def test_the_body_font_is_asked_for_before_the_styles(client: TestClient) -> None:
-    """Plan 13.9: Figtree stands in for Geist, so every reader sees the same page at once."""
+def test_the_headline_font_is_asked_for_before_the_styles(client: TestClient) -> None:
+    """The opening is one large headline, so a late font would redraw the whole screen."""
     html = client.get("/").text
-    font = "/static/fonts/figtree.woff2"
+    font = "/static/fonts/instrument-serif.woff2"
     preload = f'<link rel="preload" href="{font}" as="font" type="font/woff2" crossorigin>'
 
     assert html.index(preload) < html.index('rel="stylesheet"')
     assert client.get(font).status_code == 200
-    assert client.get("/static/fonts/fraunces.woff2").status_code == 404
+    assert client.get("/static/fonts/figtree.woff2").status_code == 404
 
 
 def test_every_font_the_app_declares_is_its_own_file(client: TestClient) -> None:

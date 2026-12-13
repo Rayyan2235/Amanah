@@ -15,17 +15,17 @@ const STEPS = Array.from({ length: 401 }, (_, step) => 1 + step / 100);
 // Width and height of the stage, then the words' strip as measured in Chrome. The window that is
 // 945 wide inside its scrollbar is 960 to CSS, so its words stand beside the slips.
 const STAGES = [
-  [1920, 944, 191],
-  [1536, 639, 191],
-  [1440, 844, 191],
-  [1280, 639, 191],
-  [1024, 712, 191],
+  [1920, 944, 188],
+  [1536, 639, 188],
+  [1440, 844, 188],
+  [1280, 639, 184],
+  [1024, 712, 173],
   [945, 644, 171],
-  [768, 968, 341],
-  [390, 788, 341],
-  [375, 756, 341],
-  [375, 634, 341],
-  [360, 584, 341],
+  [768, 968, 259],
+  [390, 788, 315],
+  [375, 756, 315],
+  [375, 634, 315],
+  [360, 584, 315],
 ];
 const isWide = (width) => width >= 945;
 const each = (check) => {

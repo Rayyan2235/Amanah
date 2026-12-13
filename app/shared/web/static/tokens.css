@@ -31,7 +31,7 @@
   --dur-drift: 26s;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
-  --font-sans: Geist, Figtree, ui-sans-serif, system-ui, sans-serif;
+  --font-sans: Geist, ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, Menlo, monospace;
 
   --line: 1px;

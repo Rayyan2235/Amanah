@@ -78,14 +78,14 @@ html { scroll-padding-top: var(--topbar); }
 :root[data-motion] .switch { display: inline-flex; }
 :root[data-motion="on"] .switch .to-play, :root:not([data-motion="on"]) .switch .to-stop { display: none; }
 /* The opening leaves with its own switch, so the stage has one while the story moves. Slips pass
-   under it, so it is a plate with an edge. */
+   under it, so it is a plate with an edge. On a phone it is narrow, to leave the captions room. */
 .story:not([data-stage]) .stage > .switch { display: none; }
 [data-stage] .stage > .switch {
   position: absolute;
   right: max(var(--gutter), calc((100% - var(--content)) / 2));
   bottom: var(--space-2);
   z-index: 2;
-  padding-inline: var(--space-3);
+  padding-inline: var(--space-2);
   background: var(--paper-raised);
   border: var(--line) solid var(--hairline);
   border-radius: var(--radius-sm);
@@ -112,6 +112,7 @@ html { scroll-padding-top: var(--topbar); }
 [data-stage] .chapter { position: absolute; inset: auto 0 0; z-index: 1; display: block; height: var(--strip); min-height: 0; padding-block: var(--space-2) calc(var(--space-4) + var(--space-1)); pointer-events: none; }
 [data-stage] .wide { background: var(--paper); }
 [data-stage] .wide .words { padding-bottom: 0; }
+@media (min-width: 640px) { [data-stage] .stage > .switch { padding-inline: var(--space-3); } }
 @media (min-width: 960px) {
   .story[data-stage] { --chapter: 110svh; }
   [data-stage] .chapter:not(.wide) { inset: 0 auto 0 max(var(--gutter), calc((100% - var(--content)) / 2)); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; width: min(var(--words), 37%); height: auto; padding: 0; }
