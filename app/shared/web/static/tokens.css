@@ -6,6 +6,14 @@
   --ink: #171717;
   --ink-soft: #444141;
   --ink-muted: #646464;
+  /* Each painting's own sky, behind it until it has loaded. */
+  --sky-dawn: #f0c5a6;
+  --sky-1: #f2d1b6;
+  --sky-2: #bcd5d1;
+  --sky-3: #f0c398;
+  --sky-4: #e5a182;
+  --sky-5: #ceb9c3;
+  --sky-evening: #34233e;
   --hairline: #cfd3cf;
   /* The edge of a field needs 3 to 1, which the hairline does not have. */
   --field-line: #858b86;
@@ -17,6 +25,8 @@
   --success: #2e6b3a;
   --danger: #b3261e;
   --shadow-float: 0 8px 30px rgb(23 23 23 / 0.08);
+  /* A message that lies on the painted sand. */
+  --shadow-sand: 0 24px 60px rgb(60 30 10 / 0.22), 0 2px 6px rgb(60 30 10 / 0.12);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -59,7 +69,8 @@
 /* The serif has one weight, so it is never bold and never italic. */
 .display-xl { font-family: var(--font-serif); font-size: clamp(44px, 14vw, 72px); line-height: 1.04; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
 .headline { font-family: var(--font-serif); font-size: clamp(52px, 16vw, 72px); line-height: 1.04; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
-.heading-1, .story h2 { font-family: var(--font-serif); font-size: 40px; line-height: 1.05; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
+.story h2 { font-family: var(--font-serif); font-size: 48px; line-height: 1; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
+.heading-1 { font-family: var(--font-serif); font-size: 40px; line-height: 1.05; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
 .heading-2, .story .verdict-words { font-family: var(--font-serif); font-size: 34px; line-height: 1.12; font-weight: 400; letter-spacing: -0.015em; text-wrap: balance; }
 .brand { font-family: var(--font-serif); font-size: 28px; line-height: 1; font-weight: 400; letter-spacing: -0.02em; }
 .body-lg { font-family: var(--font-sans); font-size: 18px; line-height: 28px; font-weight: 400; }
@@ -80,7 +91,8 @@
 @media (min-width: 960px) {
   .display-xl { font-size: clamp(88px, 8.4vw, 120px); }
   .headline { font-size: 80px; }
-  .heading-1, .story h2 { font-size: clamp(44px, 4.6vw, 64px); }
+  .heading-1 { font-size: clamp(44px, 4.6vw, 64px); }
+  .story h2 { font-size: clamp(52px, 5.6vw, 84px); }
   .story .verdict-words { font-size: clamp(40px, 3.6vw, 52px); line-height: 1.08; }
   .card h1 { font-size: clamp(44px, 4.5vw, 64px); line-height: 1.05; }
   .card h1.long { font-size: clamp(40px, 3.8vw, 54px); line-height: 1.08; }

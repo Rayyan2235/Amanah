@@ -120,7 +120,7 @@ def test_a_second_visit_keeps_a_short_scene_until_a_result_takes_its_place() -> 
     assert ':root[data-story="folded"]:not(:has(#flow .card)) {' in rule
     for shown in (".story { display: block; }", ".story ~ #flow .told { display: block;"):
         assert shown in rule
-    for hidden in (".track, .first .button, .first .switch", ".story ~ #flow .folded"):
+    for hidden in (".track, .first .button", ".story ~ #flow .folded"):
         assert f"{hidden} {{ display: none; }}" in rule
     assert css.index(".story, .told)") < start, "it only wins when it comes later"
 
@@ -148,10 +148,6 @@ def test_chapter_4_names_both_addresses_and_marks_them_like_the_slips(home: str)
     ]
     shown = [address.replace("<wbr>", "") for _, _, address in rows]
     assert marked(shown[0], appeal) and marked(shown[1], original)
-
-    css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
-    narrow = "@media (max-width: 359px) { [data-stage] .addresses + .figure { max-width: 50%; } }"
-    assert narrow in css, "the caption would run under the switch at 320"
 
 
 def test_the_addresses_come_from_the_copy_example_and_the_registry() -> None:
@@ -283,22 +279,40 @@ def test_a_swapped_in_check_folds_the_story_and_shows_its_top() -> None:
     assert "scrollTo(0, 0)" in swap
 
 
-def test_the_switch_names_both_ways_and_needs_the_script(home: str) -> None:
-    """Plan 12.8: a real button, shown only once motion.js has run. The opening scrolls away with
-    its own, so the stage has a second, there only while the story moves."""
+def test_one_switch_names_both_ways_and_needs_the_script(home: str) -> None:
+    """T5.11: one real button for the still and the moving story, beside the first message, where
+    the motion starts. It is shown only once motion.js has run."""
     story = story_of(home)
     switches = re.findall(r"<button[^>]*data-motion-switch[^>]*>.*?</button>", story)
     css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
 
-    assert len(switches) == 2 and story.index(switches[0]) < story.index('class="track"')
-    assert len(set(switches)) == 1 and 'type="button"' in switches[0]
+    assert len(switches) == 1 and switches[0] in chapters(home)[0]
+    assert 'type="button"' in switches[0]
     assert words(switches[0].replace("</span>", "</span> ")) == "Play the story Stop the motion"
-    assert ".story:not([data-stage]) .stage > .switch { display: none; }" in css
     assert ".switch { display: none;" in css
     assert ":root[data-motion] .switch { display: inline-flex; }" in css
 
 
-def test_play_goes_to_the_stage_because_nothing_moves_on_the_opening() -> None:
+def test_the_focus_ring_is_ink_on_every_picture_of_the_story() -> None:
+    css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
+
+    assert ".story :focus-visible { outline-color: var(--ink); }" in css
+
+
+def test_each_chapter_stands_on_its_own_hour_and_the_stage_holds_all_five(home: str) -> None:
+    """T5.11: a picture that tells nothing new to a screen reader, and loads when it is near, so
+    the opening does not wait for it."""
+    hour = r'<img class="hour" src="/static/hour-(\d)\.webp"[^>]* alt="" loading="lazy">'
+    day = re.search(r'<div class="day" aria-hidden="true">(.*?)</div>', home, re.DOTALL)
+
+    assert day and re.findall(hour, day[1]) == ["1", "2", "3", "4", "5"]
+    assert [re.findall(hour, chapter) for chapter in chapters(home)] == [[n] for n in "12345"]
+    assert home.count("/static/hour-") == 10
+    opening = home[home.index('class="scene"') :]
+    assert "lazy" not in opening[: opening.index(">")]
+
+
+def test_play_starts_the_story_at_its_beginning() -> None:
     script = (STATIC_DIR / "story.js").read_text(encoding="utf-8")
     click = script[script.index('addEventListener("click"') :]
     click = click[: click.index("\n  });")]
@@ -318,6 +332,14 @@ def test_the_stage_is_cut_from_the_same_slips(home: str) -> None:
     assert marked(pay[2], original)
     # story.js swaps these one for one, so each changed part needs the part it replaces.
     assert pay[1].count("<mark>") == pay[2].count("<mark>") > 0
+
+
+def test_the_moving_address_changes_in_one_step() -> None:
+    """T5.11: letter by letter it read "net/pemo" for a moment, which is nobody's address."""
+    script = (STATIC_DIR / "story.js").read_text(encoding="utf-8")
+
+    assert "const text = changed ? after : before;" in script
+    assert script.count("mark.textContent = ") == 1 and "mark.textContent = text;" in script
 
 
 def test_the_moving_story_starts_only_from_the_script() -> None:
@@ -395,9 +417,7 @@ def test_every_chapter_s_picture_is_a_numbered_figure(home: str) -> None:
         (1920, 1000, 0.7),
     ],
 )
-def test_ink_reads_on_the_scene_under_the_words_and_the_switch(
-    width: int, height: int, look: float
-) -> None:
+def test_ink_reads_on_the_scene_under_the_words(width: int, height: int, look: float) -> None:
     """Plan 13.4: the words stand straight on the art, so 4.5 to 1 must hold at the darkest spot.
     A leaf behind a letter fails here. The headline is 5.55 times its size wide. T5.10: the scene
     fills the window and runs up under the bar, so the name stands on it too."""
@@ -408,13 +428,45 @@ def test_ink_reads_on_the_scene_under_the_words_and_the_switch(
         "name": (edge, 12, edge + 80, 44),
         "headline": (edge, start, edge + 5.55 * size, start + 2.08 * size),
         "credit": (edge, height - 42, edge + 190, height - 18),
-        "switch": (width - edge - 120, height - 42, width - edge, height - 18),
     }
 
     ink = _light(bytes((0x17, 0x17, 0x17)))
     for name, place in places.items():
         darkest = min(_spots("well-wide.webp", (width, height), look, place))
         assert (darkest + 0.05) / (ink + 0.05) >= 4.5, name
+
+
+# Each window, and how far right and down the words of chapters 1 to 5 reach in Chrome.
+@pytest.mark.parametrize(
+    ("width", "height", "ends"),
+    [
+        (320, 640, [(258, 338), (276, 192), (242, 288), (304, 416), (269, 317)]),
+        (360, 640, [(317, 262), (276, 192), (314, 240), (344, 376), (336, 263)]),
+        (375, 812, [(317, 262), (276, 192), (314, 240), (359, 376), (336, 263)]),
+        (768, 1024, [(549, 214), (385, 164), (528, 164), (713, 272), (504, 187)]),
+        (960, 600, [(366, 294), (385, 190), (447, 272), (390, 352), (412, 352)]),
+        (1366, 625, [(578, 342), (474, 215), (581, 292), (556, 400), (650, 360)]),
+        (1440, 900, [(641, 378), (530, 247), (643, 328), (593, 436), (634, 402)]),
+        (1920, 1000, [(901, 394), (786, 260), (903, 344), (833, 452), (876, 413)]),
+    ],
+)
+def test_ink_reads_on_every_hour_under_its_words(
+    width: int, height: int, ends: list[tuple[int, int]]
+) -> None:
+    """T5.11: the words stand on the sky. In a window of 960 by 600 the caption of chapter 4 stood
+    on a dark dune, at 3.7 to 1, so the picture is never lower than 640 px."""
+    css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
+    assert "height: max(100%, 640px); object-fit: cover; object-position: 70% 0; }" in css
+    assert ".day .hour:nth-child(-n + 2) { object-position: 12% 0; }" in css
+
+    edge = max(16 if width < 640 else 40, (width - 1120) / 2)
+    window = (width, max(height - 56, 640))
+    ink = _light(bytes((0x17, 0x17, 0x17)))
+    for hour, (right, end) in enumerate(ends, start=1):
+        look = 0.12 if width < 640 and hour <= 2 else 0.7
+        place = (edge, 24, right, end)
+        darkest = min(_spots(f"hour-{hour}.webp", window, look, place, down=0))
+        assert (darkest + 0.05) / (ink + 0.05) >= 4.5, hour
 
 
 @pytest.mark.parametrize(
@@ -504,6 +556,25 @@ def test_white_reads_on_the_evening_of_a_page_with_nothing_to_show(width: int, h
     for name, place in places.items():
         lightest = max(_spots("well-evening.webp", (width, page), 0.71, place))
         assert 1.05 / (lightest + 0.05) >= 4.5, name
+
+
+def test_the_words_read_before_the_paintings_have_loaded() -> None:
+    """T5.11: on a slow connection the white words stood on white paper until the evening came."""
+    styles = [(STATIC_DIR / f"{name}.css").read_text(encoding="utf-8") for name in ("app", "story")]
+    tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
+    sky = dict(re.findall(r"--sky-(\w+): #([0-9a-f]{6});", tokens))
+    light = {name: _light(bytes.fromhex(colour)) for name, colour in sky.items()}
+
+    evening = re.search(r"\n\.ending img \{([^}]*)\}", styles[0])
+    assert evening and "background: var(--sky-evening);" in evening[1]
+    assert 1.05 / (light.pop("evening") + 0.05) >= 4.5
+
+    assert "\n.scene { background: var(--sky-dawn); }" in styles[1]
+    for hour in range(1, 6):
+        assert f'.hour[src*="hour-{hour}"] {{ background: var(--sky-{hour}); }}' in styles[1]
+    ink = _light(bytes((0x17, 0x17, 0x17)))
+    assert sorted(light) == ["1", "2", "3", "4", "5", "dawn"]
+    assert all((colour + 0.05) / (ink + 0.05) >= 4.5 for colour in light.values())
 
 
 def _spots(
