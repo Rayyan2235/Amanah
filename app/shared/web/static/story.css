@@ -12,6 +12,15 @@
 html { scroll-padding-top: var(--topbar); }
 #check { scroll-margin-top: var(--space-4); }
 .topbar { position: sticky; top: 0; z-index: 1; }
+/* The painting runs up under the bar, which is paper again before the first words reach it. The
+   links stand on paper all the time, since the leaves are behind them. Where a browser has no
+   scroll timeline the bar is paper from the start. */
+:root { --opening: 100svh; }
+.topnav { padding-inline: var(--space-2); margin-inline-end: calc(-1 * var(--space-2)); background: var(--paper); border-radius: var(--radius-sm); }
+@keyframes to-paper { from { background: transparent; border-color: transparent; } }
+@supports (animation-timeline: scroll()) {
+  :root:not([data-story="folded"]) .topbar { animation: to-paper linear both; animation-timeline: scroll(root); animation-range: 0 var(--space-5); }
+}
 
 /* One visible h1 in each state: the story's line, or the folded form block's own headline. */
 :root[data-story="folded"] :is(.story, .told),
@@ -22,7 +31,7 @@ html { scroll-padding-top: var(--topbar); }
 
 /* The first screen: the painted scene, with the words straight on its calm sky. */
 .first, .chapter { padding-inline: max(var(--gutter), calc((100% - var(--content)) / 2)); }
-.first { position: relative; display: flex; flex-direction: column; justify-content: space-between; height: calc(100svh - var(--topbar)); padding-block: var(--space-5) var(--space-2); }
+.first { position: relative; display: flex; flex-direction: column; justify-content: space-between; height: var(--opening); margin-top: calc(-1 * var(--topbar)); padding-block: calc(var(--topbar) + var(--space-5)) var(--space-2); }
 .scene { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 74% 100%; }
 .opening-words { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
 .line { max-width: 9em; }
@@ -57,7 +66,7 @@ html { scroll-padding-top: var(--topbar); }
 
 @media (min-width: 640px) {
   .story { --gutter: var(--space-5); }
-  .first { padding-top: var(--space-6); }
+  .first { padding-top: calc(var(--topbar) + var(--space-6)); }
   .scene { object-position: 70% 100%; }
   .addresses { display: none; }
   .pair { gap: var(--space-4); }
@@ -129,9 +138,11 @@ html { scroll-padding-top: var(--topbar); }
 @supports selector(:has(a)) {
   @media (min-width: 960px) {
     :root[data-story="folded"]:not(:has(#flow .card)) {
+      --opening: max(40svh + var(--topbar), 316px);
+      .topbar { animation: to-paper linear both; animation-timeline: scroll(root); animation-range: 0 var(--space-5); }
       .story { display: block; }
       .track, .first .button, .first .switch { display: none; }
-      .first { height: 40svh; min-height: 260px; padding-top: var(--space-5); }
+      .first { padding-top: calc(var(--topbar) + var(--space-5)); }
       .line { font-size: clamp(56px, 5vw, 64px); }
       .scene { object-position: 70% 82%; }
       .story ~ #flow { padding-top: var(--space-5); }

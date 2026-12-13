@@ -3,14 +3,15 @@
 {% from "preview.html" import preview %}
 {# A shared result says what the check found, in the card's own words; nothing from the appeal. #}
 {% block meta %}{% if card %}{{ preview(card.w.label, card.w.headline) }}{% else %}{{ home_preview(count) }}{% endif %}{% endblock %}
-{% block main_class %} class="{{ 'result' if card else 'column' }}"{% endblock %}
+{% block main_class %}{% if card %} class="result"{% endif %}{% endblock %}
 {% block main %}
 {% if card %}
 {% include "card.html" %}
 {% else %}
-<div class="sheet">
-  <h1 class="heading-2">We could not find that result.</h1>
-  <p class="small ways"><a href="/#check">Check an appeal</a></p>
+<div class="ending lost">
+  <img src="/static/well-evening.webp" width="2400" height="1350" alt="">
+  <h1 class="headline">We could not find that result.</h1>
+  <a class="button" href="/#check">Check an appeal</a>
 </div>
 {% endif %}
 {% endblock %}
