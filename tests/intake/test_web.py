@@ -1523,9 +1523,7 @@ def test_an_example_gives_its_card_through_the_real_checks(
 # Plan 11: the tab icon and the link preview a shared result carries.
 SITE = "https://amanah.example"
 HOME_TITLE = "Amanah: check a donation appeal before you give"
-PREVIEW_ALT = (
-    "Before you give, check the appeal. Two people sit by a well and look at a phone together."
-)
+PREVIEW_ALT = "Before you give, check the appeal. A well under a tree in a painted desert."
 
 
 @pytest.fixture
