@@ -334,6 +334,14 @@ def test_the_stage_is_cut_from_the_same_slips(home: str) -> None:
     assert pay[1].count("<mark>") == pay[2].count("<mark>") > 0
 
 
+def test_the_moving_address_changes_in_one_step() -> None:
+    """T5.11: letter by letter it read "net/pemo" for a moment, which is nobody's address."""
+    script = (STATIC_DIR / "story.js").read_text(encoding="utf-8")
+
+    assert "const text = changed ? after : before;" in script
+    assert script.count("mark.textContent = ") == 1 and "mark.textContent = text;" in script
+
+
 def test_the_moving_story_starts_only_from_the_script() -> None:
     """With story.js blocked, every stage rule stays off and the still story shows."""
     css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")

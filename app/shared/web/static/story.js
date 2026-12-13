@@ -97,11 +97,12 @@
     hours.forEach((hour, i) => show(hour, frame.hours[i]));
     // The switch stays as long as the first words. The story moves only with the scroll.
     show(stop, frame.words[0]);
+    // In one step, so no half changed address ever stands on the screen.
+    const changed = frame.pay >= 0.5;
     for (const { mark, before, after } of marks) {
-      const changed = Math.round(frame.pay * Math.max(before.length, after.length));
-      const text = after.slice(0, changed) + before.slice(changed);
+      const text = changed ? after : before;
       if (mark.textContent !== text) mark.textContent = text;
-      mark.classList.toggle("same", changed === 0);
+      mark.classList.toggle("same", !changed);
     }
   }
 
