@@ -6,7 +6,7 @@ const { join } = require("node:path");
 const { test } = require("node:test");
 
 const source = join(__dirname, "../../app/shared/web/static/story-frame.js");
-const { SLIP, getLayout, getFrame } = new Function(
+const { SLIP, getLayout, getFrame, getSheet } = new Function(
   `${readFileSync(source, "utf-8")}; return StoryFrame;`,
 )();
 
@@ -126,6 +126,23 @@ test("one chapter's words show at a time", () => {
       assert.ok(showing.length <= 1, `${size} at ${position}`);
     }
   });
+});
+
+// Chapter 2's words lie on a strip of paper over the slips.
+test("the paper is solid before its first word shows, and until its last one has gone", () => {
+  each((layout, size) => {
+    for (const position of STEPS) {
+      const { paper, words } = getSheet(getFrame(position, layout).words[1]);
+      assert.ok(words === 0 || paper === 1, `${size} at ${position}`);
+    }
+  });
+  assert.deepEqual([0, 0.25, 0.5, 0.75, 1].map(getSheet), [
+    { paper: 0, words: 0 },
+    { paper: 0.5, words: 0 },
+    { paper: 1, words: 0 },
+    { paper: 1, words: 0.5 },
+    { paper: 1, words: 1 },
+  ]);
 });
 
 test("beside the slips the words start at the page's left edge", () => {

@@ -14,8 +14,8 @@ a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visib
 }
 h1, h2, p, ol, ul, blockquote { margin: 0; }
 
-/* The bar, the first screen and How it works share their left and right edges. */
-.topbar, #flow, .result, .how, .promise, .stats { padding-inline: max(var(--space-3), calc((100% - var(--content)) / 2)); }
+/* The bar, every page's content and the footer share their left and right edges. */
+.topbar, #flow, .result, .column, .how, .promise, .stats, .footer { padding-inline: max(var(--space-3), calc((100% - var(--content)) / 2)); }
 .topbar {
   display: flex;
   align-items: center;
@@ -34,16 +34,12 @@ h1, h2, p, ol, ul, blockquote { margin: 0; }
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  max-width: var(--column);
-  margin: 0 auto;
-  padding: var(--space-4) var(--space-3) var(--space-6);
+  padding-block: var(--space-4) var(--space-6);
 }
-/* #flow holds the headline and form, or the card that replaces them. It fills the screen under the
-   bar, so checking and the card never pull the page up. */
-#flow, .result {
-  min-height: calc(100svh - var(--topbar));
-  padding-block: var(--space-4) var(--space-5);
-}
+.column > * { max-width: var(--column); }
+/* #flow holds the headline and form, or the card that replaces them. */
+#flow, .result { padding-block: var(--space-4) var(--space-5); }
+.result { min-height: calc(100svh - var(--topbar)); }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .opening { display: flex; flex-direction: column; gap: var(--space-3); }
 .lede { color: var(--ink-soft); }
@@ -262,12 +258,11 @@ textarea::placeholder { color: var(--ink-muted); }
 .counts dl div:first-child { border-top: 0; }
 .counts dd { margin: 0; }
 
-.footer { padding: var(--space-4) var(--space-3); color: var(--ink-muted); text-align: center; }
-.footnav { justify-content: center; }
+.footer { padding-block: var(--space-4); color: var(--ink-muted); }
 .footnav a { display: inline-flex; align-items: center; min-height: var(--touch); }
 
 @media (min-width: 640px) {
-  .topbar, #flow, .result, .how, .promise, .stats { padding-inline: max(var(--space-5), calc((100% - var(--content)) / 2)); }
+  .topbar, #flow, .result, .column, .how, .promise, .stats, .footer { padding-inline: max(var(--space-5), calc((100% - var(--content)) / 2)); }
   .ways-on { display: flex; }
   .footnav { display: none; }
   .column { padding-top: var(--space-5); }

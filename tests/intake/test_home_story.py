@@ -70,7 +70,8 @@ def words(html: str) -> str:
 
 
 def slips(html: str) -> list[str]:
-    return re.findall(r'<p class="fine payee">(.*?)</p>', html, re.DOTALL)
+    """Each pay line, without the places where it may break."""
+    return re.findall(r'<p class="fine payee">(.*?)</p>', html.replace("<wbr>", ""), re.DOTALL)
 
 
 def marked(text: str, pieces: list[tuple[str, bool]]) -> bool:

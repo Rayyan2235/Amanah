@@ -589,6 +589,26 @@ def test_the_promise_stands_alone_under_how_it_works(client: TestClient) -> None
     assert html.index('class="facts body"') < html.index(promise) < html.index("<footer")
 
 
+def test_every_part_of_a_page_starts_on_the_same_left_edge() -> None:
+    """T5.9: the bar, each page's content and the footer share one rule, and nothing is centred."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    edges = re.findall(r"^ *([^{}\n]+) \{ padding-inline: max\(", css, re.MULTILINE)
+
+    assert len(edges) == 2, "one rule for phones and one from 640"
+    for selectors in edges:
+        parts = {".topbar", "#flow", ".result", ".column", ".how", ".promise", ".stats", ".footer"}
+        assert set(selectors.split(", ")) == parts
+    footer = re.search(r"^\.footer \{([^}]*)\}", css, re.MULTILINE)
+    assert footer and "center" not in footer[1]
+
+
+def test_the_form_leaves_no_empty_window_under_it() -> None:
+    """T5.9: the page scrolls to the top after an answer, so only a shared result fills a window."""
+    css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+
+    assert re.findall(r"([^{}\n]+) \{[^}]*min-height: calc\(100svh", css) == [".result"]
+
+
 def test_every_font_the_app_declares_is_its_own_file(client: TestClient) -> None:
     """E48: no font comes from another host."""
     declared = re.findall(r'url\("([^"]+)"\)', client.get("/static/fonts.css").text)
@@ -857,11 +877,11 @@ def copy_paying(client: TestClient, display: str) -> str:
 
 
 def slips(html: str) -> dict[str, str]:
-    """Each slip on the card by the label above it."""
+    """Each slip on the card by the label above it, without the places where a line may break."""
     found = re.findall(
         r'<div class="side">\s*<h2 class="label">([^<]*)</h2>\s*<div class="slip[^"]*">(.*?)</div>'
         r"\s*</div>\s*</div>",
-        html,
+        html.replace("<wbr>", ""),
         re.DOTALL,
     )
     return dict(found)
@@ -892,6 +912,14 @@ def test_an_address_from_the_link_check_marks_the_two_site_names_only(client: Te
     )
 
 
+def test_a_long_address_may_break_after_a_slash(client: TestClient) -> None:
+    """T5.9: a break adds no character, so a copied address stays the same."""
+    html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
+
+    for site in ("net", "org"):
+        assert f"<mark>{site}</mark>/<wbr>fundraisers/<wbr>example-surgery-fund</p>" in html
+
+
 def test_only_the_appeals_difference_carries_the_mark_colour(client: TestClient) -> None:
     """Plan 12.4: the appeal's changed characters sit on the mark; the original's are underlined."""
     html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
@@ -908,7 +936,7 @@ def test_only_the_appeals_difference_carries_the_mark_colour(client: TestClient)
 def test_a_payee_with_markup_is_escaped_inside_its_marks(client: TestClient) -> None:
     html = copy_paying(client, "example.net/<script>alert(1)</script>")
 
-    shown = html.replace("<mark>", "").replace("</mark>", "")
+    shown = re.sub("</?(mark|wbr)>", "", html)
 
     assert "<script" not in html
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in shown
@@ -928,7 +956,7 @@ def test_the_verdict_not_the_marks_decides_the_different_tag(
     html = copy_paying(client, display)
 
     assert "<mark>" not in html and "Different</span>" in html
-    assert f'<p class="fine payee">{display}</p>' in html
+    assert f'<p class="fine payee">{display}</p>' in html.replace("<wbr>", "")
 
 
 def checking_block(html: str) -> str:

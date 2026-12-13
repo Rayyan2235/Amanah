@@ -1,7 +1,7 @@
 // The moving story (plan 12.8). story-frame.js says where everything is at one moment; this reads
 // the scroll and writes it. Without it, or with motion off, the still story stays as it is.
 (() => {
-  const { SLIP, getLayout, getFrame } = StoryFrame;
+  const { SLIP, getLayout, getFrame, getSheet } = StoryFrame;
   const LOWEST = 520;
   // story.css asks the same question. The stage's own width leaves the scrollbar out, so it cannot.
   const WIDE = matchMedia("(min-width: 960px)");
@@ -12,6 +12,7 @@
   const stage = story.querySelector(".stage");
   const plane = story.querySelector(".plane");
   const chapters = [...story.querySelectorAll(".chapter")];
+  const sheetWords = story.querySelector(".wide .words");
   const bar = document.querySelector(".topbar");
   let layout = null;
   let slips = [];
@@ -87,7 +88,12 @@
       show(slips[i], slip.opacity);
       if (slip.opacity) write(slips[i], "transform", place(slip));
     });
-    chapters.forEach((chapter, i) => write(chapter, "opacity", frame.words[i].toFixed(3)));
+    chapters.forEach((chapter, i) => {
+      const strength = frame.words[i];
+      const sheet = chapter.contains(sheetWords) && getSheet(strength);
+      write(chapter, "opacity", (sheet ? sheet.paper : strength).toFixed(3));
+      if (sheet) write(sheetWords, "opacity", sheet.words.toFixed(3));
+    });
     for (const { mark, before, after } of marks) {
       const changed = Math.round(frame.pay * Math.max(before.length, after.length));
       const text = after.slice(0, changed) + before.slice(changed);
@@ -120,7 +126,7 @@
       layout = null;
       written = new Map();
       plane.replaceChildren();
-      for (const element of [story, ...chapters]) element.removeAttribute("style");
+      for (const element of [story, ...chapters, sheetWords]) element.removeAttribute("style");
       if (root.dataset.story !== "folded") returnToPlace();
     }
   }

@@ -137,5 +137,11 @@ const StoryFrame = (() => {
     };
   }
 
-  return { SLIP, getLayout, getFrame };
+  // Chapter 2's words lie on paper over the slips, so the paper comes first and leaves last.
+  const getSheet = (strength) => ({
+    paper: Math.min(1, 2 * strength),
+    words: Math.max(0, 2 * strength - 1),
+  });
+
+  return { SLIP, getLayout, getFrame, getSheet };
 })();
