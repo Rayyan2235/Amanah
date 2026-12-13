@@ -1,4 +1,16 @@
-/* Served by the app (E48), under the SIL Open Font License. */
+/* Served by the app (E48), under the SIL Open Font License. Latin files from Google Fonts. */
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/static/fonts/instrument-serif.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Geist;
+  src: url("/static/fonts/geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
 @font-face {
   font-family: Figtree;
   src: url("/static/fonts/figtree.woff2") format("woff2");
