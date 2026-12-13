@@ -111,6 +111,14 @@ test("nothing jumps between two steps", () => {
   });
 });
 
+test("the stage opens with the first slip and its words at full strength", () => {
+  each((layout, size) => {
+    const { slips, original, words } = getFrame(1, layout);
+    assert.deepEqual([slips[0].opacity, words[0]], [1, 1], size);
+    assert.ok([...slips.slice(1), original].every(({ opacity }) => opacity === 0), size);
+  });
+});
+
 test("one chapter's words show at a time", () => {
   each((layout, size) => {
     for (const position of STEPS) {

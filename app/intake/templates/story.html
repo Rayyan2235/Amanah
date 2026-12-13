@@ -2,6 +2,7 @@
 {% set told = "A village walks two hours each day to reach clean water. One well, a hand pump, a year of repairs." %}
 {% macro appeal(pieces) %}{{ slip("Family group", "Forwarded", story.photo.src, told ~ " Please share.", pieces) }}{% endmacro %}
 {% macro original(pieces) %}{{ slip("Water well for a village", "Fundraiser page", story.photo.src, told, pieces, original=True) }}{% endmacro %}
+{% macro switch() %}<button class="switch link-button small" type="button" data-motion-switch><span class="to-play">Play the story</span><span class="to-stop">Stop the motion</span></button>{% endmacro %}
 {% set before = [(story.original, False)] %}
 <section class="story" aria-label="How one appeal changes">
 <template id="story-copy">{{ appeal(before) }}</template>
@@ -13,12 +14,12 @@
     <h1 class="line display-xl" tabindex="-1">Before you give, check the appeal.</h1>
     <a class="button" href="#check">Check an appeal</a>
   </div>
-  <p class="credit">{{ story.photo.credit }}</p>
+  <div class="foot"><p class="credit">{{ story.photo.credit }}</p>{{ switch() }}</div>
 </div>
-<div class="foot"><button class="switch link-button small" type="button" data-motion-switch><span class="to-play">Play the story</span><span class="to-stop">Stop the motion</span></button></div>
 <div class="track">
 <div class="stage">
   <div class="plane" aria-hidden="true"></div>
+  {{ switch() }}
   <div class="chapter">
     <div class="picture" aria-hidden="true">{{ appeal(before) }}</div>
     <div class="words">

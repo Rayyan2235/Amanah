@@ -5,6 +5,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
+  text-wrap: pretty;
 }
 a { color: inherit; text-underline-offset: var(--ring-offset); }
 a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
@@ -173,7 +174,7 @@ textarea::placeholder { color: var(--ink-muted); }
 /* The label's words always stand on the verdict's colour, so colour is never alone. */
 .status { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .tag { padding: 0 var(--space-2); border-radius: var(--radius-xs); }
-.tag.mark { color: var(--on-mark); background: var(--mark); }
+.tag.mark { color: var(--paper-raised); background: var(--mark); }
 .tag.success { color: var(--success); background: var(--paper-sunk); }
 .tag.neutral { color: var(--ink-soft); background: var(--paper-sunk); }
 /* Focus moves to the headline after a check for screen readers; it is not a control. */
@@ -183,7 +184,8 @@ textarea::placeholder { color: var(--ink-muted); }
 .slips { display: grid; gap: var(--space-2); }
 .slips.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .slips .slip { flex: 1; }
-.slips .slip-pays { margin-top: auto; }
+/* The gap keeps the tag and the marked characters under it apart. */
+.slips .slip-pays { display: flex; flex-direction: column; gap: var(--space-1); margin-top: auto; }
 .quote {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -195,7 +197,7 @@ textarea::placeholder { color: var(--ink-muted); }
 .payee { font-family: var(--font-mono); overflow-wrap: anywhere; }
 /* Plan 12.4: the mark colour sits only on what differs in the appeal. The original's characters
    carry an ink underline, and both are bold, so the difference never rests on colour alone. */
-.payee mark, .differs { color: var(--on-mark); background: var(--mark); }
+.payee mark, .differs { color: var(--paper-raised); background: var(--mark); }
 .payee mark { font-weight: 700; }
 .original mark {
   color: inherit;

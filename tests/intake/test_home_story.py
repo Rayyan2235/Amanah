@@ -248,15 +248,26 @@ def test_a_swapped_in_check_folds_the_story_and_shows_its_top() -> None:
 
 
 def test_the_switch_names_both_ways_and_needs_the_script(home: str) -> None:
-    """Plan 12.8: a real button in the story, shown only once motion.js has run."""
-    switch = re.search(r"<button[^>]*data-motion-switch[^>]*>(.*?)</button>", story_of(home))
+    """Plan 12.8: a real button, shown only once motion.js has run. The opening scrolls away with
+    its own, so the stage has a second, there only while the story moves."""
+    story = story_of(home)
+    switches = re.findall(r"<button[^>]*data-motion-switch[^>]*>.*?</button>", story)
     css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
 
-    assert switch
-    assert 'type="button"' in switch[0]
-    assert words(switch[1].replace("</span>", "</span> ")) == "Play the story Stop the motion"
+    assert len(switches) == 2 and story.index(switches[0]) < story.index('class="track"')
+    assert len(set(switches)) == 1 and 'type="button"' in switches[0]
+    assert words(switches[0].replace("</span>", "</span> ")) == "Play the story Stop the motion"
+    assert ".story:not([data-stage]) .stage > .switch { display: none; }" in css
     assert ".switch { display: none;" in css
     assert ":root[data-motion] .switch { display: inline-flex; }" in css
+
+
+def test_play_goes_to_the_stage_because_nothing_moves_on_the_opening() -> None:
+    script = (STATIC_DIR / "story.js").read_text(encoding="utf-8")
+    click = script[script.index('addEventListener("click"') :]
+    click = click[: click.index("\n  });")]
+
+    assert 'if (layout) scrollTo({ top: start(), behavior: "instant" });' in click
 
 
 def test_the_stage_is_cut_from_the_same_slips(home: str) -> None:
@@ -310,11 +321,11 @@ def test_the_form_lands_below_the_bar_and_the_story_wraps_well() -> None:
     css = (STATIC_DIR / "story.css").read_text(encoding="utf-8")
 
     assert "#check { scroll-margin-top: var(--space-4); }" in css
-    assert ".words > .body-lg { text-wrap: pretty; }" in css
-    # One edge for the hero, the chapters and the motion switch.
+    assert "  text-wrap: pretty;\n" in (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    # One edge for the opening and the chapters.
     edge = "max(var(--gutter), calc((100% - var(--content)) / 2))"
     assert f"padding-inline: {edge};" in css
-    assert f".first, .chapter, .foot {{ --gutter: var(--space-3); padding-inline: {edge}; }}" in css
+    assert f".first, .chapter {{ padding-inline: {edge}; }}" in css
 
 
 def test_the_picture_is_credited_in_the_opening_and_the_footer(home: str) -> None:

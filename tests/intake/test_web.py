@@ -507,7 +507,7 @@ PAPERS = ("paper", "paper-raised", "paper-sunk")
         *[(tone, paper, 4.5) for tone in ("mark", "danger", "sage") for paper in PAPERS],
         ("button-ink", "button-bg", 4.5),
         ("button-ink", "ink-soft", 4.5),
-        ("on-mark", "mark", 4.5),
+        ("paper-raised", "mark", 4.5),
         ("success", "paper-sunk", 4.5),
         ("field-line", "paper-raised", 3),
         ("field-line", "paper", 3),
@@ -889,7 +889,7 @@ def test_only_the_appeals_difference_carries_the_mark_colour(client: TestClient)
 
     assert '<span class="tag differs">Different</span>' in html
     assert html.count('<div class="slip original">') == 1
-    assert ".payee mark, .differs { color: var(--on-mark); background: var(--mark); }" in css
+    assert ".payee mark, .differs { color: var(--paper-raised); background: var(--mark); }" in css
     original = re.search(r"\n\.original mark \{([^}]*)\}", css)
     assert original and "background: none;" in original[1]
     assert "text-decoration: underline var(--rule) var(--ink);" in original[1]
@@ -1222,7 +1222,7 @@ def test_each_tag_colour_has_its_own_words_colour() -> None:
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
     for tone, front, back in (
-        ("mark", "on-mark", "mark"),
+        ("mark", "paper-raised", "mark"),
         ("success", "success", "paper-sunk"),
         ("neutral", "ink-soft", "paper-sunk"),
     ):
@@ -1407,9 +1407,7 @@ def test_an_example_gives_its_card_through_the_real_checks(
 # Plan 11: the tab icon and the link preview a shared result carries.
 SITE = "https://amanah.example"
 HOME_TITLE = "Amanah: check a donation appeal before you give"
-PREVIEW_ALT = (
-    "Two copies of one appeal with the same picture. The address each one pays to is different."
-)
+PREVIEW_ALT = "Before you give, check the appeal. A well in the sand under a low sun."
 
 
 @pytest.fixture

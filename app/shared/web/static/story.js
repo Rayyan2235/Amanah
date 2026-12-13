@@ -127,11 +127,11 @@
 
   // The same moment of the story after its height changed, or the same place below it.
   function returnToPlace() {
-    const chapter = Math.round(at);
+    // The opening is the same height either way.
+    if (at < 1) return;
     if (at > 5) scrollBy({ top: story.getBoundingClientRect().bottom - below, behavior: "instant" });
-    else if (layout) scrollTo({ top: at >= 1 ? start() + (at - 1) * chapterLength() : scrollY, behavior: "instant" });
-    else if (chapter > 0) chapters[chapter - 1].scrollIntoView({ behavior: "instant" });
-    else scrollTo({ top: 0, behavior: "instant" });
+    else if (layout) scrollTo({ top: start() + (at - 1) * chapterLength(), behavior: "instant" });
+    else chapters[Math.round(at) - 1].scrollIntoView({ behavior: "instant" });
   }
 
   // In the still story: the chapter nearest the top of the window, 0 for the opening, 6 below it.
@@ -143,11 +143,13 @@
 
   addEventListener("scroll", drawSoon, { passive: true });
   new MutationObserver(settle).observe(root, { attributeFilter: ["data-motion", "data-story"] });
-  // motion.js has changed data-motion by now. Play starts the story from its beginning.
+  // motion.js has changed data-motion by now. Nothing moves on the opening, so Play goes to the
+  // stage. The switch just used is gone or out of sight, so focus moves to the other one.
   document.addEventListener("click", (event) => {
     if (!event.target.closest("[data-motion-switch]")) return;
     settle();
-    if (layout) scrollTo({ top: 0, behavior: "instant" });
+    if (layout) scrollTo({ top: start(), behavior: "instant" });
+    (layout ? stage : story).querySelector("[data-motion-switch]").focus({ preventScroll: true });
   });
 
   let width = innerWidth;
