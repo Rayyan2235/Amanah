@@ -10,7 +10,8 @@
     <img src="{{ story.photo }}" alt="">
     <p class="small">A village walks two hours each day to reach clean water. One well, a hand pump, a year of repairs. Please share.</p>
     <div class="slip-pays"><p class="small soft">Pays to</p><p class="fine payee">{{ story.original }}</p></div>
-  </div>{% endif %}
+  </div>
+  <div class="slip changed" style="--chars: {{ story.appeal|length }}"><p class="small soft">Pays to</p><p class="fine payee">{{ address(story.appeal_pieces) }}</p></div>{% endif %}
 </div>
 {% if story %}
 <div class="steps">

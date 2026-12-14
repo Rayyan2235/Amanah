@@ -617,7 +617,7 @@ def test_one_family_for_words_and_mono_for_addresses() -> None:
 
 def test_both_buttons_sit_inside_the_sheet(client: TestClient) -> None:
     html = client.get("/").text
-    sheet, end = html.index('<div class="sheet" data-drop'), html.index('class="small examples"')
+    sheet, end = html.index('<div class="sheet" data-drop'), html.index('class="examples"')
     upload = re.search(r'<input class="visually-hidden" type="file" name="images"[^>]*>', html)
 
     assert upload and sheet < html.index('class="file-button') < upload.start() < end
@@ -934,13 +934,18 @@ def test_a_long_address_may_break_after_a_slash(client: TestClient) -> None:
 
 def test_only_the_appeals_difference_carries_the_mark_colour(client: TestClient) -> None:
     """Plan 12.4: the appeal's changed characters sit on the mark; the original's are underlined.
-    T5.13: beside the label's tag, they are the only words in red."""
+    T5.13: beside the label's tag, they are the only words in red. T5.14: so is the copy example's
+    tile, the same red tile its answer shows."""
     html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
     assert '<strong class="label">Different</strong>' in html
     assert html.count('<div class="pays original">') == 1
-    assert re.findall(r"([^{}\n]+) \{[^}]*var\(--mark\)", css) == [".tag.mark", ".payee mark"]
+    assert re.findall(r"([^{}\n]+) \{[^}]*var\(--mark\)", css) == [
+        ".tile.red",
+        ".tag.mark",
+        ".payee mark",
+    ]
     # The padding is taken back, so both addresses keep their characters in the same columns.
     assert ".payee mark { margin-inline: -0.08em; padding-inline: 0.08em;" in css
     original = re.search(r"\n\.original mark \{([^}]*)\}", css)
@@ -975,7 +980,7 @@ def test_the_verdict_not_the_marks_decides_the_different_tag(
 
 
 def checking_block(html: str) -> str:
-    return html[html.index('<div id="checking"') : html.index('class="small examples"')]
+    return html[html.index('<div id="checking"') : html.index('class="examples"')]
 
 
 def test_the_checking_line_stays_inside_its_own_block() -> None:
@@ -1020,9 +1025,7 @@ def test_while_checking_the_composer_stays_where_it_is(client: TestClient) -> No
     html = client.get("/").text
 
     assert html.index("<textarea") < html.index('type="submit">Check') < html.index('id="checking"')
-    assert (
-        html.index('id="checking"') < html.index('class="small examples"') < html.index("</form>")
-    )
+    assert html.index('id="checking"') < html.index('class="examples"') < html.index("</form>")
 
 
 def test_the_card_comes_in_with_a_view_transition_that_reduced_motion_stops(
@@ -1050,7 +1053,7 @@ def test_each_how_it_works_row_starts_with_one_bold_fact_from_code(client: TestC
     html = client.get("/").text
     rows = how_rows(html)
 
-    assert '<ul class="facts body">' in html and "<ol" not in html
+    assert '<ul class="facts body-lg">' in html and "<ol" not in html
     facts = [re.match(r"<strong>(.*?)</strong>", row) for row in rows]
     assert [fact[1] if fact else None for fact in facts] == [
         f"{real} real fundraisers",
@@ -1081,21 +1084,37 @@ def test_the_examples_are_text_buttons_after_the_sheet_inside_the_form(client: T
     pressed; same names and values as before; touch targets in CSS."""
     html = client.get("/").text
     form = html[html.index("<form") : html.index("</form>")]
-    line = form[form.index('<p class="small examples">') :]
+    line = form[form.index('<div class="examples">') :]
     examples = re.findall(
-        r'<button class="example" type="submit" name="example" value="(\w+)">', line
+        r'<button class="example" type="submit" name="example" value="(\w+)">'
+        r'<svg class="tile ?(\w*)"',
+        line,
     )
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
-    assert examples == ["copy", "verified", "unknown"]
+    # Each carries the tile its own answer shows: the odd one, a whole wall, a missing one.
+    assert examples == [("copy", "red"), ("verified", ""), ("unknown", "hole")]
     assert " ".join(re.sub(r"<[^>]+>", "", line).split()) == (
-        "Or try an example: a copy, a verified appeal, an unknown appeal"
+        "Or try an example A copy A verified appeal An unknown appeal"
     )
     assert form.index('type="submit">Check') < form.index('class="example"')
-    assert re.search(r"\.example \{[^}]*min-height: var\(--target-min\)", css)
-    assert re.search(
-        r"@media \(pointer: coarse\) \{\s*\.example \{ min-height: var\(--touch\); \}", css
-    )
+    assert re.search(r"\.example \{[^}]*min-height: var\(--touch\)", css)
+
+
+def test_the_legend_shows_the_three_walls_an_answer_can_have(client: TestClient) -> None:
+    """T5.14: one odd tile, a whole wall and an empty place, each with its meaning in words."""
+    html = client.get("/").text
+    legend = html[html.index('<section class="legend">') : html.index('<section id="how"')]
+    rows = re.findall(r"<li>(.*?)</li>", legend)
+
+    assert [re.findall(r"wall-(\w+)\.webp", row) for row in rows] == [["red"], [], ["hole"]]
+    assert re.findall(r"<strong>(.*?)</strong>", legend) == [
+        "One red tile",
+        "A whole wall",
+        "An empty place",
+    ]
+    assert "That does not mean anything is wrong." in rows[2]
+    assert not BANNED.search(legend)
 
 
 @pytest.mark.parametrize("code", list(VerdictCode))

@@ -121,11 +121,13 @@ def test_the_third_step_names_both_addresses_with_the_difference_marked(home: st
     assert words(step).index("This appeal pays to") < words(step).index("The original pays to")
 
 
-def test_the_message_on_the_wall_pays_to_the_original_before_anything_changes(home: str) -> None:
+def test_the_wall_shows_the_message_then_only_the_line_that_changed(home: str) -> None:
     side = walk(home)[1]
 
     assert 'src="/registry-images/demo-water-well/0"' in side
-    assert [words(address) for address in addresses(side)] == [ORIGINAL]
+    assert [words(address) for address in addresses(side)] == [ORIGINAL, APPEAL]
+    message, changed = side.split('<div class="slip changed"')
+    assert "<mark>" not in message and "<mark>" in changed
 
 
 def test_the_addresses_come_from_the_copy_example_and_the_registry() -> None:

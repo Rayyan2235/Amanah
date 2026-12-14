@@ -3,3 +3,5 @@
    lies over its place in the wall, so only that tile changes. Nothing here is read aloud. #}
 {% macro wall(odd=None, lazy=False) %}<div class="wall"><img src="/static/wall.webp" width="1400" height="1960" alt=""{% if lazy %} loading="lazy"{% endif %}>{% if odd %}<img class="odd" src="/static/wall-{{ odd }}.webp" alt="">{% endif %}</div>{% endmacro %}
 {% macro pane(odd=None, lazy=False) %}<div class="pane" aria-hidden="true"><div class="wide"><img src="/static/wide.webp" width="2400" height="1100" alt=""{% if lazy %} loading="lazy"{% endif %}>{% if odd %}<img class="odd" src="/static/wide-{{ odd }}.webp" alt="">{% endif %}</div></div>{% endmacro %}
+{# One tile of the wall on its own, with the same three meanings. #}
+{% macro tile(odd=None) %}<svg class="tile{% if odd %} {{ odd }}{% endif %}" viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1.5 18 9.5 14 22.5H6L2 9.5Z"/></svg>{% endmacro %}

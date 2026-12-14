@@ -80,7 +80,7 @@ You need [uv](https://docs.astral.sh/uv/) and Python 3.12.
    uv run uvicorn app.main:app --port 8000 --no-access-log --loop asyncio:SelectorEventLoop
    ```
 
-6. Run the gate before calling a change done. The pre-commit hook and CI run the same command. It needs Node 20 or later, which runs the tests for the moving story:
+6. Run the gate before calling a change done. The pre-commit hook and CI run the same command. It is:
 
    ```
    uv run bash -c "ruff check --ignore-noqa . && ruff format --check . && lint-imports && pyright && pytest -q && python eval/run_eval.py"
