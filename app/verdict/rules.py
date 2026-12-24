@@ -48,6 +48,7 @@ class ReasonKey(StrEnum):
     NOT_FINISHED = "NOT_FINISHED"
     LOOKS_LIKE_ENTRY = "LOOKS_LIKE_ENTRY"
     IMAGE_TEXT_UNREAD = "IMAGE_TEXT_UNREAD"
+    PAYEE_UNREADABLE = "PAYEE_UNREADABLE"
     TWO_ENTRIES = "TWO_ENTRIES"
     NOTHING_ON_LIST = "NOTHING_ON_LIST"
     NOTHING_TO_CHECK = "NOTHING_TO_CHECK"
@@ -98,6 +99,7 @@ _LINK_NOT_OK = {
     LinkFinding.PAGE_MISSING,
     LinkFinding.SHORTENER,
 }
+_PAYEE_UNREAD = ("unreadable", "partial")
 _LINK_UNCHECKED = {LinkFinding.SHORTENER, LinkFinding.BAD_SCHEME, LinkFinding.BLOCKED_ADDRESS}
 _POSITIVE_CAP = 3
 _NO_MATCH_CAP = 2
@@ -165,6 +167,10 @@ class _Facts:
         if signal is None:
             return _Payee.UNKNOWN
         if signal.outcome is Outcome.NO_INPUT:
+            # Payment details that could not be read in full were never compared, so they
+            # cannot count as "no payment details" (a short link or a cut off wallet).
+            if signal.evidence.get("no_input_reason") in _PAYEE_UNREAD:
+                return _Payee.UNKNOWN
             return _Payee.NONE
         if signal.entry_id is None or signal.entry_id != self.entry_id:
             return _Payee.UNKNOWN
@@ -283,6 +289,8 @@ class _Facts:
             and payee.evidence.get("error") == "image_text_unread"
         ):
             second = Reason(key=ReasonKey.IMAGE_TEXT_UNREAD)
+        elif payee is not None and payee.evidence.get("no_input_reason") in _PAYEE_UNREAD:
+            second = Reason(key=ReasonKey.PAYEE_UNREADABLE)
         else:
             check = self.incomplete[0] if self.incomplete else CheckName.PAYEE
             second = _not_finished(check)

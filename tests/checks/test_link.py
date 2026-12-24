@@ -334,6 +334,25 @@ async def test_13_worst_link_wins_over_an_entry_page() -> None:
 
 
 @pytest.mark.anyio
+async def test_a_lookalike_after_the_fetched_links_still_counts() -> None:
+    http = StubHttp()
+    copies = [f"{GOFUNDME_ENTRY}?v={n}" for n in range(link.MAX_LINKS)]
+    signal = await run(*copies, "https://gofundme-help.test/f/example-appeal", http=http)
+    assert (signal.outcome, signal.entry_id) == (Outcome.NOT_MATCHED, None)
+    assert signal.evidence["finding"] == LinkFinding.LOOKALIKE_DOMAIN
+    assert signal.evidence["links_skipped"] == 1
+    assert len(http.calls) == link.MAX_LINKS
+
+
+@pytest.mark.anyio
+async def test_links_that_were_not_fetched_keep_the_entry_page_from_matching() -> None:
+    copies = [f"{GOFUNDME_ENTRY}?v={n}" for n in range(link.MAX_LINKS)]
+    signal = await run(*copies, "https://unknown-site.example/give")
+    assert (signal.outcome, signal.entry_id) == (Outcome.NOT_MATCHED, None)
+    assert signal.evidence["links_skipped"] == 1
+
+
+@pytest.mark.anyio
 async def test_14_other_suffix_of_an_entry_domain_is_not_fetched() -> None:
     http = StubHttp()
     signal = await run("https://example.net/pay/copy-seven", http=http)

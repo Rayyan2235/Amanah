@@ -137,6 +137,12 @@ def test_2_a_wrong_or_missing_signature_is_refused(jobs: Jobs, signature: str) -
     assert jobs.saved == {}
 
 
+def test_a_body_that_is_not_utf_8_is_refused_like_a_bad_signature(jobs: Jobs) -> None:
+    headers = {"content-type": "application/x-www-form-urlencoded", "x-twilio-signature": "x"}
+    response = TestClient(app).post("/whatsapp", content=b"Body=\xff\xfe", headers=headers)
+    assert (response.status_code, response.text) == (403, "")
+
+
 def test_3_the_configured_url_is_checked_not_the_request_url(jobs: Jobs) -> None:
     fields = form(APPEAL)
     assert post(fields, signature=twilio_signature(URL, fields)).status_code == 200

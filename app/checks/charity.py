@@ -147,7 +147,11 @@ def _compare(
     links = payment_links(extracted)
     link_domains = [host_parts(urlsplit(_absolute(link)).hostname or "").domain for link in links]
     site_domain = host_parts(urlsplit(website).hostname or "").domain if website else None
-    other_payee = any(payee.kind not in _LINK_PAYEES for payee in extracted.payees)
+    # A PayPal email is a link payee with no link, so it never reaches link_domains: it counts
+    # as another payee, or a stranger's PayPal next to the charity's own site would match.
+    other_payee = any(
+        payee.kind not in _LINK_PAYEES or payee.raw not in links for payee in extracted.payees
+    )
     site_matched = bool(
         site_domain
         and link_domains

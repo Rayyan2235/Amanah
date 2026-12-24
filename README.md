@@ -38,8 +38,8 @@ Amanah helps people check a donation appeal before they give. Appeals are shared
 
 ## Try it
 
-* **On the web:** [LIVE_LINK]. Paste a message, a link or a screenshot. To see each kind of result, use the three examples on the home page: "a copy", "a verified appeal" and "an unknown appeal". They use the made up demo fundraisers.
-* **On WhatsApp:** [HOW_TO_JOIN_SANDBOX]. Send the appeal as a message or a screenshot, and the result comes back as a reply. If you cannot join, use the web page.
+* **On the web:** https://amanah-henna.vercel.app. Paste a message, a link or a screenshot. To see each kind of result, use the three examples on the home page: "a copy", "a verified appeal" and "an unknown appeal". They use the made up demo fundraisers.
+* **On WhatsApp:** the live site has no Twilio number yet, so WhatsApp is off there. Once a Twilio sandbox points at `/whatsapp`, send the appeal as a message or a screenshot, and the result comes back as a reply. Until then, use the web page: it runs the same checks.
 * **Counts:** `/stats` shows how many appeals have been checked and how they came out. It shows counts only.
 
 ## Run it locally

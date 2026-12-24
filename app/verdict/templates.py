@@ -111,7 +111,9 @@ REASON_TEXT = {
         "{charity} is on the {register}, but the payment details here are not on the website"
         " the register lists for it."
     ),
-    ReasonKey.CHARITY_NOT_FOUND: "We could not find {charity} on the charity registers we check.",
+    ReasonKey.CHARITY_NOT_FOUND: (
+        "We could not find charity number {number} on the charity registers we check."
+    ),
     ReasonKey.NOT_FINISHED: "We could not finish the {check_words}.",
     ReasonKey.LOOKS_LIKE_ENTRY: (
         "It looks like {name}, a fundraiser on our verified list, but not every check finished,"
@@ -119,6 +121,9 @@ REASON_TEXT = {
     ),
     ReasonKey.IMAGE_TEXT_UNREAD: (
         "We could not read the text in the screenshot, so we could not check the payment details."
+    ),
+    ReasonKey.PAYEE_UNREADABLE: (
+        "We could not read all the payment details, so we could not compare them."
     ),
     ReasonKey.TWO_ENTRIES: (
         "Parts of this appeal match two different verified fundraisers,"

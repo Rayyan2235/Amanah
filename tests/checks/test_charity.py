@@ -141,6 +141,17 @@ async def test_8_a_bank_account_keeps_a_real_charity_from_matching() -> None:
     assert (signal.evidence["registered"], signal.evidence["site_matched"]) == (True, False)
 
 
+async def test_8b_a_paypal_email_keeps_a_real_charity_from_matching() -> None:
+    text = (
+        f"Registered charity number {PENNY_APPEAL.number}. Give at {PENNY_APPEAL.website}"
+        " PayPal to example.copier@example.com"
+    )
+    signal = await check(text)
+
+    assert signal.outcome is Outcome.NOT_MATCHED
+    assert (signal.evidence["registered"], signal.evidence["site_matched"]) == (True, False)
+
+
 async def test_9_no_link_or_payee_is_registered_but_not_matched() -> None:
     signal = await check(f"Muslim Aid water appeal. Registered charity no. {MUSLIM_AID.number}")
 

@@ -134,8 +134,11 @@ def start_server(command: Callable[[Path, int], list[str]], ready_timeout_s: flo
     folder = run_dir(run_id)
     folder.mkdir(parents=True, exist_ok=True)
     port = free_port()
-    log = (folder / "server.log").open("w", encoding="utf-8")
-    server = subprocess.Popen(command(folder, port), cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+    # The server keeps its own copy of the log handle, so this one closes once it has started.
+    with (folder / "server.log").open("w", encoding="utf-8") as log:
+        server = subprocess.Popen(
+            command(folder, port), cwd=ROOT, stdout=log, stderr=subprocess.STDOUT
+        )
     (folder / "server.json").write_text(json.dumps({"pid": server.pid, "port": port}), "utf-8")
     deadline = time.monotonic() + ready_timeout_s
     while time.monotonic() < deadline:

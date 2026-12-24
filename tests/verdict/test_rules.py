@@ -43,6 +43,8 @@ EXPECTED: dict[int, tuple[VerdictCode, str | None, GiveTarget, list[str]]] = {
     25: (NO_MATCH, None, CAUSE, ["CHARITY_NOT_FOUND", "NOTHING_ON_LIST"]),
     26: (NO_MATCH, "e1", ORIGINAL, ["LOOKS_LIKE_ENTRY", "NOT_FINISHED:payee"]),
     27: (NO_MATCH, "e1", ORIGINAL, ["LOOKS_LIKE_ENTRY", "IMAGE_TEXT_UNREAD"]),
+    28: (NO_MATCH, "e1", ORIGINAL, ["LOOKS_LIKE_ENTRY", "PAYEE_UNREADABLE"]),
+    29: (NO_MATCH, "e1", ORIGINAL, ["LOOKS_LIKE_ENTRY", "PAYEE_UNREADABLE"]),
 }
 
 
