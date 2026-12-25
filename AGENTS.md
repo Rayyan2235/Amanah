@@ -12,6 +12,22 @@ The gate needs the pinned CLIP model in `models/clip/`, which git ignores. A new
 
 Never weaken a rule. A disabled lint rule, a skipped test, a `# type: ignore` or a loosened threshold means the task is not done. The gate enforces this: `# noqa` is ignored, `# type: ignore` is ignored, and a skipped or xfail test fails.
 
+## Rules and what enforces them
+
+When a correction could happen again, add the check that enforces it and a row here.
+
+| Rule | Enforced by |
+|---|---|
+| Never weaken a rule | The gate ignores `# noqa` and `# type: ignore`; `tests/conftest.py` fails skipped and xfail tests |
+| Use the approved wrapper for HTTP, the database, the LLM, Twilio and settings | Ruff TID251 in `pyproject.toml`, whose message names the wrapper |
+| Higher layers import lower ones, never the other way | import-linter contracts in `.importlinter` |
+| Lint every edit at once | `.claude/hooks/lint_changed.py`, run after each edit by `.claude/settings.json` |
+| Never say scam, fraud or fake | `tests/verdict/test_banned_words.py` |
+| Made up domains and emails are reserved ones | `tests/test_example_handles.py` |
+| Tests open only a database on this machine | `tests/test_local_database_only.py` |
+| A crash behind the safe result is a wrong answer | `eval/run_eval.py` labels it `crashed` and fails |
+| No table the app never reads | `tests/shared/test_schema_tables_used.py` |
+
 ## Skills
 
 Follow `.claude/skills/ai-slop-prevention` on every change. `.claude/skills/create-verification-skill` builds `verify-amanah` (task T3.4).
