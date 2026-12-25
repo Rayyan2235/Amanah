@@ -54,8 +54,12 @@ COLUMN_LABELS = {
 
 @dataclass(frozen=True)
 class Got:
+    """crashed: a check or the wording raised, and the pipeline answered with its safe result.
+    That answer has the right code for a donor, so the eval must count it as wrong itself."""
+
     code: VerdictCode
     entry_id: str | None
+    crashed: bool = False
 
 
 Runner = Callable[[EvalCase, tuple[str, ...]], Awaitable[Got]]
@@ -139,7 +143,8 @@ def pipeline_runner() -> tuple[Runner, frozenset[Need]]:
             text=case.text, image_paths=image_paths, channel=pipeline.Channel.EVAL
         )
         result = await pipeline.check_appeal(appeal, replace(deps, extract_llm=extract_llm))
-        return Got(result.code, result.entry.id if result.entry else None)
+        crashed = any(signal.evidence.get("error") == "exception" for signal in result.signals)
+        return Got(result.code, result.entry.id if result.entry else None, crashed)
 
     return run, unbuilt_needs(deps)
 
@@ -202,6 +207,8 @@ def report(outcomes: list[Outcome], unbuilt: frozenset[Need] = frozenset()) -> i
             label = "wrong VERIFIED"
         elif outcome.wrong_copy:
             label = "wrong COPY"
+        elif outcome.got.crashed:
+            label = "crashed"
         elif unbuilt.intersection(outcome.case.needs):
             label = "pending"
             waiting.update(unbuilt.intersection(outcome.case.needs))
@@ -212,6 +219,7 @@ def report(outcomes: list[Outcome], unbuilt: frozenset[Need] = frozenset()) -> i
         gate_failures += label != "pending"
         pending += label == "pending"
         got = f"{outcome.got.code} {outcome.got.entry_id}"
+        got += " from the safe result after a crash" if outcome.got.crashed else ""
         expected = f"{outcome.case.expected_code} {outcome.case.expected_entry_id}"
         needs = f" (needs {', '.join(outcome.case.needs)})" if outcome.case.needs else ""
         out.write(f"{label}: {outcome.case.id}: expected {expected}, got {got}{needs}\n")

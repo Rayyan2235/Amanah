@@ -653,5 +653,17 @@
     "expected_code": "NO_MATCH",
     "expected_entry_id": null,
     "note": "Story check negative (planner A section 6 step 4): same cause, city and fundraising language as sample-winter-blankets, a different family, written from scratch. Story should be NOT_MATCHED. Gate only, never used for tuning (E46)."
+  },
+  {
+    "id": "unknown-11",
+    "bucket": "unknown",
+    "text": "Winter appeal for families in need. Registered charity number 9999999. Please give generously.",
+    "expected_payees": [],
+    "needs": [
+      "charity_check"
+    ],
+    "expected_code": "NO_MATCH",
+    "expected_entry_id": null,
+    "note": "A charity number that is not on the register, so the not found wording runs end to end."
   }
 ]

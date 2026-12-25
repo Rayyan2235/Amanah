@@ -47,7 +47,7 @@ def runner_that_changes(target: EvalCase, got: run_eval.Got) -> run_eval.Runner:
 
 
 async def fake_check_appeal(appeal: object, deps: object) -> SimpleNamespace:
-    return SimpleNamespace(code=VerdictCode.NO_MATCH, entry=None)
+    return SimpleNamespace(code=VerdictCode.NO_MATCH, entry=None, signals=())
 
 
 def test_eval_reports_pending_and_passes_while_the_entry_point_is_missing(
@@ -92,6 +92,16 @@ def test_a_verified_result_on_an_unknown_appeal_fails_the_eval(
 
     assert run_eval.main(runner_that_changes(unknown, wrong)) == 1
     assert f"wrong VERIFIED: {unknown.id}" in capsys.readouterr().out
+
+
+def test_the_right_code_from_the_safe_result_after_a_crash_fails_the_eval(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    unknown = first_case(Bucket.UNKNOWN)
+    crashed = run_eval.Got(code=unknown.expected_code, entry_id=None, crashed=True)
+
+    assert run_eval.main(runner_that_changes(unknown, crashed)) == 1
+    assert f"crashed: {unknown.id}" in capsys.readouterr().out
 
 
 def test_a_verified_result_for_the_wrong_entry_fails_the_eval() -> None:
@@ -159,7 +169,7 @@ def test_report_names_what_a_missed_case_needs(capsys: pytest.CaptureFixture[str
     out = capsys.readouterr().out
     assert f"missed copy: {needy.id}" in out
     assert "needs clip_or_image_variant" in out
-    assert "needs charity_check: 4 of 4 right" in out
+    assert "needs charity_check: 5 of 5 right" in out
 
 
 def test_recorded_http_answers_unrecorded_addresses_with_200_at_themselves() -> None:
@@ -285,6 +295,7 @@ CHARITY_PAGES = [
     ("1154288", "5038915", "HUMAN APPEAL", "http://www.humanappeal.org.uk"),
     ("1128341", "4040078", "PENNY APPEAL", "http://www.pennyappeal.org"),
 ]
+NOT_REGISTERED = "9999999"
 
 
 @pytest.mark.parametrize(("number", "organisation", "name", "website"), CHARITY_PAGES)
@@ -306,8 +317,17 @@ def test_the_recorded_register_pages_answer_each_charity_case(
     assert "trustee" not in (search + contact).lower()
 
 
+def test_the_recorded_register_has_no_row_for_a_number_it_does_not_hold() -> None:
+    search = run_eval.recorded_http_answer(
+        f"{REGISTER}/results/page/1/delta/20/keywords/{NOT_REGISTERED}"
+    ).body()
+
+    assert search is not None
+    assert f'colspan="1">{NOT_REGISTERED}</td>' not in search
+
+
 def test_every_charity_case_number_has_a_recorded_register_page() -> None:
-    numbers = {number for number, *_ in CHARITY_PAGES}
+    numbers = {number for number, *_ in CHARITY_PAGES} | {NOT_REGISTERED}
     charity_cases = [case for case in load_cases() if Need.CHARITY_CHECK in case.needs]
 
     assert charity_cases
