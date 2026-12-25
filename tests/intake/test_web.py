@@ -252,6 +252,15 @@ def test_7_a_text_file_named_like_a_photo_is_refused(client: TestClient) -> None
     assert "We can read JPG, PNG or WebP screenshots." in response.text
 
 
+def test_a_cut_off_image_is_refused_not_a_server_error(client: TestClient) -> None:
+    use(card(VerdictCode.NO_MATCH))
+    whole = png((400, 300))
+    response = client.post("/check", files={"images": ("cut.png", whole[:200], "image/png")})
+
+    assert response.status_code == 415
+    assert "We can read JPG, PNG or WebP screenshots." in response.text
+
+
 def test_more_than_three_screenshots_are_refused(client: TestClient) -> None:
     use(card(VerdictCode.NO_MATCH))
     files = [("images", (f"{i}.png", png(), "image/png")) for i in range(4)]
@@ -444,6 +453,7 @@ def test_a_saved_row_renders_the_card_it_was_saved_from() -> None:
     shown = card(VerdictCode.VERIFIED_MATCH, entry=DEMO)
     again = saved_card(PUBLIC, saved_row(shown, "original_page"), load_registry())
 
+    assert again is not None
     assert again.wording == shown.wording and again.give_url == GIVE_URL
 
 
@@ -451,8 +461,16 @@ def test_a_row_saved_before_give_kind_gets_the_general_give_label() -> None:
     shown = card(VerdictCode.VERIFIED_MATCH, entry=DEMO)
     again = saved_card(PUBLIC, saved_row(shown, None), load_registry())
 
+    assert again is not None
     assert again.wording.headline == shown.wording.headline
     assert again.wording.give_subline == GENERAL_FALLBACK.detail
+
+
+def test_a_saved_row_whose_fundraiser_left_the_list_is_not_found() -> None:
+    shown = card(VerdictCode.VERIFIED_MATCH, entry=DEMO)
+    row = saved_row(shown, "original_page") | {"matched_entry_id": "no-longer-listed"}
+
+    assert saved_card(PUBLIC, row, load_registry()) is None
 
 
 def test_the_different_tag_needs_a_payee(client: TestClient) -> None:

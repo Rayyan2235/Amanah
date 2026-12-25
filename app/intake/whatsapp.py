@@ -71,7 +71,9 @@ async def whatsapp(
     if not (token and salt and sid and database and settings.public_base_url):
         return PlainTextResponse(WHATSAPP_REPLIES["off"], status_code=503)
 
-    form = dict(parse_qsl((await request.body()).decode(), keep_blank_values=True))
+    # Bytes that are not UTF-8 are kept as replacement characters, so the signature fails.
+    body_text = (await request.body()).decode(errors="replace")
+    form = dict(parse_qsl(body_text, keep_blank_values=True))
     url = settings.public_base_url.rstrip("/") + "/whatsapp"
     if request.url.query:
         url += "?" + request.url.query

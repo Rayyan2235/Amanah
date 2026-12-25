@@ -154,8 +154,9 @@ SPOT_CHECKS = {
         "Example Relief Trust is on the Charity Commission register for England and Wales,"
         " but the payment details here are not on the website the register lists for it."
     ),
-    25: "We could not find Example Aid on the charity registers we check.",
+    25: "We could not find charity number 7654321 on the charity registers we check.",
     27: "We could not read the text in the screenshot, so we could not check the payment details.",
+    28: "We could not read all the payment details, so we could not compare them.",
 }
 
 

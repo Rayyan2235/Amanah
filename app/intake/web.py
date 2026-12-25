@@ -143,21 +143,26 @@ class LivePipeline:
         return None if row is None else saved_card(public_id, row, self.live.current.registry)
 
 
-def saved_card(public_id: str, row: Mapping[str, Any], registry: Registry) -> Card:
-    """Re-render a check_result row. Rows saved before give_kind existed get the general label."""
+def saved_card(public_id: str, row: Mapping[str, Any], registry: Registry) -> Card | None:
+    """Re-render a check_result row. Rows saved before give_kind existed get the general label.
+    A row whose fundraiser has left the list cannot be worded again, so it is not found."""
     signals = tuple(Signal.model_validate(item) for item in row["signals"])
     entry = registry.get(row["matched_entry_id"] or "")
     if row["give_kind"] is None:
         kind, detail = GiveKind(GENERAL_FALLBACK.kind), GENERAL_FALLBACK.detail
     else:
         kind, detail = GiveKind(row["give_kind"]), row["give_detail"] or ""
-    wording = render(
-        decide(signals),
-        entry=entry,
-        give_kind=kind,
-        give_detail=detail,
-        checked_on=row["created_at"].astimezone(UTC).date(),
-    )
+    try:
+        wording = render(
+            decide(signals),
+            entry=entry,
+            give_kind=kind,
+            give_detail=detail,
+            checked_on=row["created_at"].astimezone(UTC).date(),
+        )
+    except ValueError as error:
+        _LOG.warning("saved result not worded again: %s", error)
+        return None
     return Card(public_id, wording, signals, entry, "", str(row["give_url"]))
 
 
@@ -284,6 +289,8 @@ async def _read(upload: UploadFile) -> bytes:
     try:
         with Image.open(io.BytesIO(data)) as img:
             known = img.format in FORMATS
+            # Opening reads only the header; a cut off file fails here, not in the thumbnail.
+            img.load()
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError):
         known = False
     if not known:

@@ -1,5 +1,6 @@
 import pytest
 
+from app.checks import payee
 from app.checks.payee import check_payee
 from app.checks.signals import CheckName, Outcome, Signal
 from app.extract.regex import extract_regex
@@ -146,6 +147,13 @@ def test_bank_account_is_masked_everywhere_a_donor_sees_it() -> None:
 )
 def test_display(payee: tuple[PayeeKind, str], display: str) -> None:
     assert check([payee], [GOFUNDME]).evidence["appeal_payee_display"] == display
+
+
+def test_a_long_payee_is_shortened_so_the_whatsapp_reply_fits() -> None:
+    long_link = "https://www.gofundme.com/f/" + "example-copy-" * 100
+    shown = check([(CU, long_link)], [GOFUNDME]).evidence["appeal_payee_display"]
+    assert shown == "gofundme.com/f/" + ("example-copy-" * 100)[: payee.MAX_DISPLAY - 18] + "..."
+    assert len(str(shown)) == payee.MAX_DISPLAY
 
 
 def test_matched_has_no_display() -> None:

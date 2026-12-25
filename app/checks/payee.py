@@ -11,6 +11,8 @@ from app.extract.normalize import NormalizedPayee, normalize_payee
 from app.extract.schema import Extracted, Payee, PayeeKind
 from app.registry.models import RegistryEntry
 
+MAX_DISPLAY = 80
+
 _BANK_PREFIXES = ("iban", "ukacct", "bank")
 # A long number that starts with + is a phone, which the appeal already showed the donor.
 _LONG_NUMBER = re.compile(r"(?<![+\d])(?<!\d[ -])\d(?:[ -]?\d){11,}")
@@ -31,7 +33,7 @@ def check_payee(extracted: Extracted, entry: RegistryEntry | None) -> Signal:
     entry_norms = [norm for norm in map(normalize_payee, entry.payees) if norm.comparable]
     entry_keys = {norm.key for norm in entry_norms}
     different = [(payee, norm) for payee, norm in readable if norm.key not in entry_keys]
-    display = _display(*different[0]) if different else None
+    display = _shorten(_display(*different[0])) if different else None
     evidence: dict[str, EvidenceValue] = {
         "appeal_keys": _join(_shown_key(norm, payee.kind) for payee, norm in readable),
         "entry_keys": _join(sorted(_shown_key(norm) for norm in entry_norms)),
@@ -100,6 +102,12 @@ def _display(payee: Payee, norm: NormalizedPayee) -> str:
     if norm.kind is PayeeKind.CAMPAIGN_URL or prefix in ("url", "paypal-button", "paypal-pool"):
         return _readable_url(payee.raw)
     return payee.raw
+
+
+def _shorten(text: str) -> str:
+    """A long link would push the WhatsApp reply past Twilio's 1,600 characters, so no reply
+    would arrive at all. The start of the address is what a donor compares."""
+    return text if len(text) <= MAX_DISPLAY else text[: MAX_DISPLAY - 3] + "..."
 
 
 def _readable_url(raw: str) -> str:

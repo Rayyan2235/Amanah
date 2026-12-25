@@ -118,9 +118,17 @@ CASES: dict[int, list[Signal]] = {
         sig(CH, NM, evidence=CHARITY_FOUND | {"website": "examplerelief.example"}),
         sig(LI, NM, finding=UNKNOWN),
     ),
-    25: signals(sig(CH, NM, charity_name="Example Aid", registered=False), sig(ST, NM)),
+    # The real check sets no charity_name when the number is not on the register.
+    25: signals(sig(CH, NM, number="7654321", registered=False), sig(ST, NM)),
     26: signals(sig(IM, M, "e1", 0.95), sig(PA, M, "e2")),
     27: signals(sig(IM, M, "e1", 0.95), sig(PA, TO, error="image_text_unread")),
+    # A payee that could not be read (a short link, a cut off wallet) is not "no payee".
+    28: signals(sig(IM, M, "e1", 0.95), sig(PA, NI, "e1", no_input_reason="unreadable")),
+    29: signals(
+        sig(IM, M, "e1", 0.95),
+        sig(PA, NI, "e1", no_input_reason="partial"),
+        sig(LI, M, "e1", finding=LinkFinding.ENTRY_PAGE),
+    ),
 }
 
 CAMPAIGN = "Example winter appeal"

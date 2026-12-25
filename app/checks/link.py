@@ -100,15 +100,16 @@ async def check_link(
 
     known = known_domains(entries)
     entry_pages = {normalize_payee(str(entry.official_url)).key: entry.id for entry in entries}
-    checked = links[:MAX_LINKS]
-    results = await asyncio.gather(*(_check_one(url, known, entry_pages, http) for url in checked))
+    checked, skipped = links[:MAX_LINKS], links[MAX_LINKS:]
+    fetched = await asyncio.gather(*(_check_one(url, known, entry_pages, http) for url in checked))
+    # Links past the limit are not fetched, but their domains are still read, so a lookalike
+    # cannot hide behind five good links, and an unopened link keeps the appeal from matching.
+    results = [*fetched, *(_LinkResult(classify_domain(url, known)) for url in skipped)]
     order = list(LinkFinding)
     worst = min(results, key=lambda result: order.index(result.where.finding))
     entry_hits = [result for result in results if result.entry_id is not None]
-    matched = bool(entry_hits) and worst.where.finding in (
-        LinkFinding.KNOWN,
-        LinkFinding.ENTRY_PAGE,
-    )
+    good = worst.where.finding in (LinkFinding.KNOWN, LinkFinding.ENTRY_PAGE)
+    matched = bool(entry_hits) and not skipped and good
     chosen = entry_hits[0] if matched else worst
     where = chosen.where
     evidence: dict[str, EvidenceValue] = {
@@ -116,7 +117,7 @@ async def check_link(
         "worst_domain": where.domain,
         "links_checked": len(checked),
         "links_skipped": len(links) - len(checked),
-        "domains": ", ".join(dict.fromkeys(filter(None, (_domain(url, known) for url in checked)))),
+        "domains": ", ".join(dict.fromkeys(filter(None, (_domain(url, known) for url in links)))),
         "lookalike_of": where.lookalike_of,
         "lookalike_rule": where.rule,
         "final_url": chosen.final_url,
