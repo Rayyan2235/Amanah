@@ -1,40 +1,11 @@
 -- Run at start up by app.shared.db.create_schema. Every statement is safe to run again.
 
-create table if not exists registry_entry (
-    id text primary key,
-    name text not null,
-    cause text not null,
-    story_text text not null,
-    official_url text not null,
-    payees text[] not null,
-    verified_by text not null,
-    verified_source_url text not null,
-    sample boolean not null default false,
-    added_at timestamptz not null default now()
-);
-
-create table if not exists registry_image (
-    id bigint generated always as identity primary key,
-    entry_id text not null references registry_entry (id) on delete cascade,
-    source_url text,
-    path text,
-    phashes jsonb not null default '{}',
-    clip_vec real[]
-);
-
 create table if not exists appeal (
     id bigint generated always as identity primary key,
     channel text not null check (channel in ('web', 'whatsapp', 'eval')),
     sender_hash text,
     example boolean not null default false,
     created_at timestamptz not null default now()
-);
-
-create table if not exists appeal_image (
-    id bigint generated always as identity primary key,
-    appeal_id bigint not null references appeal (id) on delete cascade,
-    phash text not null,
-    clip_vec real[]
 );
 
 create table if not exists check_result (

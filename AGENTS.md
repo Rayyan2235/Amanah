@@ -24,7 +24,7 @@ Every feature codes against these. Change one only with the orchestrator's OK, i
 
 * `app/extract/schema.py`: `Extracted`, `Payee`
 * `app/checks/signals.py`: `Signal`, `Outcome`, `CheckName`
-* `app/registry/models.py`: `RegistryEntry` (also the JSON seed format)
+* `app/registry/models.py`: `RegistryEntry` (also the format of `data/*.json`)
 * `app/verdict/codes.py`: `VerdictCode`
 
 ## Branches
@@ -44,7 +44,7 @@ app/
   checks/        image.py, story.py, payee.py, link.py, charity.py, signals.py
   verdict/       codes.py, rules.py, templates.py
   give/          router.py
-  registry/      models.py, seed.py, vetter.py, data/*.json
+  registry/      models.py, loader.py, vetter.py, data/*.json
   jobs/          worker.py
   stats/         routes.py
   shared/        config.py, db.py, http.py, logging.py, web/ (base.html, static)
