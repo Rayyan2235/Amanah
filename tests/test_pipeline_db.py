@@ -41,7 +41,7 @@ async def test_save_writes_one_appeal_and_one_result() -> None:
 
 
 async def test_each_result_gets_its_own_random_public_id() -> None:
-    """E58: links carry 16 url-safe characters, never the next number in a sequence."""
+    """Links carry 16 url-safe characters, never the next number in a sequence."""
     deps = make_deps(image=gives(sig(IM, M, "e1")), payee=payee_gives(sig(PA, M, "e1")))
     result = await run(deps)
     async with await connect() as conn:

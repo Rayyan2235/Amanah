@@ -1,4 +1,4 @@
-"""Plan section 6.7 tests 9 to 15: the WhatsApp worker against a fake Twilio and a fake store."""
+"""The WhatsApp worker against a fake Twilio and a fake store."""
 
 import asyncio
 import io
@@ -268,7 +268,7 @@ def private_values(twilio: FakeTwilio) -> list[str]:
 async def test_13_no_log_line_holds_the_number_the_text_a_media_url_or_the_reply(
     caplog: pytest.LogCaptureFixture, scenario: str
 ) -> None:
-    """E52: every path through the worker, the card and each failure, logs no private value."""
+    """Every path through the worker, the card and each failure, logs no private value."""
     twilio = FakeTwilio(**SCENARIOS[scenario])
     jobs, check = FakeJobs(queued=[job()]), FakePipeline()
     caplog.set_level(logging.DEBUG)

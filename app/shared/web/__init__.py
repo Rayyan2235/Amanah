@@ -1,4 +1,4 @@
-"""The page shell every page extends (E54): base.html and the static files it loads."""
+"""The page shell every page extends: base.html and the static files it loads."""
 
 import re
 from pathlib import Path
@@ -13,7 +13,7 @@ TEMPLATES_DIR = HERE / "templates"
 
 
 def _paper() -> str:
-    """The tab colour (plan 12.4): the page's paper, read from tokens.css, its one source."""
+    """The tab colour: the page's paper, read from tokens.css, its one source."""
     found = re.search(r"--paper: (#[0-9a-f]{6});", (STATIC_DIR / "tokens.css").read_text("utf-8"))
     if found is None:
         raise RuntimeError("tokens.css defines no --paper colour")

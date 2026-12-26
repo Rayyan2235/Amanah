@@ -1,4 +1,4 @@
-"""Planner A section 8: the vetter queue's parts that need no database."""
+"""The vetter queue's parts that need no database."""
 
 import logging
 

@@ -1,4 +1,4 @@
-"""Plan section 7.7 tests 3, 4, 5, 10 and 11: the /stats page, with a fake counts query."""
+"""The /stats page, with a fake counts query."""
 
 import re
 from dataclasses import dataclass
@@ -107,7 +107,7 @@ def test_3_at_zero_the_empty_state_replaces_the_statement_and_datasheet(
 def test_the_wall_has_an_empty_place_while_there_are_no_counts_and_is_never_red(
     monkeypatch: pytest.MonkeyPatch, state: str, hole: int
 ) -> None:
-    """T5.13: nothing is wrong with an empty page, so it holds no red tile."""
+    """Nothing is wrong with an empty page, so it holds no red tile."""
     html = page(monkeypatch, STATES[state])
 
     assert len(re.findall(r'src="/static/w\w+-hole\.webp"', html)) == hole
@@ -126,7 +126,7 @@ def test_4_a_thousands_comma_and_none_so_far(monkeypatch: pytest.MonkeyPatch) ->
 def test_the_statement_is_the_total_with_its_meaning_smaller_under_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """T5.10: the number is the largest thing on the page, and its meaning stands under it."""
+    """The number is the largest thing on the page, and its meaning stands under it."""
     html = page(monkeypatch, counts(1204, 17))
 
     assert re.search(
@@ -179,7 +179,7 @@ def test_the_statement_and_the_way_back_come_first_then_the_counts_and_their_not
 
 
 def test_the_counts_are_plain_rows_with_a_hairline_between_them() -> None:
-    """Plan 12.9: no heavy rule and no dots."""
+    """No heavy rule and no dots."""
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
     rows = [line for line in css.splitlines() if ".counts" in line]
 
@@ -210,7 +210,7 @@ def test_counts_unavailable_still_answers_with_a_way_back(monkeypatch: pytest.Mo
 
 
 def test_the_page_reads_one_cache_shared_by_every_request(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Plan 7.5: one StatsCache for the process, so a busy page still runs one query a minute."""
+    """One StatsCache for the process, so a busy page still runs one query a minute."""
     client, query = serve(monkeypatch, counts(3))
 
     client.get("/stats")
@@ -258,7 +258,7 @@ def test_11_only_the_apps_own_assets_no_script_and_cached_a_minute(
 
 
 def test_the_stats_page_previews_with_the_share_picture(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Plan 11: every page carries the share picture at the public address."""
+    """Every page carries the share picture at the public address."""
     monkeypatch.setenv("PUBLIC_BASE_URL", "https://amanah.example/")
     get_settings.cache_clear()
     try:
@@ -281,7 +281,7 @@ STATS_DESCRIPTION = (
 def test_the_stats_preview_is_fixed_words_never_the_live_counts(
     monkeypatch: pytest.MonkeyPatch, state: str
 ) -> None:
-    """Plan 11.3: WhatsApp keeps a preview for days, so a count in it would go stale."""
+    """WhatsApp keeps a preview for days, so a count in it would go stale."""
     client, _ = serve(monkeypatch, STATES[state])
     head = client.get("/stats").text.split("</head>")[0]
 

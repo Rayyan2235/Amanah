@@ -1,4 +1,4 @@
-"""The Replit start commands keep --no-access-log (plan section 8.6), so they cannot drift."""
+"""The Replit start commands keep --no-access-log, so they cannot drift."""
 
 import tomllib
 from pathlib import Path

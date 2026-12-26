@@ -1,6 +1,6 @@
 # Check an appeal
 
-A donor pastes an appeal's text (and optionally its photos) and gets one result: verified match, copy with different payment details, registered charity, or no match found. The page (T3.2) runs the real pipeline (T3.1) through `LivePipeline` in `app/intake/web.py`. Without a database the card still shows, and the give button links straight to the give link.
+A donor pastes an appeal's text (and optionally its photos) and gets one result: verified match, copy with different payment details, registered charity, or no match found. The page runs the real pipeline through `LivePipeline` in `app/intake/web.py`. Without a database the card still shows, and the give button links straight to the give link.
 
 ## Sub-features
 

@@ -1,4 +1,4 @@
-"""E51: no test may open a database that is not on this machine. Nothing here connects."""
+"""No test may open a database that is not on this machine. Nothing here connects."""
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -17,7 +17,7 @@ pytestmark = pytest.mark.anyio
 
 
 async def test_the_app_connect_refuses_a_neon_host() -> None:
-    with pytest.raises(pytest.fail.Exception, match="E51"):
+    with pytest.raises(pytest.fail.Exception, match="only open a database on this machine"):
         await connect(Settings(database_url=SecretStr(NEON)))
 
 
@@ -38,7 +38,7 @@ async def test_the_app_connect_refuses_a_neon_host() -> None:
 def test_any_host_that_is_not_local_is_refused(
     local_database_only: Callable[..., None], conninfo: str, params: dict[str, str]
 ) -> None:
-    with pytest.raises(pytest.fail.Exception, match="E51"):
+    with pytest.raises(pytest.fail.Exception, match="only open a database on this machine"):
         local_database_only(conninfo, **params)
 
 
@@ -93,7 +93,7 @@ async def test_a_live_connection_that_reached_a_remote_host_is_refused_and_close
     guarded_connect: Guard, host: str, hostaddr: str
 ) -> None:
     fake = reached(host, hostaddr)
-    with pytest.raises(pytest.fail.Exception, match="E51"):
+    with pytest.raises(pytest.fail.Exception, match="only open a database on this machine"):
         await guarded_connect(opens(fake))("postgresql://localhost/x")
     assert fake.closed
 

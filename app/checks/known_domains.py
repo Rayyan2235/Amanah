@@ -1,7 +1,4 @@
-"""The domains C4 trusts: the platforms the normaliser knows, charities, and registry entries.
-
-Spec: planner A section 4, "Known domains".
-"""
+"""The domains C4 trusts: the platforms the normaliser knows, charities, and registry entries."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass

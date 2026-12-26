@@ -1,4 +1,4 @@
-"""LLM extraction (T2.6, plan section 5). The only module that imports anthropic.
+"""LLM extraction. The only module that imports anthropic.
 
 The LLM only copies facts into a fixed shape; regex runs on every appeal too, and a link or
 payee the LLM gives is kept only when it is written in the appeal or the screenshot text.
@@ -111,7 +111,7 @@ class LlmExtractor:
     async def extract(self, text: str, image_paths: tuple[str, ...]) -> Extracted:
         """Raises on any failure; the pipeline then uses regex (D7)."""
         if len(image_paths) > MAX_IMAGES:
-            # A screenshot the LLM never saw must not count as read (E30), so regex takes over.
+            # A screenshot the LLM never saw must not count as read, so regex takes over.
             raise ValueError(f"{len(image_paths)} screenshots, more than the {MAX_IMAGES} read")
         images = [_image_block(Path(path)) for path in image_paths]
         reply = await self._parse(
@@ -156,7 +156,7 @@ def build_llm_extractor(settings: Settings, timeout_s: float = 8.0) -> LlmExtrac
 
 
 def _merge(text: str, image_paths: tuple[str, ...], read: LlmExtraction) -> Extracted:
-    """Plan section 5.4: regex first, then only what the LLM read that is really written."""
+    """Regex first, then only what the LLM read that is really written."""
     combined = "\n\n".join(part for part in (text, read.image_text) if part)
     regex = extract_regex(combined)
     written = _plain(combined)

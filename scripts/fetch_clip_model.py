@@ -1,4 +1,4 @@
-"""Download the pinned CLIP image model once, at build time (T1.4, planner A section 5).
+"""Download the pinned CLIP image model once, at build time.
 
 Run from the repo root: uv run python -m scripts.fetch_clip_model
 The file is checked against its SHA-256 before it is moved into place, and never committed.

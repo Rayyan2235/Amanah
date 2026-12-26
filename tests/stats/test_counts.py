@@ -1,4 +1,4 @@
-"""Plan section 7.7 tests 6 to 9: the stats cache, with a fake query and an injected clock."""
+"""The stats cache, with a fake query and an injected clock."""
 
 import asyncio
 from dataclasses import dataclass, field

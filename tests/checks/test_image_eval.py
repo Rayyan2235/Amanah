@@ -1,4 +1,4 @@
-"""C1 against the tester's eval images (E13). Altered copies pHash misses go to CLIP (T1.4)."""
+"""C1 against the tester's eval images. Altered copies pHash misses go to CLIP."""
 
 from functools import cache
 

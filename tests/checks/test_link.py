@@ -170,7 +170,7 @@ def test_a_listed_charity_or_platform_is_never_a_lookalike(domain: str) -> None:
 
 
 def test_domains_split_with_the_network_blocked() -> None:
-    """tldextract reads only its bundled suffix list: no fetch outside fetch_public (E21)."""
+    """tldextract reads only its bundled suffix list: no fetch outside fetch_public."""
     script = (
         "import socket\n"
         "def refuse(*args, **kwargs):\n"

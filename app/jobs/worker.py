@@ -1,4 +1,4 @@
-"""The WhatsApp worker (T4.2, plan section 6.4): take a job, check it, send the card.
+"""The WhatsApp worker: take a job, check it, send the card.
 
 Every job ends with a reply that has somewhere safe to give, and with its payload wiped: the
 phone number and the appeal text live only until the reply is sent (section 6.6).
@@ -67,7 +67,7 @@ class JobStore(Protocol):
 
 
 class UnreadableMedia(Exception):
-    """A screenshot could not be downloaded or opened, so the appeal is not checked (E30)."""
+    """A screenshot could not be downloaded or opened, so the appeal is not checked."""
 
 
 class Worker:

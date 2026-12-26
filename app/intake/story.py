@@ -1,4 +1,4 @@
-"""What the home page's story reads from data (plan 12.6): its two addresses and its photo. Its
+"""What the home page's story reads from data: its two addresses and its photo. Its
 words are in the templates."""
 
 import re

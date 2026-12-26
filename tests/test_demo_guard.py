@@ -1,7 +1,6 @@
-"""E64: a demo entry matches by photo only when its invented story matches too.
+"""A demo entry matches by photo only when its invented story matches too.
 
 A demo entry's picture may be a public photograph, so a genuine appeal can carry the same one.
-Spec: planner A plan section 10.
 """
 
 import json
@@ -44,7 +43,7 @@ REAL = live_entry("lg-yemen-together-water")
 
 
 def with_photo_read(registry: Registry, image_dir: Path = DATA_DIR) -> PipelineDeps:
-    """The real checks with no network, and the photo's text read as if by the LLM (E30)."""
+    """The real checks with no network, and the photo's text read as if by the LLM."""
     deps = build_deps(Settings(), registry, RecordedHttp(), image_dir=image_dir)
     return replace(deps, extract_llm=recorded_extractor(""))
 
@@ -83,7 +82,7 @@ async def test_a_real_entrys_own_appeal_with_the_demo_photo_is_verified(
 
 
 def registry_with_photos(image_dir: Path, *entries: tuple[RegistryEntry, Path]) -> Registry:
-    """Entries whose photo is a file, since the live real entries keep only hashes (E20)."""
+    """Entries whose photo is a file, since the live real entries keep only hashes."""
     image_dir.mkdir()
     placed: list[RegistryEntry] = []
     for entry, photo in entries:

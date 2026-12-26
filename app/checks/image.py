@@ -1,4 +1,4 @@
-"""C1 photo match with pHash. Spec: planner A plan section 2; thresholds E12, outcomes E19."""
+"""C1 photo match with pHash."""
 
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
@@ -234,7 +234,7 @@ def _registry_hashes(img: Image.Image) -> dict[PhashVariant, imagehash.ImageHash
 
 
 def hash_registry_photo(img: Image.Image) -> dict[PhashVariant, str]:
-    """The `phashes` stored for a real registry photo (E20)."""
+    """The `phashes` stored for a real registry photo."""
     return {variant: str(h) for variant, h in _registry_hashes(img).items()}
 
 
@@ -278,7 +278,7 @@ def _read_files(paths: Sequence[str], embed: Embedder | None) -> list[_AppealIma
 
 
 def _read_capped(img: Image.Image, embed: Embedder | None, i: int) -> _AppealImage:
-    """Image.open reads only the header, so the size check runs before any decoding (E41)."""
+    """Image.open reads only the header, so the size check runs before any decoding."""
     if img.width * img.height > MAX_PIXELS:
         return _AppealImage({}, {})
     img.draft("RGB", JPEG_DRAFT)
@@ -299,7 +299,7 @@ def _read_capped(img: Image.Image, embed: Embedder | None, i: int) -> _AppealIma
 
 
 def check_image(extracted: Extracted, index: ImageIndex, embed: Embedder | None = None) -> Signal:
-    """pHash first; CLIP, when an embedder is given, catches crops and edits (E12, E18, E19)."""
+    """pHash first; CLIP, when an embedder is given, catches crops and edits."""
     if not extracted.image_paths:
         return _signal(Outcome.NO_INPUT, "The appeal has no photo.", None, 0, 0)
     read = _read_files(extracted.image_paths, embed)

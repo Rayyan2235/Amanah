@@ -1,4 +1,4 @@
-"""Plan 11: the tab icon and the share picture are the app's own files, and small."""
+"""The tab icon and the share picture are the app's own files, and small."""
 
 import re
 
@@ -30,7 +30,7 @@ def test_the_icon_has_no_text_and_loads_nothing() -> None:
 
 
 def test_the_icon_is_four_tiles_on_paper_and_one_is_red() -> None:
-    """T5.13: the product's idea, a wall where one tile differs."""
+    """The product's idea, a wall where one tile differs."""
     svg = ICON.read_text(encoding="utf-8")
 
     assert 'viewBox="0 0 32 32"' in svg
@@ -47,7 +47,7 @@ def test_the_share_picture_is_1200_by_630_and_under_300_kb() -> None:
 
 
 def test_the_share_picture_is_the_headline_on_paper_beside_the_wall_with_its_red_tile() -> None:
-    """T5.13: ink on the page's paper at the left, and one red tile in the wall at the right."""
+    """Ink on the page's paper at the left, and one red tile in the wall at the right."""
     with Image.open(SHARE) as picture:
         rgb = picture.convert("RGB")
 

@@ -38,7 +38,7 @@ def rendered_text(wording: Wording) -> list[str]:
 TEMPLATE_STRINGS = [
     text for name, value in vars(templates).items() if name.isupper() for text in strings(value)
 ]
-# C5's reasons reach the donor too, through the signal (plan section 7.7, test 17).
+# C5's reasons reach the donor too, through the signal.
 CHECK_STRINGS = list(strings(charity.REASONS))
 RENDERED = {case: render_case(case) for case in CASES}
 

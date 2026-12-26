@@ -1,4 +1,4 @@
-"""Plan section 6.7 tests 1 to 8 and 17, and section 8.7 tests 10 to 12: the webhook, with no
+"""The WhatsApp webhook and its rate limit, with no
 database and no network."""
 
 import base64
@@ -206,7 +206,7 @@ def test_17_the_sender_hash_is_salted_and_ignores_the_number_form() -> None:
 def test_the_webhook_logs_no_number_text_or_media_url(
     jobs: Jobs, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """E52: neither a saved job, a refused signature nor a quick reply logs a private value."""
+    """Neither a saved job, a refused signature nor a quick reply logs a private value."""
     caplog.set_level(logging.DEBUG)
 
     post(form(APPEAL, media=("image/jpeg",)))

@@ -1,6 +1,6 @@
-"""C4: where do the appeal's links go? Planner A section 4.
+"""C4: where do the appeal's links go?
 
-The lookalike rules are pure. Fetching goes only through the HttpClient passed in (E21, E27).
+The lookalike rules are pure. Fetching goes only through the HttpClient passed in.
 """
 
 import asyncio
@@ -75,7 +75,7 @@ class _LinkResult:
 
 
 def classify_domain(url: str, known: KnownDomains) -> DomainFinding:
-    """Planner A's ten rules in order; the first that fires wins."""
+    """Ten rules in order; the first that fires wins."""
     scheme, host = _scheme_and_host(url)
     if scheme not in ("http", "https") or not host:
         return DomainFinding(LinkFinding.BAD_SCHEME)

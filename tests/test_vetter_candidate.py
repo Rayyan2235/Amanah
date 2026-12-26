@@ -1,4 +1,4 @@
-"""Planner A section 8, tests 1 and 3: which unmatched appeals wait for a volunteer vetter."""
+"""Which unmatched appeals wait for a volunteer vetter."""
 
 import pytest
 from test_pipeline import E1, IM, LI, NI, NM, PA, M, gives, make_deps, payee_gives, run, sig

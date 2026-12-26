@@ -1,4 +1,4 @@
-"""The web page: paste an appeal, see the card. Spec: planner B section 4 (E09, E20, E28)."""
+"""The web page: paste an appeal, see the card."""
 
 import base64
 import io
@@ -46,21 +46,21 @@ templates = Jinja2Templates(
 )
 
 MAX_TEXT = 5_000
-# Plan section 4.8: the 429 line, under the textarea like every other intake error.
+# The 429 line, under the textarea like every other intake error.
 RATE_LIMITED = "Too many checks from here in a minute. Please try again shortly."
-# Plan 9.8: no verdict, fundraiser, payee or appeal text, so a forwarded link labels nobody.
+# No verdict, fundraiser, payee or appeal text, so a forwarded link labels nobody.
 SHARE_TEXT = "I checked an appeal with Amanah before giving. See the result: {url}"
 WHATSAPP_SHARE = "https://wa.me/?text="
 # The form holds the line hidden, so htmx can show it on a 429 and keep the pasted text (8.3).
 templates.env.globals["rate_limited"] = RATE_LIMITED
-# Plan 9.5: the wait the page promises, inside the browser's own timeout for the request.
+# The wait the page promises, inside the browser's own timeout for the request.
 CHECK_LIMIT_S = 30
 REQUEST_TIMEOUT_S = 35
 templates.env.globals["check_limit_s"] = CHECK_LIMIT_S
 templates.env.globals["request_timeout_ms"] = REQUEST_TIMEOUT_S * 1000
 MAX_BYTES = 8 * 1024 * 1024
 FORMATS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
-# The server's refusals. The page refuses in the same words first (plan 9.2); these stay the rule.
+# The server's refusals. The page refuses in the same words first; these stay the rule.
 TOO_MANY_IMAGES = f"Add up to {MAX_IMAGES} screenshots at a time."
 TOO_LARGE = f"That screenshot is over {MAX_BYTES // (1024 * 1024)} MB. Try a smaller one."
 WRONG_FORMAT = "We can read JPG, PNG or WebP screenshots."
@@ -203,7 +203,7 @@ async def check(
     request: Request,
     limiter: Annotated[WebLimiter, Depends(web_limiter)],
 ) -> HTMLResponse:
-    """The rate limit comes first, before the body is read (plan section 8.3): a refused
+    """The rate limit comes first, before the body is read: a refused
     request reads no upload and calls nothing. Example buttons post here too, so they count."""
     partial = request.headers.get("HX-Request") == "true"
     name = "flow.html" if partial else "index.html"
@@ -261,7 +261,7 @@ async def _check(
 
 @router.get("/result/{public_id}", response_class=HTMLResponse)
 async def result(request: Request, public_id: str) -> HTMLResponse:
-    """Only a random public id is looked up: a sequential number gets the 404 page (E58)."""
+    """Only a random public id is looked up: a sequential number gets the 404 page."""
     pipeline: WebPipeline | None = getattr(request.app.state, "pipeline", None)
     card = await pipeline.saved(public_id) if pipeline and is_public_id(public_id) else None
     if card is None:
@@ -272,7 +272,7 @@ async def result(request: Request, public_id: str) -> HTMLResponse:
 
 @router.get("/registry-images/{entry_id}/{n}")
 async def registry_image(request: Request, entry_id: str, n: int) -> Response:
-    """Generated photos of demo entries only (E20, E28); never a path from the request."""
+    """Generated photos of demo entries only; never a path from the request."""
     entry = _registry(request).get(entry_id)
     if entry is None or not entry.sample or not 0 <= n < len(entry.images):
         return Response(status_code=404)
@@ -376,7 +376,7 @@ def card_view(
         view["whatsapp_href"] = WHATSAPP_SHARE + quote(text, safe="")
     if entry is not None and card.wording.code in MATCHES:
         payee = shown_address(str(entry.official_url))
-        # A real fundraiser's photo is never shown (E20), only a demo's own picture.
+        # A real fundraiser's photo is never shown, only a demo's own picture.
         has_photo = entry.sample and entry.images and entry.images[0].path
         view["original"] = {
             "photo": f"/registry-images/{entry.id}/0" if has_photo else None,

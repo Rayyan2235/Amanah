@@ -27,10 +27,11 @@ When a correction could happen again, add the check that enforces it and a row h
 | Tests open only a database on this machine | `tests/test_local_database_only.py` |
 | A crash behind the safe result is a wrong answer | `eval/run_eval.py` labels it `crashed` and fails |
 | No table the app never reads | `tests/shared/test_schema_tables_used.py` |
+| Write the reason, not an id for notes outside the repo | `tests/test_no_vault_pointers.py` |
 
 ## Skills
 
-Follow `.claude/skills/ai-slop-prevention` on every change. `.claude/skills/create-verification-skill` builds `verify-amanah` (task T3.4).
+Follow `.claude/skills/ai-slop-prevention` on every change. `.claude/skills/create-verification-skill` builds `verify-amanah`.
 
 Follow `.claude/skills/amanah-ui` before designing or changing any screen or reply a donor sees. It covers research, components, a journey without friction and proof in Chrome DevTools.
 

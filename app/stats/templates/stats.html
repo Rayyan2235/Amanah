@@ -2,7 +2,7 @@
 {% block title %}Amanah: counts{% endblock %}
 {% from "preview.html" import preview %}
 {% from "wall.html" import wall %}
-{# Fixed words, never the live counts: WhatsApp keeps a preview for days (plan 11.3). #}
+{# Fixed words, never the live counts: WhatsApp keeps a preview for days. #}
 {% block meta %}{{ preview("Amanah: counts", "How many appeals Amanah has checked, and how many matched a verified fundraiser but pointed somewhere else to give.") }}{% endblock %}
 {% set counted = snapshot is not none and snapshot.counts.checks %}
 {% block main_class %} class="walk {{ "stats" if counted else "lost" }}"{% endblock %}

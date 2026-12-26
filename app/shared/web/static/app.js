@@ -1,6 +1,6 @@
-// Amanah's one script of its own (plan 9.1). The page works without it; it only adds comfort.
+// Amanah's one script of its own. The page works without it; it only adds comfort.
 
-// Plan 9.8: Copy link shows only where the clipboard can be written. Its words come from the
+// Copy link shows only where the clipboard can be written. Its words come from the
 // template: the button's own label, its data-copied label and its data-failed line.
 function showCopy(root) {
   if (!navigator.clipboard) return;
@@ -53,7 +53,7 @@ document.addEventListener("click", async (event) => {
   );
 });
 
-// Plan 9.5: a seconds counter while the check runs. It is aria-hidden, so a screen reader hears
+// A seconds counter while the check runs. It is aria-hidden, so a screen reader hears
 // "Checking" once. Its words come from the template; it stops on any end of the request. The
 // block sits below the composer, so it is scrolled to as little as needed; focus stays put.
 let counterTimer;
@@ -103,7 +103,7 @@ document.addEventListener("click", (event) => {
   location.assign("/");
 });
 
-// Plan 9.2: drop or paste screenshots, with thumbnails. The native file input stays the way in
+// Drop or paste screenshots, with thumbnails. The native file input stays the way in
 // without a script. The chosen files live in one DataTransfer handed to that input, so the form
 // posts as before. The page refuses in the server's words and limits; the server stays the rule.
 function setUpDrop(root) {
@@ -175,7 +175,7 @@ function setUpDrop(root) {
       error.textContent = refusal;
       error.hidden = !refusal;
       sync();
-      // Plan 9.11: the thumbnails push the button down, so the donor sees it again after each add.
+      // The thumbnails push the button down, so the donor sees it again after each add.
       bringIntoView(zone.querySelector(".button"));
     };
 

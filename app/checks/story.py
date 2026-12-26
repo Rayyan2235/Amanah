@@ -1,4 +1,4 @@
-"""C2 story match: idf weighted character 5 gram containment (E11). Spec: planner A section 6."""
+"""C2 story match: idf weighted character 5 gram containment."""
 
 import math
 import re
@@ -15,7 +15,7 @@ from app.registry.models import RegistryEntry
 
 GRAM = 5
 MIN_CHARS = 150
-# Tuned on built copies of the 38 real rows, never the eval (E46): halfway between the lowest
+# Tuned on built copies of the 38 real rows, never the eval: halfway between the lowest
 # copy (0.870) and the highest non copy (0.490), rounded to 0.05. Frozen Thursday.
 MATCH_MIN = 0.70
 NAME_MATCH_MIN = 0.40

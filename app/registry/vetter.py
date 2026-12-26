@@ -1,4 +1,4 @@
-"""T5.1: unmatched campaign pages waiting for a volunteer vetter (planner A section 8).
+"""Unmatched campaign pages waiting for a volunteer vetter.
 
 The registry sits below the pipeline, so the pipeline decides what is a candidate and this module
 only stores it. Pending and approved live in vetter_queue, never on the entry: an approved entry is
@@ -112,7 +112,7 @@ async def boot_entries(settings: Settings | None = None) -> list[RegistryEntry]:
         return []
 
 
-# The console (planner A section 8): one shared ADMIN_TOKEN, a signed cookie, plain forms.
+# The console: one shared ADMIN_TOKEN, a signed cookie, plain forms.
 
 MIN_TOKEN = 32
 COOKIE = "amanah_vetter"

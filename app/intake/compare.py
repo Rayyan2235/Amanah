@@ -1,7 +1,7 @@
-"""The card's payee rows, with the characters that differ marked (plan section 9.6).
+"""The card's payee rows, with the characters that differ marked.
 
 Only two payees of the same kind are marked: two web addresses or two bank accounts (their last
-four digits). Both sides are the masked displays the card already shows (E44), so nothing here
+four digits). Both sides are the masked displays the card already shows, so nothing here
 sees a full number. Case is ignored when comparing and kept when showing: the pieces are slices
 of the text as given. Whether the payees differ is the verdict's call, not this module's.
 """

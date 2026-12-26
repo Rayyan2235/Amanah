@@ -1,4 +1,4 @@
-"""T1.4 with the real pinned CLIP model (planner A section 5, tests 1 to 4, 7 and 8).
+"""The real pinned CLIP model: load, embed, compare and timing.
 
 The model is not in git. Run `uv run python scripts/fetch_clip_model.py` once; CI does the same.
 """
@@ -87,8 +87,8 @@ def test_the_unchanged_photo_matches_with_a_cosine_of_one(embed: Embedder, tmp_p
 
 
 # Measured with the quantized model at the pinned revision on the demo surgery photo, a flat
-# illustration. These edits land under the 0.95 CLIP alone bar (E18), so the tests pin the
-# cosine range instead of a match. The altered eval copies, which are photos, decide T1.4.
+# illustration. These edits land under the 0.95 CLIP alone bar, so the tests pin the
+# cosine range instead of a match. The altered eval copies, which are photos, decide the threshold.
 @pytest.mark.parametrize(
     ("edit", "low", "high"),
     [(warm, 0.80, 0.92), (left_crop, 0.90, 0.97), (banner, 0.86, 0.95)],

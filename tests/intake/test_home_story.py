@@ -1,4 +1,4 @@
-"""The home page's story (T5.13): four steps beside one wall of tiles, and who sees them."""
+"""The home page's story: four steps beside one wall of tiles, and who sees them."""
 
 import json
 import re
@@ -172,7 +172,7 @@ def test_a_result_takes_the_page_and_the_wall_and_the_story_step_aside(client: T
 
 
 def test_nothing_is_stored_and_the_motion_needs_no_switch(home: str) -> None:
-    """T5.13: the form is always first, and less motion shows the same steps at once."""
+    """The form is always first, and less motion shows the same steps at once."""
     ours = [path for path in STATIC_DIR.glob("*.js") if path.name != "htmx.min.js"]
     scripts = "".join(path.read_text(encoding="utf-8") for path in ours)
 

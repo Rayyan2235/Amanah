@@ -1,4 +1,4 @@
-"""Plan section 8.7 test 14. Needs Postgres at DATABASE_URL: run with `pytest -m db`."""
+"""The rate limit stored in Postgres. Needs Postgres at DATABASE_URL: run with `pytest -m db`."""
 
 import json
 

@@ -1,4 +1,4 @@
-"""T5.13: the wall of tiles is the app's only picture, and every file the pages name is here."""
+"""The wall of tiles is the app's only picture, and every file the pages name is here."""
 
 import re
 from pathlib import Path

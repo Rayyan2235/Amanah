@@ -57,10 +57,10 @@ Each row names the source, the behavior, and where it goes in Amanah.
 
 10. **Color only for meaning.** Linear keeps structure gray and spends color on status. On the card, only the band, its icon and what differs in the appeal carry color, and each also has words and an icon.
 11. **The answer, then the action, in the first screen.** Have I Been Pwned shows its answer right under the field on the same page. On a phone the order is: status label, headline, give safely button, then the comparison, then the reasons. The headline is the one loud moment.
-12. **Comparison as rows with the difference marked.** Wise's result is rows of a label and one bold value. On phones, show the payee comparison as two rows ("This appeal pays to", "The verified fundraiser pays to") before any photos. When both payees are the same kind (two web addresses, or two masked bank accounts), mark the appeal's differing characters in bold on `mark`, and underline the original's in ink, beside the "Different" tag, so a swapped digit is visible at a glance and never by color alone. When the kinds differ (a bank account against a web address), show the "Different" tag only. Never show more of a payee than the card already shows (E44). The marked spans are built on the server and tested.
+12. **Comparison as rows with the difference marked.** Wise's result is rows of a label and one bold value. On phones, show the payee comparison as two rows ("This appeal pays to", "The verified fundraiser pays to") before any photos. When both payees are the same kind (two web addresses, or two masked bank accounts), mark the appeal's differing characters in bold on `mark`, and underline the original's in ink, beside the "Different" tag, so a swapped digit is visible at a glance and never by color alone. When the kinds differ (a bank account against a web address), show the "Different" tag only. Never show more of a payee than the card already shows. The marked spans are built on the server and tested.
 13. **The button says what happens.** GiveDirectly's button names the result of pressing it. The give button already names the destination. Keep the host in mono under it.
 14. **Details on request.** Notion shows the core first and lets people go deeper. Put "How we checked" in a native `details` element under the reasons. It needs no script.
-15. **Send the answer back to the group.** Appeals arrive from group chats. Next to "Link to this result", add a copy button that confirms in words ("Copied"), and a "Share on WhatsApp" link that opens WhatsApp with the result link. The share text comes from the templates, names no verdict, fundraiser or payee, and passes the banned word test. It is a plain link, so no outside script loads (E48). Build this only after result links use a random public id (E58): a link that can be guessed must never be made easy to pass around.
+15. **Send the answer back to the group.** Appeals arrive from group chats. Next to "Link to this result", add a copy button that confirms in words ("Copied"), and a "Share on WhatsApp" link that opens WhatsApp with the result link. The share text comes from the templates, names no verdict, fundraiser or payee, and passes the banned word test. It is a plain link, so no outside script loads. Build this only after result links use a random public id: a link that can be guessed must never be made easy to pass around.
 
 ### Motion
 
@@ -81,8 +81,8 @@ Each row names the source, the behavior, and where it goes in Amanah.
 
 ## Order of work
 
-* **In T3.2 (PR #30), because they are already review findings:** items 1, 2 (the styled screenshot button only), 3 and 11.
-* **In the design pass (T5.2), after the shell moves to `app/shared/web` (E54):** items 2 (drop and paste), 5 to 9, and 12 to 17. Item 15 waits for random result ids (E58).
+* **In the first result card (PR #30), because they are already review findings:** items 1, 2 (the styled screenshot button only), 3 and 11.
+* **In the design pass, after the shell moves to `app/shared/web`:** items 2 (drop and paste), 5 to 9, and 12 to 17. Item 15 waits for random result ids.
 
 Each item ships with its proof in Chrome at 375 and 1280 (SKILL.md, section 5).
 

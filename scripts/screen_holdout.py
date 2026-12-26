@@ -1,4 +1,4 @@
-"""Held-out check for screen_photo (planner A's review of #15, the E46 rule applied to images).
+"""Held-out check for screen_photo: tune on held out images, never on the eval.
 
 Builds a phone-screenshot copy of photos that are not in eval/test_set and compares each copy
 with every original, with and without the screen variant. No download: the photos are

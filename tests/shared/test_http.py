@@ -158,7 +158,7 @@ async def test_a_malformed_redirect_becomes_fetch_error() -> None:
 async def test_two_hosts_on_one_address_never_share_a_connection(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A reused connection would skip the second host's certificate check (E38)."""
+    """A reused connection would skip the second host's certificate check."""
     writers: list[asyncio.StreamWriter] = []
 
     async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
