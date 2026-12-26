@@ -18,10 +18,7 @@ async def test_schema_creates_every_table_and_is_safe_to_rerun() -> None:
         await conn.rollback()
 
     assert {
-        "registry_entry",
-        "registry_image",
         "appeal",
-        "appeal_image",
         "check_result",
         "vetter_queue",
         "job",

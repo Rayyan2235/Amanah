@@ -51,5 +51,11 @@
     "status": 200,
     "final_url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/charity-details/4040078/contact-information",
     "body_path": "recorded/charity/contact-4040078.html"
+  },
+  {
+    "url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/results/page/1/delta/20/keywords/9999999",
+    "status": 200,
+    "final_url": "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/results/page/1/delta/20/keywords/9999999",
+    "body_path": "recorded/charity/search-9999999.html"
   }
 ]
