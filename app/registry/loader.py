@@ -48,7 +48,7 @@ def _load_file(path: Path) -> RegistryEntry:
 
 
 def check_entry(entry: RegistryEntry) -> None:
-    """The rules every entry meets, from a file or from the vetter console (T5.1)."""
+    """The rules every entry meets, from a file or from the vetter console."""
     if str(entry.official_url).rstrip("/") not in {p.rstrip("/") for p in entry.payees}:
         raise RegistryError(f"{entry.id}: official_url must also be listed in payees")
     if not entry.verified_by.endswith("."):
@@ -58,7 +58,7 @@ def check_entry(entry: RegistryEntry) -> None:
 
 
 def _check_demo(entry: RegistryEntry) -> None:
-    """Demo money must never reach a real account (E28)."""
+    """Demo money must never reach a real account."""
     if not entry.sample or entry.verified_by != DEMO_VERIFIED_BY:
         raise RegistryError(f"{entry.id}: a demo entry needs sample true and the demo verified_by")
     urls = [str(entry.official_url), str(entry.verified_source_url), *entry.payees]

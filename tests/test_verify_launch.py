@@ -1,5 +1,5 @@
-"""The verify launcher refuses a database not on this machine (E51) and starts the app the way
-the deploy does, with no access log (E55, E57)."""
+"""The verify launcher refuses a database not on this machine and starts the app the way
+the deploy does, with no access log."""
 
 import importlib.util
 from pathlib import Path

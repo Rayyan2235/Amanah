@@ -44,7 +44,7 @@ async def _prepare_database(settings: Settings) -> None:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     await _prepare_database(settings)
-    # Approved vetter entries join the files, so a restart keeps every approval (T5.1).
+    # Approved vetter entries join the files, so a restart keeps every approval.
     registry = Registry([*load_registry(), *await vetter.boot_entries(settings)])
     # The one PipelineDeps: the web page and the WhatsApp worker share it, so the indexes load
     # once. Both read live.current on each call, so swapping it reaches every check.
@@ -82,7 +82,7 @@ async def _rebuild_registry() -> None:
 
 
 async def reload_registry() -> bool:
-    """The vetter console's reload (T5.1): the files plus approved rows, with no restart.
+    """The vetter console's reload: the files plus approved rows, with no restart.
 
     Unlike the boot, a database it cannot reach is a failure here, never a quiet swap to the
     files only, which would drop every approval from the running checks.

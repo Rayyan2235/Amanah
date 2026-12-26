@@ -1,4 +1,4 @@
-"""Plan section 3.8 tests 12 to 14 without a database; test_routes_db.py covers the SQL."""
+"""The give routes without a database; test_routes_db.py covers the SQL."""
 
 from collections.abc import Iterator
 
@@ -12,7 +12,7 @@ from app.shared.config import MissingSecretError
 from app.shared.db import DatabaseError
 
 SAVED = "https://www.launchgood.com/v4/campaign/example-saved-campaign"
-# Public ids, the shape secrets.token_urlsafe(12) makes (E58).
+# Public ids, the shape secrets.token_urlsafe(12) makes.
 KNOWN = "aB3dE5fG7hJ9kL1m"
 DOWN = "dOwN-dOwN_dOwN-1"
 UNSET = "uNsEt-uNsEt_uN-2"
@@ -74,7 +74,7 @@ def test_a_database_that_fails_still_sends_the_donor_to_the_general_link(
 def test_a_number_or_any_other_shape_is_404_and_never_looked_up(
     client_and_taps: tuple[TestClient, list[str]], not_an_id: str
 ) -> None:
-    """E58: a sequential id must not walk other donors' results or count their taps."""
+    """A sequential id must not walk other donors' results or count their taps."""
     client, taps = client_and_taps
     response = client.get(f"/give/{not_an_id}")
     assert (response.status_code, response.text) == (404, "We could not find that result.")

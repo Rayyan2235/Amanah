@@ -21,7 +21,7 @@ class Outcome(StrEnum):
 
 
 class LinkFinding(StrEnum):
-    """What the link check saw, stored in evidence["finding"] (E22). Listed worst first."""
+    """What the link check saw, stored in evidence["finding"]. Listed worst first."""
 
     LOOKALIKE_DOMAIN = "lookalike_domain"
     BAD_SCHEME = "bad_scheme"

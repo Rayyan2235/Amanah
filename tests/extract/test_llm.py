@@ -1,4 +1,4 @@
-"""T2.6 LLM extraction against recorded replies; no network (plan section 5.6)."""
+"""LLM extraction against recorded replies; no network."""
 
 import base64
 import io

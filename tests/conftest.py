@@ -19,14 +19,14 @@ SKIP_IS_NOT_DONE = (
 
 
 REMOTE_DATABASE_REFUSED = (
-    "Tests may only open a database on this machine (E51). Set DATABASE_URL to a "
+    "Tests may only open a database on this machine. Set DATABASE_URL to a "
     "postgresql:// URL whose host is localhost, 127.0.0.1 or ::1. A test that writes or drops "
     "tables against the app's own database, such as Neon, would delete real data."
 )
 
 
 def refuse_remote_database(conninfo: str = "", **params: Any) -> None:
-    """Fail the test unless every host in the connection is local (E51)."""
+    """Fail the test unless every host in the connection is local."""
     if not db.is_local_database(conninfo, **params):
         pytest.fail(REMOTE_DATABASE_REFUSED, pytrace=False)
 
@@ -39,7 +39,7 @@ def is_loopback(address: str) -> bool:
 
 
 def refuse_remote_connection(connection: db.Connection) -> None:
-    """Fail unless the live connection reached this machine (E51).
+    """Fail unless the live connection reached this machine.
 
     The URL check cannot see PGHOST or PGHOSTADDR, which libpq reads from the environment, so
     this reads where the connection actually went before any statement runs.

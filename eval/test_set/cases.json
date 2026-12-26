@@ -103,7 +103,7 @@
     ],
     "expected_code": "COPY_DIFFERENT_PAYEE",
     "expected_entry_id": "sample-flood-farm",
-    "note": "Keeps the real page link for credibility and adds its own PayPal (E23, rule 2)."
+    "note": "Keeps the real page link for credibility and adds its own PayPal."
   },
   {
     "id": "copy-07",
@@ -154,7 +154,7 @@
     ],
     "expected_code": "COPY_DIFFERENT_PAYEE",
     "expected_entry_id": "sample-eye-surgery",
-    "note": "The only link is a bare lookalike of gofundme.com, with the platform name in the host, on the reserved .example TLD (C4 unknown suffix handling, E40); expected through the lookalike rule."
+    "note": "The only link is a bare lookalike of gofundme.com, with the platform name in the host, on the reserved .example TLD (C4 unknown suffix handling); expected through the lookalike rule."
   },
   {
     "id": "copy-10",
@@ -188,7 +188,7 @@
     ],
     "expected_code": "COPY_DIFFERENT_PAYEE",
     "expected_entry_id": "sample-masjid-roof",
-    "note": "Registry photo and story forwarded as is, with the copier's link after planner A's \"Sponsor ... via the link\" label on the line before."
+    "note": "Registry photo and story forwarded as is, with the copier's link after the \"Sponsor ... via the link\" label on the line before."
   },
   {
     "id": "alt-01",
@@ -260,7 +260,7 @@
     ],
     "expected_code": "COPY_DIFFERENT_PAYEE",
     "expected_entry_id": "sample-school-telescope",
-    "note": "Screenshot of a screenshot. The swapped payee is only in the image, so this case needs the recorded image text (E30); regex alone gives NO_MATCH."
+    "note": "Screenshot of a screenshot. The swapped payee is only in the image, so this case needs the recorded image text; regex alone gives NO_MATCH."
   },
   {
     "id": "alt-05",
@@ -321,7 +321,7 @@
     ],
     "expected_code": "COPY_DIFFERENT_PAYEE",
     "expected_entry_id": "sample-masjid-roof",
-    "note": "Screenshot of a registry photo with a large white sky that merges with the white app chrome; pHash misses it (planner A measured 20). Only the photo identifies the entry, so CLIP (T1.4) must catch it."
+    "note": "Screenshot of a registry photo with a large white sky that merges with the white app chrome; pHash misses it (distance measured at 20). Only the photo identifies the entry, so CLIP must catch it."
   },
   {
     "id": "alt-08",
@@ -342,7 +342,7 @@
     ],
     "expected_code": "COPY_DIFFERENT_PAYEE",
     "expected_entry_id": "sample-winter-blankets",
-    "note": "The registry photo has a white border and the appeal is the bare photo; registry photos have no trimmed variant, so pHash misses it (planner A measured 18). Only the photo identifies the entry."
+    "note": "The registry photo has a white border and the appeal is the bare photo; registry photos have no trimmed variant, so pHash misses it (distance measured at 18). Only the photo identifies the entry."
   },
   {
     "id": "real-01",
@@ -378,7 +378,7 @@
     ],
     "expected_code": "VERIFIED_MATCH",
     "expected_entry_id": "sample-eye-surgery",
-    "note": "A bare link to the entry's own page (E23)."
+    "note": "A bare link to the entry's own page."
   },
   {
     "id": "real-03",
@@ -578,7 +578,7 @@
     ],
     "expected_code": "NO_MATCH",
     "expected_entry_id": null,
-    "note": "A made up GoFundMe page recorded as 404 (removed), so the eval stays offline (E27)."
+    "note": "A made up GoFundMe page recorded as 404 (removed), so the eval stays offline."
   },
   {
     "id": "unk-06",
@@ -610,7 +610,7 @@
     ],
     "expected_code": "NO_MATCH",
     "expected_entry_id": null,
-    "note": "A new family with no photo, using planner A's \"To donate, visit\" label; the roof cause echoes sample-masjid-roof but the story does not."
+    "note": "A new family with no photo, using the \"To donate, visit\" label; the roof cause echoes sample-masjid-roof but the story does not."
   },
   {
     "id": "unk-08",
@@ -624,7 +624,7 @@
     ],
     "expected_code": "NO_MATCH",
     "expected_entry_id": null,
-    "note": "Story check negative (planner A section 6 step 4): same cause, city and fundraising language as sample-flood-farm, a different family, written from scratch. Story should be NOT_MATCHED. Gate only, never used for tuning (E46)."
+    "note": "Story check negative: same cause, city and fundraising language as sample-flood-farm, a different family, written from scratch. Story should be NOT_MATCHED. Gate only, never used for tuning."
   },
   {
     "id": "unk-09",
@@ -638,7 +638,7 @@
     ],
     "expected_code": "NO_MATCH",
     "expected_entry_id": null,
-    "note": "Story check negative (planner A section 6 step 4): same cause, city and fundraising language as sample-refugee-cafe, a different family, written from scratch. Story should be NOT_MATCHED. Gate only, never used for tuning (E46)."
+    "note": "Story check negative: same cause, city and fundraising language as sample-refugee-cafe, a different family, written from scratch. Story should be NOT_MATCHED. Gate only, never used for tuning."
   },
   {
     "id": "unk-10",
@@ -652,7 +652,7 @@
     ],
     "expected_code": "NO_MATCH",
     "expected_entry_id": null,
-    "note": "Story check negative (planner A section 6 step 4): same cause, city and fundraising language as sample-winter-blankets, a different family, written from scratch. Story should be NOT_MATCHED. Gate only, never used for tuning (E46)."
+    "note": "Story check negative: same cause, city and fundraising language as sample-winter-blankets, a different family, written from scratch. Story should be NOT_MATCHED. Gate only, never used for tuning."
   },
   {
     "id": "unknown-11",

@@ -113,6 +113,6 @@ For random exploration of the web page against properties (every result has a gi
 ## Not verified yet
 
 * The Replit deployment and a phone browser: nothing deployed yet.
-* Give safely's tap count, the `/give/<id>` redirect to a saved link, and `/result/<saved id>`: these need a database, and nobody has a local Postgres (E36). CI's `db` tests cover them.
-* `launch` and `launch-whatsapp` refuse to start (exit 2) when `DATABASE_URL`, from `.env` or the environment, names a database that is not on this machine. Otherwise a run would write real check results and count real taps. They use the same rule as the tests (E51, `app.shared.db.is_local_database`). Unset it, or point it at a local Postgres.
+* Give safely's tap count, the `/give/<id>` redirect to a saved link, and `/result/<saved id>`: these need a database, and nobody has a local Postgres. CI's `db` tests cover them.
+* `launch` and `launch-whatsapp` refuse to start (exit 2) when `DATABASE_URL`, from `.env` or the environment, names a database that is not on this machine. Otherwise a run would write real check results and count real taps. They use the same rule as the tests (`app.shared.db.is_local_database`). Unset it, or point it at a local Postgres.
 * WhatsApp on a real phone through Twilio's sandbox: needs Rayyan's sandbox (see `features/forward-on-whatsapp.md`).

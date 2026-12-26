@@ -1,4 +1,4 @@
-"""Signals in, decision out. Planner B plan section 1, with signal-meanings-settled.md.
+"""Signals in, decision out.
 
 Fail closed: a positive result needs every check finished; a copy needs only its own proof.
 """

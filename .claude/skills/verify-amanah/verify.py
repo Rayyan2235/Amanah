@@ -77,7 +77,7 @@ def fetch(port: int, path: str) -> tuple[int, str]:
 
 
 DATABASE_REFUSED = (
-    "Not started: DATABASE_URL names a database that is not on this machine (E51), so this run "
+    "Not started: DATABASE_URL names a database that is not on this machine, so this run "
     "would save real check results and count real give taps. Unset DATABASE_URL, or point it "
     "at a local Postgres on localhost, 127.0.0.1 or ::1, then launch again."
 )
@@ -89,7 +89,7 @@ def launch_settings() -> Settings:
 
 
 def database_refusal(settings: Settings) -> str | None:
-    """Why a run must not start, or None. Uses the same local rule as the tests (E51)."""
+    """Why a run must not start, or None. Uses the same local rule as the tests."""
     url = settings.database_url.get_secret_value()
     return None if not url or is_local_database(url) else DATABASE_REFUSED
 
@@ -105,7 +105,7 @@ def launch() -> int:
             "127.0.0.1",
             "--port",
             str(port),
-            # The deploy's own flag (.replit, E55, E57): no client addresses in server.log.
+            # The deploy's own flag, as in .replit: no client addresses in server.log.
             "--no-access-log",
         ],
         READY_TIMEOUT_S,
@@ -251,7 +251,7 @@ def whatsapp(run_id: str) -> int:
     Six steps: a text appeal gets "Checking..." and then a card that ends with a give link and
     a dated footer; the same message again gets an empty answer and no second job or card; four
     screenshots get the 3 image cap reply and no job; a screenshot Twilio cannot serve gets the
-    "could not open" reply with a give link and the job ends failed (E30); a bad signature gets
+    "could not open" reply with a give link and the job ends failed; a bad signature gets
     403 and no job; no log line holds the sender's number.
     """
     folder = run_dir(run_id)

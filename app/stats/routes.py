@@ -1,4 +1,4 @@
-"""The /stats page (plan section 7): counts only, read from the one cache for the process."""
+"""The /stats page: counts only, read from the one cache for the process."""
 
 from datetime import UTC, datetime
 from pathlib import Path

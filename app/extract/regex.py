@@ -173,7 +173,7 @@ def _text_before(text: str, start: int) -> str:
 
 
 def _link_kind(link: str, line_before: str) -> PayeeKind | None:
-    """Planner A's four rules: a payment or campaign host, a donation word in the path,
+    """Four rules: a payment or campaign host, a donation word in the path,
     a giving label just before the link, or a host dressed up as a platform."""
     rest = re.sub(r"^https?://", "", link, flags=re.IGNORECASE)
     host = re.split(r"[/?#:]", rest, maxsplit=1)[0].lower()

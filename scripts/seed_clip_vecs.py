@@ -1,10 +1,10 @@
-"""Give the real registry entries' photos a CLIP vector (T1.7, planner A section 9, E62).
+"""Give the real registry entries' photos a CLIP vector.
 
 Run by hand on a developer machine, never at app start and never in CI:
     uv run python -m scripts.seed_clip_vecs [--force]
 
 Each real photo is fetched once from its source_url, checked against its stored pHash, embedded
-with the pinned model and dropped. Only the vector is written; the photo never leaves memory (E20).
+with the pinned model and dropped. Only the vector is written; the photo never leaves memory.
 """
 
 import argparse
@@ -44,7 +44,7 @@ def _looks_like_a_page(body: bytes) -> bool:
 async def vector_for(
     entry_id: str, image: RegistryImage, http: HttpClient, embed: Embedder
 ) -> tuple[str, list[float] | None]:
-    """One request, no retry. Any refusal is final (E62)."""
+    """One request, no retry. Any refusal is final."""
     try:
         result = await http.fetch_public(str(image.source_url))
     except FetchError:

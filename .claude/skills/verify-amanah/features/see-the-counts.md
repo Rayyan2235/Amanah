@@ -35,7 +35,7 @@ To see it, open `/stats` in the browser pane at 375 by 812 and save a screenshot
 
 ## Needs a database (unverified locally)
 
-Nobody has a local Postgres (E36), and the launcher refuses a database that is not on this machine (E51). So a local run proves only the unavailable state and the nav link. These are proven by CI's `db` tests, or by a run with a local Postgres:
+Nobody has a local Postgres, and the launcher refuses a database that is not on this machine. So a local run proves only the unavailable state and the nav link. These are proven by CI's `db` tests, or by a run with a local Postgres:
 
 * The counts themselves, the "As of" line and the "Counts start" date.
 * "No appeals checked yet." on an empty table.

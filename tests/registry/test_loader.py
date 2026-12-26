@@ -53,7 +53,7 @@ def test_verified_by_must_be_a_full_sentence(tmp_path: Path) -> None:
 
 
 def test_official_url_must_be_one_of_the_payees(tmp_path: Path) -> None:
-    """Otherwise an appeal linking the real page reads as a different payee (E39)."""
+    """Otherwise an appeal linking the real page reads as a different payee."""
     write(tmp_path, entry(payees=["https://example.net/pay/demo-test"]))
 
     with pytest.raises(RegistryError, match="official_url"):
@@ -108,7 +108,7 @@ def test_the_shipped_registry_holds_the_approved_rows_and_the_demos() -> None:
 
 
 def test_real_photos_are_stored_as_hashes_with_their_source_only() -> None:
-    """Campaign photos never enter the public repo (E20)."""
+    """Campaign photos never enter the public repo."""
     real_images = [i for e in load_registry() if not e.sample for i in e.images]
 
     assert real_images

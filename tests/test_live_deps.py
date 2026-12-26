@@ -1,4 +1,4 @@
-"""Planner A section 8, "Matching without a restart": one PipelineDeps the app swaps whole."""
+"""Matching without a restart: one PipelineDeps the app swaps whole."""
 
 import asyncio
 import logging

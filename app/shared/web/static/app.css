@@ -154,7 +154,7 @@ textarea::placeholder { color: var(--ink-soft); }
   white-space: nowrap;
   cursor: pointer;
 }
-/* Plan 9.2: a dashed line and words mark the drop target, not colour alone. */
+/* A dashed line and words mark the drop target, not colour alone. */
 .sheet.dragover { outline: var(--line) dashed var(--ink-soft); outline-offset: calc(-1 * var(--space-2)); }
 .drop-hint { color: var(--ink); }
 .thumbs { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
@@ -231,7 +231,7 @@ textarea::placeholder { color: var(--ink-soft); }
   animation: travel var(--dur-drift) linear infinite;
 }
 @keyframes travel { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-/* Plan 9.5: the seconds counter, and the examples step aside so the page does not grow. */
+/* The seconds counter, and the examples step aside so the page does not grow. */
 .checking-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
 .counter { font-variant-numeric: tabular-nums; color: var(--ink-soft); }
 .check-form:has(.checking.htmx-request) .examples { display: none; }
@@ -284,7 +284,7 @@ textarea::placeholder { color: var(--ink-soft); }
   color: var(--ink-soft);
 }
 .payee { font-family: var(--font-mono); overflow-wrap: anywhere; }
-/* Plan 12.4: the mark colour sits only on what differs in the appeal. The original's characters
+/* The mark colour sits only on what differs in the appeal. The original's characters
    carry an underline, so the difference never rests on colour alone. */
 /* The margin takes back the padding, so a mark never moves a character out of its column. */
 .payee mark { margin-inline: -0.08em; padding-inline: 0.08em; color: var(--on-mark); background: var(--mark); }
@@ -304,9 +304,9 @@ textarea::placeholder { color: var(--ink-soft); }
 .facts li { max-width: 24em; }
 .facts strong { display: block; margin-bottom: var(--space-2); color: var(--ink); }
 .ways { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-/* Plan 9.11: each link is a 24 px target by itself, not by the gap between rows. */
+/* Each link is a 24 px target by itself, not by the gap between rows. */
 .ways a, .ways .link-button { padding-block: var(--space-1); }
-/* Plan 9.8: Copy link reads as one of the links beside it. */
+/* Copy link reads as one of the links beside it. */
 .link-button {
   padding: 0;
   border: 0;
@@ -399,7 +399,7 @@ textarea::placeholder { color: var(--ink-soft); }
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* T5.1 vetter console: plain fields from the same tokens as the composer. */
+/* The vetter console: plain fields from the same tokens as the composer. */
 .vetter { display: flex; flex-direction: column; gap: var(--space-3); }
 .vetter form { display: flex; flex-direction: column; gap: var(--space-3); }
 .vetter label { display: flex; flex-direction: column; gap: var(--space-1); }

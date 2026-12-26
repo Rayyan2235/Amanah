@@ -1,4 +1,4 @@
-"""T1.7: CLIP vectors for the real entries (planner A section 9, tests 1 to 8)."""
+"""CLIP vectors for the real entries."""
 
 import io
 import json

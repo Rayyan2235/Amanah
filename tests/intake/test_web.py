@@ -1,4 +1,4 @@
-"""T3.2 web page and result card, planner B section 4.9, with a fake pipeline on app.state."""
+"""The web page and result card, with a fake pipeline on app.state."""
 
 import base64
 import io
@@ -104,7 +104,7 @@ def signals_for(code: VerdictCode, entry_id: str) -> tuple[Signal, ...]:
 
 
 GIVE_URL = "https://example.org/demo/give"
-# The shape secrets.token_urlsafe(12) makes: what result and give links carry (E58).
+# The shape secrets.token_urlsafe(12) makes: what result and give links carry.
 PUBLIC = "aB3dE5fG7hJ9kL1m"
 
 
@@ -372,7 +372,7 @@ def test_12_an_unknown_result_is_404(client: TestClient) -> None:
 
 @pytest.mark.parametrize("walked", ["1", "2", "7", "999999"])
 def test_a_sequential_number_is_never_looked_up(client: TestClient, walked: str) -> None:
-    """E58: before public ids, /result/1, /result/2 and on read other donors' results."""
+    """Before public ids, /result/1, /result/2 and on read other donors' results."""
     fake = use(card(VerdictCode.NO_MATCH))
     response = client.get(f"/result/{walked}")
 
@@ -526,7 +526,7 @@ PAPERS = ("paper", "paper-raised")
     ],
 )
 def test_the_colours_read_on_each_other(front: str, back: str, least: float) -> None:
-    """Plan 12.5: 4.5 to 1 for text and 3 to 1 for the field's border, read from tokens.css, so a
+    """Contrast: 4.5 to 1 for text and 3 to 1 for the field's border, read from tokens.css, so a
     token change fails here."""
     tokens = _tokens()
 
@@ -540,8 +540,8 @@ STYLES = sorted(STATIC_DIR.glob("*.css"))
 
 @pytest.mark.parametrize("path", [*TEMPLATES, *STYLES], ids=lambda path: path.name)
 def test_nothing_of_the_old_look_is_left(path: Path) -> None:
-    """Plan 12.5: no capitals by style, no museum caption, no middle dot, no sky, and no row
-    number. The painted desert, its sky colours and its serif went with the tiles (T5.13)."""
+    """No capitals by style, no museum caption, no middle dot, no sky, and no row
+    number. The painted desert, its sky colours and its serif went with the tiles."""
     text = path.read_text(encoding="utf-8")
 
     for gone in (
@@ -598,7 +598,7 @@ def test_the_headline_font_is_asked_for_before_the_styles(client: TestClient) ->
 
 
 def test_the_promise_ends_the_home_page_beside_a_whole_wall(client: TestClient) -> None:
-    """T5.13: it is said once, and nothing on the wall behind it differs."""
+    """It is said once, and nothing on the wall behind it differs."""
     html = client.get("/").text
     ending = html[html.index("</ul>", html.index('id="how"')) : html.index("<footer")]
 
@@ -607,7 +607,7 @@ def test_the_promise_ends_the_home_page_beside_a_whole_wall(client: TestClient) 
 
 
 def test_every_part_of_a_page_starts_on_the_same_left_edge() -> None:
-    """T5.9: one token holds the side edge, and nothing is centred."""
+    """One token holds the side edge, and nothing is centred."""
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
     phone = css[: css.index("@media (min-width: 640px)")]
 
@@ -618,14 +618,14 @@ def test_every_part_of_a_page_starts_on_the_same_left_edge() -> None:
 
 
 def test_every_font_the_app_declares_is_its_own_file(client: TestClient) -> None:
-    """E48: no font comes from another host."""
+    """No font comes from another host."""
     declared = re.findall(r'url\("([^"]+)"\)', client.get("/static/fonts.css").text)
 
     assert declared and all(client.get(font).status_code == 200 for font in declared)
 
 
 def test_one_family_for_words_and_mono_for_addresses() -> None:
-    """T5.13: Geist says everything, and Geist Mono holds addresses, so characters line up."""
+    """Geist says everything, and Geist Mono holds addresses, so characters line up."""
     tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
     fonts = (STATIC_DIR / "fonts.css").read_text(encoding="utf-8")
 
@@ -697,7 +697,7 @@ VISITOR = "203.0.113.9"
 
 
 def test_8_the_21st_example_check_from_one_address_is_refused(client: TestClient) -> None:
-    """Plan 8.7 test 8: the example buttons post to /check, so they count too. The left entry of
+    """The example buttons post to /check, so they count too. The left entry of
     X-Forwarded-For is the client's own and is ignored, so changing it gets no fresh limit."""
     fake = use(card(VerdictCode.NO_MATCH))
 
@@ -771,7 +771,7 @@ def test_another_address_has_its_own_limit(client: TestClient) -> None:
 
 
 def test_htmx_keeps_the_pasted_text_on_a_refusal(client: TestClient) -> None:
-    """Plan 8.3: a 429 is not swapped in, so the box keeps its text. The form already holds the
+    """A 429 is not swapped in, so the box keeps its text. The form already holds the
     line, hidden, and shows it on a 429 with the textarea's error wiring."""
     html = client.get("/").text
     config = re.search(r"<meta name=\"htmx-config\" content='([^']*)'>", html)
@@ -788,7 +788,7 @@ def test_htmx_keeps_the_pasted_text_on_a_refusal(client: TestClient) -> None:
 
 
 def test_the_textarea_points_only_at_the_line_on_show(client: TestClient) -> None:
-    """Plan 8.3: a new check clears the textarea's error wiring, and every line htmx shows (a
+    """A new check clears the textarea's error wiring, and every line htmx shows (a
     refusal, a dropped connection, a timeout) points the textarea at that line, never a hidden
     one left over from before."""
     html = client.get("/").text
@@ -816,7 +816,7 @@ def shared_text(html: str) -> str:
 
 
 def test_a_saved_result_offers_copy_link_and_share_on_whatsapp(client: TestClient) -> None:
-    """Plan 9.8: the share text names no verdict, fundraiser or payee; only the page explains."""
+    """The share text names no verdict, fundraiser or payee; only the page explains."""
     use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
     html = client.post("/check", data={"text": "Please help"}, headers=HX).text
     url = f"{str(client.base_url).rstrip('/')}/result/{PUBLIC}"
@@ -828,7 +828,7 @@ def test_a_saved_result_offers_copy_link_and_share_on_whatsapp(client: TestClien
 
 
 def test_a_refused_copy_has_words_to_say_so(client: TestClient) -> None:
-    """Plan 9.8: a click that does nothing reads as broken, so a refused copy says what to do."""
+    """A click that does nothing reads as broken, so a refused copy says what to do."""
     use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
     html = client.post("/check", data={"text": "Please help"}, headers=HX).text
     copy = re.search(r"<button[^>]*data-copy=[^>]*>", html)
@@ -862,7 +862,7 @@ def test_the_share_text_is_plain() -> None:
 
 
 def test_the_page_loads_only_its_own_scripts(client: TestClient) -> None:
-    """Plan 9.1 and T5.13: htmx and our own two small scripts, all served by the app."""
+    """Htmx and our own two small scripts, all served by the app."""
     html = client.get("/").text
 
     sources = re.findall(r'<script src="([^"]+)"', html)
@@ -920,7 +920,7 @@ def test_an_address_from_the_link_check_marks_the_two_site_names_only(client: Te
 
 
 def test_the_two_addresses_come_before_the_photos(client: TestClient) -> None:
-    """T5.10: where the money goes is the proof, so it stands first and largest on the sheet."""
+    """Where the money goes is the proof, so it stands first and largest on the sheet."""
     use(card(VerdictCode.COPY_DIFFERENT_PAYEE, entry=DEMO))
     html = client.post("/check", files=PHOTO, headers=HX).text
     photos = [html.index(APPEAL_ALT), html.index('src="/registry-images/')]
@@ -933,7 +933,7 @@ def test_the_two_addresses_come_before_the_photos(client: TestClient) -> None:
 def test_one_size_for_both_addresses_comes_from_the_longer_one(
     client: TestClient, display: str
 ) -> None:
-    """T5.10: so their characters stand in columns. The page gets a number, never the text."""
+    """So their characters stand in columns. The page gets a number, never the text."""
     html = copy_paying(client, display)
     original = "example.org/fundraisers/example-surgery-fund"
     tokens = (STATIC_DIR / "tokens.css").read_text(encoding="utf-8")
@@ -943,7 +943,7 @@ def test_one_size_for_both_addresses_comes_from_the_longer_one(
 
 
 def test_a_long_address_may_break_after_a_slash(client: TestClient) -> None:
-    """T5.9: a break adds no character, so a copied address stays the same."""
+    """A break adds no character, so a copied address stays the same."""
     html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
 
     for site in ("net", "org"):
@@ -951,8 +951,8 @@ def test_a_long_address_may_break_after_a_slash(client: TestClient) -> None:
 
 
 def test_only_the_appeals_difference_carries_the_mark_colour(client: TestClient) -> None:
-    """Plan 12.4: the appeal's changed characters sit on the mark; the original's are underlined.
-    T5.13: beside the label's tag, they are the only words in red. T5.14: so is the copy example's
+    """The appeal's changed characters sit on the mark; the original's are underlined.
+    Beside the label's tag, they are the only words in red. So is the copy example's
     tile, the same red tile its answer shows."""
     html = copy_paying(client, "example.net/fundraisers/example-surgery-fund")
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
@@ -990,7 +990,7 @@ def test_a_payee_with_markup_is_escaped_inside_its_marks(client: TestClient) -> 
 def test_the_verdict_not_the_marks_decides_the_different_tag(
     client: TestClient, display: str
 ) -> None:
-    """Plan 9.6: on a copy card the appeal's payee always carries the tag; marks only add detail."""
+    """On a copy card the appeal's payee always carries the tag; marks only add detail."""
     html = copy_paying(client, display)
 
     assert "<mark>" not in html and "Different</strong>" in html
@@ -1002,7 +1002,7 @@ def checking_block(html: str) -> str:
 
 
 def test_the_checking_line_stays_inside_its_own_block() -> None:
-    """T5.9: the form has no sheet to hold it, so it ran past the left edge and over the label."""
+    """The form has no sheet to hold it, so it ran past the left edge and over the label."""
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
     block = re.search(r"\n\.checking\.htmx-request \{([^}]*)\}", css)
 
@@ -1012,7 +1012,7 @@ def test_the_checking_line_stays_inside_its_own_block() -> None:
 def test_the_checking_block_names_what_is_compared_and_never_a_step_done(
     client: TestClient,
 ) -> None:
-    """Plan 9.5: the server answers once, so nothing on the page may claim a step finished."""
+    """The server answers once, so nothing on the page may claim a step finished."""
     block = checking_block(client.get("/").text)
     rows = re.findall(r"<li>([^<]*)</li>", block)
 
@@ -1039,7 +1039,7 @@ def test_the_counter_is_hidden_from_screen_readers_and_its_numbers_come_from_cod
 
 
 def test_while_checking_the_composer_stays_where_it_is(client: TestClient) -> None:
-    """Plan 9.5: the checking block sits below the Check button, so nothing above it moves."""
+    """The checking block sits below the Check button, so nothing above it moves."""
     html = client.get("/").text
 
     assert html.index("<textarea") < html.index('type="submit">Check') < html.index('id="checking"')
@@ -1066,7 +1066,7 @@ def how_rows(html: str) -> list[str]:
 
 
 def test_each_how_it_works_row_starts_with_one_bold_fact_from_code(client: TestClient) -> None:
-    """Plan 9.3: the count and the time limit are rendered, never typed in."""
+    """The count and the time limit are rendered, never typed in."""
     real = sum(1 for e in load_registry() if not e.sample)
     html = client.get("/").text
     rows = how_rows(html)
@@ -1082,7 +1082,7 @@ def test_each_how_it_works_row_starts_with_one_bold_fact_from_code(client: TestC
 
 
 def test_after_its_fact_each_how_it_works_row_is_whole_sentences(client: TestClient) -> None:
-    """T5.10: the fact stands on a line of its own, so what follows starts with a capital."""
+    """The fact stands on a line of its own, so what follows starts with a capital."""
     rows = how_rows(client.get("/").text)
     after = [row.split("</strong>", 1)[1].strip() for row in rows]
 
@@ -1098,7 +1098,7 @@ def test_with_no_fundraisers_loaded_the_count_row_drops_its_number() -> None:
 
 
 def test_the_examples_are_text_buttons_after_the_sheet_inside_the_form(client: TestClient) -> None:
-    """Plan 12.4: inside the form, so they work with no script and htmx sees which one was
+    """Inside the form, so they work with no script and htmx sees which one was
     pressed; same names and values as before; touch targets in CSS."""
     html = client.get("/").text
     form = html[html.index("<form") : html.index("</form>")]
@@ -1120,7 +1120,7 @@ def test_the_examples_are_text_buttons_after_the_sheet_inside_the_form(client: T
 
 
 def test_the_legend_shows_the_three_walls_an_answer_can_have(client: TestClient) -> None:
-    """T5.14: one odd tile, a whole wall and an empty place, each with its meaning in words."""
+    """One odd tile, a whole wall and an empty place, each with its meaning in words."""
     html = client.get("/").text
     legend = html[html.index('<section class="legend">') : html.index('<section id="how"')]
     rows = re.findall(r"<li>(.*?)</li>", legend)
@@ -1137,7 +1137,7 @@ def test_the_legend_shows_the_three_walls_an_answer_can_have(client: TestClient)
 
 @pytest.mark.parametrize("code", list(VerdictCode))
 def test_the_reasons_stand_open_under_how_we_checked(client: TestClient, code: VerdictCode) -> None:
-    """T5.10: the sheet keeps them off the first phone screen, so nothing has to fold."""
+    """The sheet keeps them off the first phone screen, so nothing has to fold."""
     shown = card(code)
     use(shown)
     html = client.post("/check", data={"text": "Please help"}, headers=HX).text
@@ -1157,7 +1157,7 @@ def test_the_checking_block_tells_screen_readers_the_time_limit(client: TestClie
 
 
 def test_a_check_brings_the_checking_block_into_view_without_motion_when_reduced() -> None:
-    """Plan 9.5: the block sits below the composer, often under the fold, so it is scrolled to
+    """The block sits below the composer, often under the fold, so it is scrolled to
     as little as needed; motion off jumps instead of gliding. Focus does not move."""
     script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
 
@@ -1180,7 +1180,7 @@ def drop_zone(html: str) -> str:
 def test_the_composer_refuses_files_with_the_servers_own_words_and_limits(
     client: TestClient,
 ) -> None:
-    """Plan 9.2: the page refuses what the server would, in the same words; the server stays the
+    """The page refuses what the server would, in the same words; the server stays the
     rule. The numbers come from code, never from copy."""
     zone = drop_zone(client.get("/").text)
 
@@ -1225,7 +1225,7 @@ def test_app_css_holds_no_raw_pixel_values() -> None:
 
 
 def test_a_file_dropped_beside_the_sheet_never_replaces_the_page() -> None:
-    """Planner B on #75: a near miss would make the browser open the image and lose the typed
+    """From the review of #75: a near miss would make the browser open the image and lose the typed
     text. Outside the sheet, file drags are cancelled and nothing else happens."""
     script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
     guard = re.search(r'\["dragover", "drop"\]\.forEach\(.*?\n\}\);', script, re.DOTALL)
@@ -1260,7 +1260,7 @@ def test_the_check_button_is_the_one_disabled_while_a_check_runs(client: TestCli
 
 
 def test_adding_a_screenshot_brings_the_check_button_back_into_view() -> None:
-    """Plan 9.11: the thumbnails push the button below the first screen at 375 by 812, so each add
+    """The thumbnails push the button below the first screen at 375 by 812, so each add
     brings it back with the same reduced-motion aware scroll, and focus does not move."""
     script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
     add = script[script.index("const add = (list) => {") :]
@@ -1276,7 +1276,7 @@ def test_adding_a_screenshot_brings_the_check_button_back_into_view() -> None:
 
 
 def test_the_screenshot_button_rings_only_for_keyboard_focus() -> None:
-    """Plan 10.3: a mouse click on Add a screenshot shows no ring; Tab still does."""
+    """A mouse click on Add a screenshot shows no ring; Tab still does."""
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
 
     assert ".file-button:has(:focus-visible) { outline: var(--ring) solid var(--green);" in css
@@ -1296,7 +1296,7 @@ TONE_OF = {
 def test_the_card_says_its_label_as_a_tag_under_the_verdict(
     client: TestClient, code: VerdictCode
 ) -> None:
-    """Plan 13.7: the label in words, between the headline and the give button, because nothing
+    """The label in words, between the headline and the give button, because nothing
     small stands above a heading. No icon, no band, no white sheet."""
     shown = card(code)
     use(shown)
@@ -1353,7 +1353,7 @@ def test_each_tag_colour_has_its_own_words_colour() -> None:
 def test_every_word_of_the_verdict_is_on_the_card(
     client: TestClient, code: VerdictCode, entry: RegistryEntry, saved: bool
 ) -> None:
-    """Plan 12.9: the new look drops no sentence that the templates layer wrote."""
+    """The new look drops no sentence that the templates layer wrote."""
     shown = card(code, entry=entry)
     use(shown)
     if saved:
@@ -1395,7 +1395,7 @@ def test_without_a_photo_the_appeals_side_holds_its_own_words(client: TestClient
 def test_a_real_entry_shows_its_words_and_never_its_photo(
     client: TestClient, code: VerdictCode
 ) -> None:
-    """E20: a real fundraiser's picture is not ours to show, even if a file were here."""
+    """A real fundraiser's picture is not ours to show, even if a file were here."""
     entry = ENTRY.model_copy(update={"images": DEMO.images})
     use(card(code, entry=entry))
     html = client.post("/check", files=PHOTO, headers=HX).text
@@ -1411,7 +1411,7 @@ def test_a_real_entry_shows_its_words_and_never_its_photo(
     "code", [VerdictCode.VERIFIED_MATCH, VerdictCode.VERIFIED_MATCH_GIVE_VIA_ORIGINAL]
 )
 def test_a_match_shows_the_original_alone(client: TestClient, code: VerdictCode) -> None:
-    """Plan 12.9: its name, who verified it and where it pays, with nothing marked."""
+    """Its name, who verified it and where it pays, with nothing marked."""
     use(card(code))
     html = client.post("/check", files=PHOTO, headers=HX).text
 
@@ -1479,7 +1479,7 @@ WALLS = {
 def test_the_wall_says_what_the_check_found(
     client: TestClient, code: VerdictCode, saved: bool
 ) -> None:
-    """T5.13: one red tile where one thing differs, an empty place where we have no piece, and a
+    """One red tile where one thing differs, an empty place where we have no piece, and a
     whole wall where all of it matches. Red on "No match found" would accuse."""
     use(card(code))
     if saved:
@@ -1550,7 +1550,7 @@ def test_an_example_gives_its_card_through_the_real_checks(
     assert "example.<mark>" in marked
 
 
-# Plan 11: the tab icon and the link preview a shared result carries.
+# The tab icon and the link preview a shared result carries.
 SITE = "https://amanah.example"
 HOME_TITLE = "Amanah: check a donation appeal before you give"
 PREVIEW_ALT = (

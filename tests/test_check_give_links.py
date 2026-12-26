@@ -1,4 +1,4 @@
-"""The give safely link check (E33) with a stub client: nothing here reaches the network."""
+"""The give safely link check with a stub client: nothing here reaches the network."""
 
 import json
 from datetime import UTC, datetime

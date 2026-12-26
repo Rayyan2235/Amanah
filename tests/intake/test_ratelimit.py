@@ -1,4 +1,4 @@
-"""Plan section 8.7 tests 1 to 7, with an injected clock. Tests 8 and 9 drive POST /check in
+"""The rate limiter, with an injected clock. Two more tests drive POST /check in
 tests/intake/test_web.py, 10 to 12 are in test_whatsapp.py, 13 in test_banned_words.py and
 test_web.py, and 14 in test_ratelimit_db.py.
 """

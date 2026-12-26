@@ -1,4 +1,4 @@
-"""POST /whatsapp (T4.1, plan section 6.3): check Twilio's signature, save a job, answer at once.
+"""POST /whatsapp: check Twilio's signature, save a job, answer at once.
 
 The real check runs in the worker (app.jobs.worker), which sends the card as a second message.
 """
@@ -109,7 +109,7 @@ async def whatsapp(
 
 
 async def _over_limit(sender: str, count_recent: JobCounter) -> bool:
-    """Per number, before any quick reply or job (T4.4). If the count cannot be read the limit
+    """Per number, before any quick reply or job. If the count cannot be read the limit
     is skipped: it protects cost, and a donor should not be turned away by our outage."""
     try:
         return await count_recent(sender) >= LIMIT

@@ -1,11 +1,11 @@
 """Run the labelled appeals through the pipeline.
 
-The run fails on any case whose code or entry is wrong (E50 update). A wrong VERIFIED result,
-a missed copy and a COPY result on an appeal that is not a copy (E37) are named as such,
+The run fails on any case whose code or entry is wrong. A wrong VERIFIED result,
+a missed copy and a COPY result on an appeal that is not a copy are named as such,
 because each points at a real family.
 
 A case that needs a check the pipeline does not have yet, and is not right, is reported as
-pending, not as a failure (E50). What is built comes from the pipeline's own deps, so the case
+pending, not as a failure. What is built comes from the pipeline's own deps, so the case
 is enforced as soon as that check is wired in. Wrong VERIFIED and wrong COPY always fail.
 
 Until app.pipeline.check_appeal exists, every case is reported as pending and the run passes,
@@ -96,7 +96,7 @@ def pipeline_is_pending() -> bool:
 
 
 def recorded_http_answer(url: str) -> RecordedResponse:
-    """The fixture http client's answer (E27): the recorded one, else 200 at the same address."""
+    """The fixture http client's answer: the recorded one, else 200 at the same address."""
     recorded = load_recorded_http().get(url)
     if recorded is not None:
         return recorded
@@ -104,7 +104,7 @@ def recorded_http_answer(url: str) -> RecordedResponse:
 
 
 class RecordedHttp:
-    """The fixture http client (E27): the eval never touches the network."""
+    """The fixture http client: the eval never touches the network."""
 
     async def fetch_public(self, url: str) -> FetchResult:
         answer = recorded_http_answer(url)
@@ -114,7 +114,7 @@ class RecordedHttp:
 
 
 def recorded_extractor(image_text: str) -> pipeline.LlmExtractor:
-    """Serves a screenshot case's recorded image text as if the LLM had read it (E30)."""
+    """Serves a screenshot case's recorded image text as if the LLM had read it."""
 
     async def extract(text: str, image_paths: tuple[str, ...]) -> Extracted:
         return extract_regex("\n".join(part for part in (text, image_text) if part))
@@ -123,7 +123,7 @@ def recorded_extractor(image_text: str) -> pipeline.LlmExtractor:
 
 
 def unbuilt_needs(deps: pipeline.PipelineDeps) -> frozenset[Need]:
-    """The needs the pipeline cannot meet yet, read from its deps, never from a list (E50)."""
+    """The needs the pipeline cannot meet yet, read from its deps, never from a list."""
     unbuilt: set[Need] = set()
     if not deps.clip_bound:
         unbuilt.add(Need.CLIP_OR_IMAGE_VARIANT)
@@ -133,7 +133,7 @@ def unbuilt_needs(deps: pipeline.PipelineDeps) -> frozenset[Need]:
 
 
 def pipeline_runner() -> tuple[Runner, frozenset[Need]]:
-    """The one place the eval calls the pipeline (E26, E27), with the needs it cannot meet."""
+    """The one place the eval calls the pipeline, with the needs it cannot meet."""
     registry = Registry(load_sample_registry())
     deps = pipeline.build_deps(Settings(), registry, RecordedHttp(), image_dir=TEST_SET_DIR)
 

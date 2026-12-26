@@ -1,8 +1,8 @@
-"""Rate limits (T4.4, plan section 8): 20 checks per rolling minute, per web address or number.
+"""Rate limits: 20 checks per rolling minute, per web address or number.
 
 The web limit lives in memory, keyed by an HMAC of the address under a key made at start up and
 never saved. WhatsApp counts the job rows saved for the sender's salted hash. Neither ever stores
-or logs an address or a number (E52).
+or logs an address or a number.
 """
 
 import hashlib

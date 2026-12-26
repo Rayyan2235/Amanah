@@ -1,4 +1,4 @@
-"""CLIP layer of C1: compares what is in a photo. Thresholds E12 and E18."""
+"""CLIP layer of C1: compares what is in a photo."""
 
 import hashlib
 from collections.abc import Callable, Mapping, Sequence
@@ -30,7 +30,7 @@ ONNX_ERRORS: tuple[type[Exception], ...] = tuple(
 EMBED_ERRORS = (RuntimeError, ValueError, OSError, MemoryError, *ONNX_ERRORS)
 CLIP_WITH_WEAK_PHASH_MIN = 0.90
 
-# Planner A section 5: the ViT-B-32 image tower's input, as open_clip prepares it.
+# The ViT-B-32 image tower's input, as open_clip prepares it.
 SIDE = 224
 MEAN = np.array([0.4815, 0.4578, 0.4082], dtype=np.float32)
 STD = np.array([0.2686, 0.2613, 0.2758], dtype=np.float32)

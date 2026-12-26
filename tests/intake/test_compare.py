@@ -1,4 +1,4 @@
-"""Plan section 9.6: the payee rows mark only the characters that differ, like with like."""
+"""The payee rows mark only the characters that differ, like with like."""
 
 from app.intake.compare import payee_rows
 
@@ -85,7 +85,7 @@ def test_a_stray_matching_letter_does_not_split_a_web_mark() -> None:
 
 
 def test_three_matching_letters_do_not_split_a_web_mark_either() -> None:
-    """T5.10: copier and water share "er-" by chance, and at the new size the cut was plain."""
+    """Copier and water share "er-" by chance, and at the new size the cut was plain."""
     appeal, verified = payee_rows("paypal.me/example-copier-1", "example.org/demo/water-well")
 
     assert marked(appeal) == ["paypal.me/", "-copier-1"]

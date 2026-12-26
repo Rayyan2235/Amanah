@@ -1,4 +1,4 @@
-"""T5.1: main.py's reload for the vetter console swaps in files plus approved rows."""
+"""Main.py's reload for the vetter console swaps in files plus approved rows."""
 
 import logging
 from collections.abc import Iterator

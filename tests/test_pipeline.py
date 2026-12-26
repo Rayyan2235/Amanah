@@ -1,4 +1,4 @@
-"""Planner B section 2.6: the pipeline with fake checks and short budgets."""
+"""The pipeline with fake checks and short budgets."""
 
 import asyncio
 import inspect

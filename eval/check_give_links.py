@@ -1,4 +1,4 @@
-"""Open every give safely link and save what each one answered (E33, T4.5 freeze check).
+"""Open every give safely link and save what each one answered.
 
 Run by hand, never in the gate, because it reaches the real sites:
 

@@ -1,4 +1,4 @@
-"""T1.4 timing test (planner A section 5): load time and time per image for the pinned model.
+"""Timing test: load time and time per image for the pinned model.
 
 Run from the repo root: uv run python -m scripts.clip_timing
 Run it on the deploy machine too; numbers from a laptop do not stand in for Replit.

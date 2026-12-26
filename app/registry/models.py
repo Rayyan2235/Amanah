@@ -18,7 +18,7 @@ CLIP_NORM_TOLERANCE = 0.01
 
 
 class RegistryImage(BaseModel):
-    """Real photos are stored as hashes plus source_url, never as files (E20).
+    """Real photos are stored as hashes plus source_url, never as files.
 
     Sample and demo photos may be files in the repo, given by path.
     """
@@ -33,7 +33,7 @@ class RegistryImage(BaseModel):
     @field_validator("clip_vec")
     @classmethod
     def clip_vec_is_a_unit_vector(cls, vec: tuple[float, ...] | None) -> tuple[float, ...] | None:
-        """The CLIP embedding of the photo (E45), from the model pinned in app.shared.config."""
+        """The CLIP embedding of the photo, from the model pinned in app.shared.config."""
         if vec is None:
             return None
         if len(vec) != CLIP_DIMENSIONS:

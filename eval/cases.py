@@ -1,4 +1,4 @@
-"""The labelled eval set (E13): sample registry, appeal cases, recorded http answers."""
+"""The labelled eval set: sample registry, appeal cases, recorded http answers."""
 
 import json
 from dataclasses import dataclass
@@ -53,7 +53,7 @@ class EvalCase(BaseModel):
     image_text: str | None = Field(
         default=None,
         description=(
-            "What the recorded extractor reports from the images (E30). An empty string means "
+            "What the recorded extractor reports from the images. An empty string means "
             "the images were read and hold no text; None means they were not read."
         ),
     )
@@ -63,7 +63,7 @@ class EvalCase(BaseModel):
         description=(
             "Every payee in the text as written: payment handles, accounts, platform links, "
             "links whose host holds a platform name, and other links only after a giving label "
-            "(E40). Not image text."
+            ". Not image text."
         ),
     )
     needs: tuple[Need, ...] = ()
@@ -84,7 +84,7 @@ class EvalCase(BaseModel):
 
 
 class RecordedResponse(BaseModel):
-    """One recorded answer for the fixture http client (E27).
+    """One recorded answer for the fixture http client.
 
     An address that is not recorded answers 200 at itself. body_path, relative to
     eval/test_set/, names a trimmed copy of the page for checks that read it offline.

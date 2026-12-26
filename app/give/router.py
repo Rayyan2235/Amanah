@@ -1,4 +1,4 @@
-"""Give safely: every result ends with a checked place to give. Planner B section 3.
+"""Give safely: every result ends with a checked place to give.
 
 The link never comes from the appeal: it is a registry page, a charity register's website or a
 campaign from the hand picked list.

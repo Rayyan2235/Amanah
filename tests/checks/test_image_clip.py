@@ -1,4 +1,4 @@
-"""E12 and E18 rules for CLIP, with a fake embedder. Real model tests join with the model (T1.4)."""
+"""The CLIP thresholds and outcomes, with a fake embedder. Real model tests join with the model."""
 
 import logging
 import math

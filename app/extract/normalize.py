@@ -1,4 +1,4 @@
-"""The one payee and link normaliser (E31). Spec: planner A's table, plan section 3.
+"""The one payee and link normaliser.
 
 Normalising may only remove differences that cannot change where the money goes.
 """

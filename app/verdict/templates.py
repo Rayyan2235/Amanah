@@ -1,4 +1,4 @@
-"""Every user facing string. Planner B plan section 1.8, word for word."""
+"""Every user facing string of a result, word for word."""
 
 from datetime import date
 from enum import StrEnum

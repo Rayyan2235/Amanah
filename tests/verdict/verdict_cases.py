@@ -1,4 +1,4 @@
-"""Made up signals and entries from planner B's rule table (plan section 1.10)."""
+"""Made up signals and entries, one case per row of the verdict rule table."""
 
 from datetime import date
 

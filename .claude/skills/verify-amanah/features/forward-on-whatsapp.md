@@ -6,7 +6,7 @@ A donor forwards an appeal to Amanah's WhatsApp number. They get "Checking this 
 
 * A text forward gets "Checking this appeal now. Your answer follows in a few seconds." and then the card. The card ends with a give link to an https page and a dated footer.
 * A Twilio retry with the same MessageSid gets an empty answer, and no second job or card.
-* A screenshot that cannot be opened gets "We could not open that screenshot..." with "Give safely:" and a link, and the job ends failed (E30).
+* A screenshot that cannot be opened gets "We could not open that screenshot..." with "Give safely:" and a link, and the job ends failed.
 * A forward with more than 3 screenshots gets "Add up to 3 screenshots at a time." and no job is saved.
 * A request without a valid Twilio signature gets 403 and no job is saved.
 * No log line holds the sender's phone number. Jobs keep only a salted hash of it.

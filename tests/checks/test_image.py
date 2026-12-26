@@ -1,4 +1,4 @@
-"""Spec: planner A plan section 2 (T1.3). Every image here is generated; no real photos."""
+"""The pHash photo check. Every image here is generated; no real photos."""
 
 import random
 from pathlib import Path
@@ -230,7 +230,7 @@ def test_registry_hashes_cover_the_three_feed_shapes(photo_a: Image.Image) -> No
 def test_a_decompression_bomb_is_unreadable_not_a_crash(
     tmp_path: Path, photo_a: Image.Image, index: ImageIndex
 ) -> None:
-    """A 196 megapixel PNG of a few hundred KB trips Pillow's bomb check (E41)."""
+    """A 196 megapixel PNG of a few hundred KB trips Pillow's bomb check."""
     huge = save(Image.new("1", (14000, 14000)), tmp_path, "huge.png")
     outcome, entry_id, evidence = check(index, huge, save(photo_a, tmp_path, "c.png"))
 

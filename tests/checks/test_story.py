@@ -1,4 +1,4 @@
-"""C2 story match, planner A section 6 tests 1 to 11, on the sample and shipped registries."""
+"""C2 story match on the sample and shipped registries."""
 
 import re
 from functools import cache
@@ -281,7 +281,7 @@ def test_eval_copies_match_their_entry_and_nothing_else_matches(case: EvalCase) 
         assert signal.outcome is Outcome.NOT_MATCHED
 
 
-# Tuning set (E46): built copies of the 38 seeded real rows, never the eval cases.
+# Tuning set: built copies of the 38 seeded real rows, never the eval cases.
 GENERIC = (
     (
         "Please donate whatever you can. Any amount helps, no matter how small. Please share "

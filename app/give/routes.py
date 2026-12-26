@@ -38,7 +38,7 @@ def tap_counter() -> TapCounter:
 
 @router.get("/give/{public_id}")
 async def give(public_id: str, counter: Annotated[TapCounter, Depends(tap_counter)]) -> Response:
-    """Only ever the saved URL: nothing in the request can choose where this goes (E33).
+    """Only ever the saved URL: nothing in the request can choose where this goes.
 
     When the database fails or is not set up, the tap goes uncounted but the donor still lands
     somewhere safe. A sequential number is not a public id, so it is never looked up.

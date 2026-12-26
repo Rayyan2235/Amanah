@@ -1,4 +1,4 @@
-"""The stats page's counts (plan section 7.2), read from a copy refreshed at most once a minute.
+"""The stats page's counts, read from a copy refreshed at most once a minute.
 
 Nothing in the check path reads or writes this, so a check never waits on /stats.
 """
@@ -18,7 +18,7 @@ MAX_AGE_S = 60.0
 QUERY_TIMEOUT_S = 2.0
 _LOG = get_logger(__name__)
 
-# Only real donors' checks count: web or WhatsApp, not an example button, not a demo- entry (E28).
+# Only real donors' checks count: web or WhatsApp, not an example button, not a demo- entry.
 COUNTS_SQL = """
 select count(*) as checks,
        count(*) filter (where r.verdict = 'COPY_DIFFERENT_PAYEE') as different_payee,

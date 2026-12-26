@@ -1,4 +1,4 @@
-"""One door for the web page, the WhatsApp worker and the eval. Planner B section 2 (E26, E30).
+"""One door for the web page, the WhatsApp worker and the eval.
 
 Extract, run the checks inside their time budgets, decide, pick where to give, word it.
 check_appeal never raises: any surprise becomes a safe NO_MATCH with a give safely link.
@@ -45,7 +45,7 @@ LlmExtractor = Callable[[str, tuple[str, ...]], Awaitable[Extracted]]
 
 
 class ImageEmbedder(Protocol):
-    """Turns a photo into a CLIP vector (T1.4)."""
+    """Turns a photo into a CLIP vector."""
 
     def __call__(self, image: Image.Image, /) -> NDArray[np.float32]: ...
 
@@ -67,7 +67,7 @@ class Appeal(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     text: str = ""
-    # The LLM reads at most MAX_IMAGES; an unread screenshot must never count as read (E30), so
+    # The LLM reads at most MAX_IMAGES; an unread screenshot must never count as read, so
     # the caller is refused here. check_appeal itself never raises.
     image_paths: tuple[str, ...] = Field(default=(), max_length=MAX_IMAGES)
     channel: Channel
@@ -91,7 +91,7 @@ class CheckResult(BaseModel):
 
 @dataclass(frozen=True)
 class CheckSet:
-    """Every check is async, so a budget can stop it (E26)."""
+    """Every check is async, so a budget can stop it."""
 
     image: TextCheck
     story: TextCheck
@@ -114,28 +114,28 @@ class PipelineDeps:
     extract_budget_s: float = 8.0
     today: Callable[[], date] = utc_today
     image_embedder: ImageEmbedder | None = None
-    """The CLIP embedder build_deps gives the image check (T1.4); None until it exists."""
+    """The CLIP embedder build_deps gives the image check; None until it exists."""
 
     @property
     def clip_bound(self) -> bool:
-        """The eval enforces CLIP cases once this is true (E50)."""
+        """The eval enforces CLIP cases once this is true."""
         return self.image_embedder is not None
 
     @property
     def charity_bound(self) -> bool:
-        """The eval enforces charity cases once C5 replaces the not-built stub (E50)."""
+        """The eval enforces charity cases once C5 replaces the not-built stub."""
         return self.checks.charity is not charity_not_built
 
 
 async def charity_not_built(extracted: Extracted) -> Signal:
-    """Cut list item 3: not built means NO_INPUT, not TIMED_OUT (E24)."""
+    """Cut list item 3: not built means NO_INPUT, not TIMED_OUT."""
     return Signal(
         check=CheckName.CHARITY, outcome=Outcome.NO_INPUT, reason="charity check not available"
     )
 
 
 class LiveDeps:
-    """The one PipelineDeps the app runs on, swapped whole when the registry changes (T5.1).
+    """The one PipelineDeps the app runs on, swapped whole when the registry changes.
 
     PipelineDeps is frozen and its indexes are built from the registry, so an approved vetter
     entry needs new deps. Readers take current on each call, so a check already running finishes
@@ -160,7 +160,7 @@ class LiveDeps:
         return await check_appeal(appeal, self.current)
 
     async def story_owner(self, text: str) -> str | None:
-        """The name of the entry whose story this text matches, if any (T5.1 test 17).
+        """The name of the entry whose story this text matches, if any.
 
         Two entries telling one story leave a check unable to pick, so the real fundraiser's
         appeals would fall to no match. The vetter console refuses such an approval.
@@ -183,7 +183,7 @@ def build_deps(
 
     The LLM extractor is bound when settings has a key. C5 reads the register through its own
     host scoped client with the larger read cap.
-    The CLIP embedder joins the image check when the pinned model file is there (T1.4).
+    The CLIP embedder joins the image check when the pinned model file is there.
     """
     entries = tuple(registry)
     embed = load_embedder(settings.clip_model_path)
@@ -194,7 +194,7 @@ def build_deps(
     register = RegisterHttp(http or PublicHttp(max_bytes=REGISTER_MAX_BYTES))
 
     def compare_photos(extracted: Extracted) -> Signal:
-        """A demo entry's photos count only when its invented story matches too (E64).
+        """A demo entry's photos count only when its invented story matches too.
 
         Its picture may be a public photograph, which a genuine appeal can carry as well. The
         story check also names an entry on a weak score, so the outcome decides.
@@ -297,7 +297,7 @@ async def save_check_result(result: CheckResult, channel: Channel, *, example: b
 def vetter_candidate(
     result: CheckResult, channel: Channel, *, example: bool, public_id: str
 ) -> Candidate | None:
-    """T5.1: an unmatched appeal linking to a campaign page on a known platform waits for a vetter.
+    """An unmatched appeal linking to a campaign page on a known platform waits for a vetter.
 
     A vetter needs a real page to check against, and an entry's official_url must be a platform
     campaign page, so an appeal with only a bank account or a payment handle is not queued.
@@ -369,7 +369,7 @@ async def _check(
 
     payee = await _run_check(CheckName.PAYEE, compare, budget(deps.check_budget_s))
     if appeal.image_paths and extractor == "regex" and payee.outcome is not Outcome.NOT_MATCHED:
-        # E30: the payee may sit in screenshot text nobody read, so "no payee" proves nothing.
+        # The payee may sit in screenshot text nobody read, so "no payee" proves nothing.
         payee = Signal(
             check=CheckName.PAYEE,
             outcome=Outcome.TIMED_OUT,

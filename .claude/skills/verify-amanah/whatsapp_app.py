@@ -6,7 +6,7 @@ Started by `verify.py launch-whatsapp`, never by hand:
 
 The webhook, its signature check, the quick replies, the worker and the pipeline are the app's
 own. Only the outside services are swapped, because a local run has no Twilio account and no
-Postgres (E36):
+Postgres:
 
 * Settings are built here with a fresh random auth token, salt and account sid for each run,
   and database_url on a .invalid host that never resolves, so the run cannot reach a real
@@ -150,7 +150,7 @@ def create_app(run_dir: Path, port: int) -> FastAPI:
 
 
 def serve(run_dir: Path, port: int) -> None:
-    """Serve like the deploy: no access log, so no client addresses in server.log (E55, E57)."""
+    """Serve like the deploy: no access log, so no client addresses in server.log."""
     uvicorn.run(create_app(run_dir, port), host="127.0.0.1", port=port, access_log=False)
 
 

@@ -25,7 +25,7 @@ class FetchError(Exception):
 
 
 class BlockedAddress(FetchError):
-    """The URL points at an address or port we never fetch from (E21)."""
+    """The URL points at an address or port we never fetch from."""
 
 
 @dataclass(frozen=True)
@@ -78,7 +78,7 @@ def is_public(ip: IPAddress) -> bool:
 
 
 class PublicHttp:
-    """Fetches links from strangers without letting them reach our own network (E21).
+    """Fetches links from strangers without letting them reach our own network.
 
     Each hop is resolved, every address checked, and the request sent to the checked address,
     so a second DNS answer cannot swap in an internal one.

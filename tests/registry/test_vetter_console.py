@@ -1,4 +1,4 @@
-"""Planner A section 8 with E60: the vetter console's login, pages, approve and reject.
+"""The vetter console's login, pages, approve and reject.
 
 A fake store stands in for vetter_queue here; tests/registry/test_vetter_db.py runs the same
 steps on Postgres. Tests are numbered as in the spec.
@@ -304,7 +304,7 @@ def test_reject_is_quieter_than_approve() -> None:
 
 
 def test_16_approving_with_the_defaults_stores_only_the_campaign_page() -> None:
-    """E60: the appeal may be the copy, so its payees are never stored unless ticked."""
+    """The appeal may be the copy, so its payees are never stored unless ticked."""
     store = FakeStore(row())
     client = console(store)
 

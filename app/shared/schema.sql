@@ -10,7 +10,7 @@ create table if not exists appeal (
 
 create table if not exists check_result (
     id bigint generated always as identity primary key,
-    -- What /result and /give links carry, never the sequential id (E58).
+    -- What /result and /give links carry, never the sequential id.
     public_id text not null,
     appeal_id bigint not null references appeal (id) on delete cascade,
     signals jsonb not null,
@@ -43,7 +43,7 @@ create table if not exists vetter_queue (
     decided_at timestamptz
 );
 
--- T5.1: one row per campaign while it is pending or approved, so two saves cannot queue it twice.
+-- The vetter queue: one row per campaign while it is pending or approved, so two saves cannot queue it twice.
 alter table vetter_queue add column if not exists created_at timestamptz not null default now();
 alter table vetter_queue add column if not exists campaign_key text;
 alter table vetter_queue add column if not exists entry_id text;

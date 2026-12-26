@@ -1,4 +1,4 @@
-"""C5 charity register lookup (plan section 7.7), against saved register pages, no network.
+"""C5 charity register lookup, against saved register pages, no network.
 
 The pages in fixtures/charity/ are trimmed copies of the Charity Commission register, Crown
 copyright, reused under the Open Government Licence v3.0.

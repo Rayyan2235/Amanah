@@ -1,4 +1,4 @@
-"""The hand picked campaigns give safely links to. Planner B section 3.4."""
+"""The hand picked campaigns give safely links to."""
 
 from datetime import date
 from functools import cache

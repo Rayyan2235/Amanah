@@ -34,11 +34,11 @@ Use what `app.css` already has first. When a component is missing, port it from 
 * One input on the first screen. It takes pasted text, a link or a photo. No sign up, no choices before the check.
 * Show progress while checks run, with the time budget, and keep the input visible.
 * On a 375 by 812 phone screen, the verdict headline and the give safely action both show without scrolling, with no sticky bar. Reasons and tips follow below. The action opens the official page.
-* Every verdict sentence (label, headline, reasons, tips, give label and footer) comes from `app/verdict/templates.py` (E42). Page text and intake errors live in the intake templates. Both pass the same banned word test: never scam, fraud or fake.
+* Every verdict sentence (label, headline, reasons, tips, give label and footer) comes from `app/verdict/templates.py`. Page text and intake errors live in the intake templates. Both pass the same banned word test: never scam, fraud or fake.
 * Errors and timeouts say what happened and what to do next.
 * Build phone first at 375 pixels wide, then check 1280. Every action works by keyboard and screen reader, with visible focus and text contrast of at least 4.5 to 1.
 * Never invent stats, testimonials, partner logos or verified by text.
-* Serve every asset from the app, fonts included (self hosted woff2). A donor's browser calls no other host (E48).
+* Serve every asset from the app, fonts included (self hosted woff2). A donor's browser calls no other host.
 
 ## 5. Prove it in Chrome
 

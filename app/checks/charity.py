@@ -1,4 +1,4 @@
-"""C5: look up a charity number on the Charity Commission register (plan section 7, T2.4).
+"""C5: look up a charity number on the Charity Commission register.
 
 England and Wales only. The number is read from the text by a regex, never from the LLM. Two
 pages are fetched: the search results (to find the exact number's row and its organisation
@@ -58,11 +58,11 @@ REASONS = {
 
 
 class RegisterUnreadable(Exception):
-    """The register answered, but not with the page we expect: fail closed (E47)."""
+    """The register answered, but not with the page we expect: fail closed."""
 
 
 class RegisterHttp:
-    """The larger read cap for the register, scoped to its one host (E21)."""
+    """The larger read cap for the register, scoped to its one host."""
 
     def __init__(self, inner: HttpClient) -> None:
         self._inner = inner

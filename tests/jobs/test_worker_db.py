@@ -65,7 +65,7 @@ async def test_18_a_job_ends_done_and_the_number_is_kept_nowhere() -> None:
 
 
 async def test_18b_a_failed_job_keeps_the_number_nowhere_either() -> None:
-    """E52: the unreadable screenshot path ends failed, and wipes the payload just the same."""
+    """The unreadable screenshot path ends failed, and wipes the payload just the same."""
     await fresh_schema()
     job_id = await insert_job("SM18b", "hash-of-the-number", job().payload)
     assert job_id is not None

@@ -17,7 +17,7 @@ DatabaseError = psycopg.Error
 # A unique index refused a row: a duplicate rather than a fault.
 UniqueViolation = psycopg.errors.UniqueViolation
 
-# A result's public id: 96 random bits, so result and give links cannot be walked by number (E58).
+# A result's public id: 96 random bits, so result and give links cannot be walked by number.
 _PUBLIC_ID = re.compile(r"[A-Za-z0-9_-]{16}")
 
 
@@ -52,7 +52,7 @@ def database_hosts(conninfo: str, **params: Any) -> list[str] | None:
 
 
 def is_local_database(conninfo: str, **params: Any) -> bool:
-    """True only for a postgresql:// URL whose every host is on this machine (E51).
+    """True only for a postgresql:// URL whose every host is on this machine.
 
     The one rule for tests (tests/conftest.py) and the verify launcher: a URL that is unclear,
     names a service or has no host counts as not local.

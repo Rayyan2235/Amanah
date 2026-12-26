@@ -1,6 +1,6 @@
 """Needs Postgres at DATABASE_URL. Run with `pytest -m db`; CI runs them on every PR.
 
-Planner A section 8, tests 1 and 2, and the approved entries the boot registry reads.
+The vetter queue, and the approved entries the boot registry reads.
 """
 
 import asyncio
